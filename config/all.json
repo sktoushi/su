@@ -169,7 +169,7 @@
       "username": "needacounto",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 2179,
+      "issueEndNumber": 2229,
       "images": true
     },
     "stash10x2": {
@@ -352,7 +352,7 @@
       "username": "needacounto",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 2179,
+      "issueEndNumber": 2229,
       "images": true
     },
     "stash10x2": {
@@ -512,7 +512,7 @@
       "username": "needacounto",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 2179,
+      "issueEndNumber": 2229,
       "images": true
     },
     "stash10x2": {
@@ -650,7 +650,7 @@
       "username": "needacounto",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 2179,
+      "issueEndNumber": 2229,
       "images": true
     }
   },
@@ -663,4 +663,4 @@
     "recent5Percent"
   ],
   "_comment": "probabilityBooster is optional per repository (default=1). If set to 2, the repository's weight is doubled in selection calculations, but the actual issue range remains unchanged."
-}
+    }
