@@ -1,0 +1,39 @@
+---
+name: increment-stash
+description: Prepare or register a numbered stash family in sktoushi/su without shell or PowerShell scripts. Use when adding a stash or reconciling a partially completed setup.
+---
+
+# Increment a stash without scripts
+
+Use the GitHub connector or signed-in GitHub editor; do not execute incrementStash.sh or incrementStash.ps1. This procedure reproduces the scripts' config and redirect-file changes. It does not create repositories, seed issues, provision imgN or authorize a posting cutover.
+
+## Preflight
+
+- Resolve S, the exact base name (stash followed by digits, e.g. stash11), OWNER, and the target branch. This guide uses sktoushi/su branch in. Keep the stash owner distinct from the editing identity; verify edits are made as sktoushi.
+- Read [the README](README-incrementStash.md) and cross-check [the script](incrementStash.ps1) and current config without executing anything. The README describes presets through x3; the live schema and implementation also include repositories10x. Record the starting commit as a rollback reference. Do not commit backup files.
+- Before live activation verify that the requested repositories exist, the private audience is approved, and issue ranges are usable. Adding a higher base to all.json can move consumers that select the largest stash. Without explicit cutover approval, stage on a separate branch or prepare a diff. Do not release a cap hold or redirect posting, change workflows or discard queues.
+
+## Prepare the six files
+
+Replace S and OWNER with the actual values below. Add missing entries only. Preserve existing values, formulas, and customized files; resolve conflicting ownership or inconsistent endpoints before publishing.
+
+1. **config/values.json:** Under base, add SStarting = "1", SEightyPercent = "8", SNinetyPercent = "9", and SEnding = "10" as strings. In base.progressCurrentValueFormula, append SEnding once as a whole token, joined with + if there are other terms. In base.recent5Settings add {"csvUrl":"skyway-S.csv"} once. This registers a reference, not the CSV itself. Check that the referenced file exists before marking the feed ready.
+2. **config/all.json:** Add the applicable keys inside each existing preset object:
+
+   | Preset | New keys |
+   | --- | --- |
+   | repositories | S |
+   | repositories2x | S, Sx2 |
+   | repositories3x | S, Sx2, Sx3 |
+   | repositories10x | S, Sx2, Sx3, Sx10 |
+
+   Each entry uses {"username":"OWNER","issueStartNumber":1,"probabilityBooster":3,"issueEndNumber":10}. Add "images":true to the base entry only. Do not multiply the stored endpoint by the suffix. Ten is a scaffold default, not a live count. Before publishing a live range, verify the highest actual issue number (open or closed, excluding pull requests) and check for gaps the redirect might sample. Use the verified endpoint consistently across presets; five starter issues do not justify a range of 1–10.
+3. **config/allrecent100.json and config/allrecent.json:** Under repositories, add only the base key with {"username":"OWNER","issueStartNumber":1,"issueEndNumber":890} as the documented scaffold. Preserve existing entries and formulas. For live activation, check the actual issue range and each preset's formulas rather than exposing unverified issue numbers.
+4. **Repository root: OWNER-S.html.** Adapt [the previous issue redirect](../needacounto-stash10.html) to point to https://github.com/OWNER/S/issues/. Preserve the ?max= interface, missing/invalid-input message, and random selection in the inclusive range 1 to max.
+5. **Repository root: S-images.html.** Start with [the shared template](../common/stash-images-template.html). Replace GITHUB_PREFIX_PLACEHOLDER with https://github.com/OWNER/S/blob/main/ and IMAGES_ARRAY_PLACEHOLDER with [] for a scaffold. Verify the actual image branch before activation. If the template is missing, adapt [the prior image redirect](../stash10-images.html), preserving the one-second refresh and the empty-list fallback. Populate only verified, approved image paths; never erase an existing populated list on a rerun.
+
+## Verify and publish
+
+- Parse all four JSON files, reject duplicate keys, and verify the diff: four preset memberships, correct owner, numeric endpoints, base-only image flags, string-valued defaults, one formula term, and one CSV reference. Retain unrelated entries. Make no commit if everything already matches.
+- Verify both HTML paths, final destination URLs and that no placeholders remain. Before activation, smoke-test ?max=1 for a known issue, invalid input, and a verified image or the empty-list fallback. Flag missing dependencies and unsupported ranges.
+- Re-read current files before committing and reconcile concurrent changes. Prefer one coherent change on a review branch rather than publishing a partial rollout. Verify the exact commit diff and target branch after writing. Report the commit or PR and what was made live or remains pending. If interrupted, reconcile what already landed before retrying; never force-push or reset unrelated changes.
