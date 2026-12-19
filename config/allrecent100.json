@@ -1,4 +1,4 @@
-﻿{
+{
   "repositories": {
     "stash7": {
       "username": "sktoushi",
@@ -18,7 +18,7 @@
     "stash10": {
       "username": "needacounto",
       "issueStartNumber": 1,
-      "issueEndNumber": 2402
+      "issueEndNumber": 2441
     }
   },
   "formulas": [
