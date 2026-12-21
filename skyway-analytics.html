@@ -10,8 +10,8 @@
   />
   <!-- Chart.js (latest) -->
   <script
-    src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"
-    integrity="sha384-W7OW5bKs6GBnOO1RNnEjnU5/m0xZdBa6dR95nXzH2L5gwudrRRBVlDoSlB7PXQyH"
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.js"
+    integrity="sha384-9R67RXFKxJXd/+QmlkaEyOhcfa0gbkwDQ4LUr1RvuTZp9u4VDylkCdExAVOi6zqz"
     crossorigin="anonymous"
   ></script>
   <style>
@@ -120,7 +120,7 @@ csv,1,skyway-random-stuff.csv</textarea>
 <!-- Bootstrap JavaScript (for any needed JS utilities, e.g., modals, etc.) -->
 <script
   src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
-  integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+5Nk3V0QK0fRa3eHMR4lGHG2FN9Iv"
+  integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"
   crossorigin="anonymous"
 ></script>
 
@@ -184,7 +184,7 @@ csv,1,skyway-random-stuff.csv</textarea>
    *   type -> frequency
    */
   function computeAnalytics(rows) {
-    const freqMap = {};
+    const freqMap = Object.create(null);
 
     rows.forEach(row => {
       // row[0] is "type", e.g. "csv" or "link" ...
@@ -307,9 +307,13 @@ csv,1,skyway-random-stuff.csv</textarea>
     reader.onload = e => {
       try {
         const json = JSON.parse(e.target.result);
+        if (!json || typeof json !== 'object' || Array.isArray(json)
+            || Object.values(json).some(count => !Number.isSafeInteger(count) || count < 0)) {
+          throw new Error('Expected an object mapping row types to nonnegative integer counts.');
+        }
+        updateTable(json);
+        updateChart(json);
         analyticsData = json;
-        updateTable(analyticsData);
-        updateChart(analyticsData);
         alert('Analytics imported successfully!');
       } catch (err) {
         alert('Failed to parse JSON: ' + err);

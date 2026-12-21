@@ -82,7 +82,7 @@ async function processRows(rows){ if(!rows.length) throw new Error('CSV empty');
  throw new Error('Unknown row type: '+type);
 }
 function showError(msg){ const el=document.getElementById('msg'); el.textContent=msg; el.classList.remove('d-none'); }
-function sliceFinalPercent(rows,p){ const weights=rows.map(r=>Math.max(1,parseInt(r[1],10)||1)); const total=weights.reduce((a,b)=>a+b,0); if(total===0) return []; const threshold=total*(1-p); let cum=0; for(let i=0;i<rows.length;i++){ cum+=weights[i]; if(cum>=threshold) return rows.slice(i); } return rows.slice(); }
+function sliceFinalPercent(rows,p){ const weights=rows.map(r=>Math.max(1,parseInt(r[1],10)||1)); const total=weights.reduce((a,b)=>a+b,0); if(total===0) return []; const threshold=total*(1-p); let cum=0; for(let i=0;i<rows.length;i++){ cum+=weights[i]; if(cum>threshold) return rows.slice(i); } return rows.slice(); }
 window.onload=async()=>{
   try{
     const cfg=await loadConfig();
@@ -101,7 +101,7 @@ window.onload=async()=>{
        const rows=await fetchCSV(settings.csvUrl);
        const filtered=rows.filter(r=>r[0].trim().toLowerCase()!=='injection');
        const sub=sliceFinalPercent(filtered,0.20);
-       if(!sub.length) throw new Error('No rows in final 5%');
+       if(!sub.length) throw new Error('No rows in final 20%');
        await processRows(sub);
     }
   }catch(e){ showError(e.message); }

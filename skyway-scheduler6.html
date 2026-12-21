@@ -176,6 +176,7 @@
     // ===== PDF branch config =====
     const PDF_REDIRECT_PROB = 0.10;
     const DEFAULT_RANDOM_PDF_MAX = 68;
+    const PDF_INDEX_LIMIT = 0x100000000; // size of the 32-bit draw range
 
     // ===== IndexedDB keys =====
     const IDB_NAME = "randomRedirectSettings_v1";
@@ -246,7 +247,7 @@
 
       const validate = () => {
         const v = Number(input.value);
-        if (!Number.isInteger(v) || v < 1) {
+        if (!Number.isInteger(v) || v < 1 || v > PDF_INDEX_LIMIT) {
           err.classList.remove("hidden");
           return null;
         }
@@ -323,7 +324,7 @@
     async function getStoredRandomPdfMax(){
       let v;
       try { v = await idbGet(KEY_RANDOM_PDF_MAX); } catch { v = undefined; }
-      if (typeof v !== "number" || !Number.isFinite(v) || v < 1) {
+      if (!Number.isInteger(v) || v < 1 || v > PDF_INDEX_LIMIT) {
         v = DEFAULT_RANDOM_PDF_MAX;
         try { await idbSet(KEY_RANDOM_PDF_MAX, v); } catch {}
       }
@@ -377,7 +378,7 @@
 
       // Use the (possibly updated) value onwards
       const pdfFailoverCache = new FailoverCache(
-        'skyway-scheduler6-pdf',
+        'skyway-scheduler6-pdf-' + RANDOM_PDF_MAX,
         function generatePdfTargetURL() {
           const chosenNumber = randIndex(RANDOM_PDF_MAX) + 1;
           return `https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=${chosenNumber}.pdf`;
@@ -420,10 +421,10 @@
 
       <div class="field">
         <label for="endInput" class="small">RANDOM_PDF_MAX</label>
-        <input id="endInput" class="numinput" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" />
+        <input id="endInput" class="numinput" type="number" min="1" max="4294967296" step="1" inputmode="numeric" pattern="[0-9]*" />
       </div>
 
-      <div id="endError" class="small hidden" style="color:#ff8a80;">Please enter a positive integer (≥ 1).</div>
+      <div id="endError" class="small hidden" style="color:#ff8a80;">Please enter an integer from 1 to 4,294,967,296.</div>
       <div class="hint small">If you skip or time out, we’ll continue using the current stored value (seeded to <code>52</code> on first run).</div>
 
       <div class="toolbar" style="margin-top:.6rem;">

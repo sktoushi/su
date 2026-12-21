@@ -146,6 +146,7 @@
     // ===== PDF branch config =====
     const PDF_REDIRECT_PROB = 0.02;
     const DEFAULT_RANDOM_PDF_MAX = 68;
+    const MAX_RANDOM_PDF_LIMIT = 0x100000000;
 
     // ===== IndexedDB keys =====
     const IDB_NAME = "randomRedirectSettings_v1";
@@ -216,7 +217,7 @@
 
       const validate = () => {
         const v = Number(input.value);
-        if (!Number.isInteger(v) || v < 1) {
+        if (!Number.isInteger(v) || v < 1 || v > MAX_RANDOM_PDF_LIMIT) {
           err.classList.remove("hidden");
           return null;
         }
@@ -293,7 +294,7 @@
     async function getStoredRandomPdfMax(){
       let v;
       try { v = await idbGet(KEY_RANDOM_PDF_MAX); } catch { v = undefined; }
-      if (typeof v !== "number" || !Number.isFinite(v) || v < 1) {
+      if (!Number.isInteger(v) || v < 1 || v > MAX_RANDOM_PDF_LIMIT) {
         v = DEFAULT_RANDOM_PDF_MAX;
         try { await idbSet(KEY_RANDOM_PDF_MAX, v); } catch {}
       }

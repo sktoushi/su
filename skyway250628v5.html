@@ -372,7 +372,7 @@ function evalFormula(formula){
 }
 
 async function showProgressAndRedirect(url){
-  recordHistory(url);
+  await recordHistory(url);
   await loadConfig();
   const cur = evalFormula(configValues.progressCurrentValueFormula);
   const target = evalFormula(configValues.progressTargetValueFormula);
@@ -439,7 +439,14 @@ function openHistoryDB(){
         db.createObjectStore(HIST_STORE,{keyPath:'id'});
     };
     r.onerror=()=>rej(r.error);
-    r.onsuccess=()=>res(r.result);
+    r.onsuccess=()=>{
+      const db=r.result;
+      db.onversionchange=()=>{
+        db.close();
+        if(historyDb===db) historyDb=null;
+      };
+      res(db);
+    };
   });
 }
 
@@ -455,9 +462,10 @@ async function histGet(id){
 async function histPut(rec){
   if(!historyDb) historyDb=await openHistoryDB();
   return new Promise((res,rej)=>{
-    const tx=historyDb.transaction(HIST_STORE,'readwrite').objectStore(HIST_STORE).put(rec);
-    tx.onsuccess=()=>res();
-    tx.onerror=()=>rej(tx.error);
+    const tx=historyDb.transaction(HIST_STORE,'readwrite');
+    tx.objectStore(HIST_STORE).put(rec);
+    tx.oncomplete=()=>res();
+    tx.onabort=()=>rej(tx.error || new Error('History write aborted'));
   });
 }
 
@@ -498,7 +506,7 @@ async function recordHistory(url){
   arr.push(url);
   if(arr.length>10) arr=arr.slice(-10);
   localStorage.setItem('skyway250628v3History',JSON.stringify(arr));
-  updateHistoryRecord(url);
+  await updateHistoryRecord(url);
 }
 
 function getHistory(){
@@ -550,7 +558,14 @@ async function importData(txt){
   for(const r of j.links){if(!r.url)continue;await histPut({id:r.url,url:r.url,freq:r.freq||1,lastSeen:r.lastSeen||Date.now()});}
   const arr=j.links.map(r=>r.url).slice(-10);localStorage.setItem('skyway250628v3History',JSON.stringify(arr));
 }
-function resetData(){localStorage.removeItem('skyway250628v3History');const r=indexedDB.deleteDatabase(HIST_DB_NAME);r.onsuccess=()=>location.reload();}
+function resetData(){
+  if(historyDb){ historyDb.close(); historyDb=null; }
+  const r=indexedDB.deleteDatabase(HIST_DB_NAME);
+  r.onsuccess=()=>{
+    localStorage.removeItem('skyway250628v3History');
+    location.reload();
+  };
+}
 
 /* ──────────────── MAIN PROCESSOR ──────────────── */
 async function processRows(rows,depth=0){

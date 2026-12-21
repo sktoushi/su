@@ -122,12 +122,17 @@
     // 2) Per-install 128-bit ID persisted in localStorage under a simple bootstrap key
     (function ensureInstallId() {
       const baseKey = '__rrsrs_install_v1_' + fnv1aHex(location.origin + '|' + location.pathname);
-      let id = localStorage.getItem(baseKey);
-      if (!id) {
-        const b = new Uint8Array(16);
-        crypto.getRandomValues(b);
-        id = hexFromBytes(b);
-        try { localStorage.setItem(baseKey, id); } catch {}
+      let id;
+      try {
+        id = localStorage.getItem(baseKey);
+        if (!id) {
+          const b = new Uint8Array(16);
+          crypto.getRandomValues(b);
+          id = hexFromBytes(b);
+          localStorage.setItem(baseKey, id);
+        }
+      } catch {
+        id = 'no-ls';
       }
       window.__RRSRS_INSTALL_ID__ = id || 'no-ls';
       window.__RRSRS_INSTALL_BOOTKEY__ = baseKey;
@@ -319,7 +324,7 @@
       let threshold = secureRandomFloat01() * total;
       for (let i = 0; i < records.length; i++) {
         threshold -= scores[i];
-        if (threshold <= 0) return records[i];
+        if (threshold < 0) return records[i];
       }
       return records[0];
     }

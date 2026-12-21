@@ -20,7 +20,7 @@ html,body{height:100%;margin:0;font-family:system-ui;background:#0b0c10;color:#c
 "use strict";
 
 var DEFAULT_MAX = 22;
-var HARD_MAX = 0x100000000;
+var HARD_MAX = 87; // Highest available numbered scheduler.
 
 var LS_KEY = "dejavu_randomizer_v100";
 var SS_KEY = "dejavu_session_v100";
@@ -82,7 +82,7 @@ function saveJSON(storage,key,obj){
 }
 
 var now=Date.now();
-var max=Math.max(DEFAULT_MAX,parseMax());
+var max=parseMax();
 
 var longMem=loadJSON(localStorage,LS_KEY,{
   transitions:{},

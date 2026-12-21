@@ -440,7 +440,14 @@ function openHistoryDB(){
         db.createObjectStore(HIST_STORE,{keyPath:'id'});
     };
     r.onerror=()=>rej(r.error);
-    r.onsuccess=()=>res(r.result);
+    r.onsuccess=()=>{
+      const db=r.result;
+      db.onversionchange=()=>{
+        db.close();
+        if(historyDb===db) historyDb=null;
+      };
+      res(db);
+    };
   });
 }
 
@@ -456,9 +463,10 @@ async function histGet(id){
 async function histPut(rec){
   if(!historyDb) historyDb=await openHistoryDB();
   return new Promise((res,rej)=>{
-    const tx=historyDb.transaction(HIST_STORE,'readwrite').objectStore(HIST_STORE).put(rec);
-    tx.onsuccess=()=>res();
-    tx.onerror=()=>rej(tx.error);
+    const tx=historyDb.transaction(HIST_STORE,'readwrite');
+    tx.objectStore(HIST_STORE).put(rec);
+    tx.oncomplete=()=>res();
+    tx.onabort=()=>rej(tx.error || new Error('History write aborted'));
   });
 }
 
@@ -488,7 +496,9 @@ async function loadSkipConfig(){
 }
 
 function shouldSkip(url){
-  const decoded=decodeURIComponent(url||'').toLowerCase();
+  let decoded=url||'';
+  try{ decoded=decodeURIComponent(decoded); }catch{}
+  decoded=decoded.toLowerCase();
   if(skipBegins.some(p=>decoded.startsWith(p))) return true;
   if(skipEnds.some(e=>decoded.endsWith(e))) return true;
   if(skipContains.some(c=>decoded.includes(c))) return true;
@@ -515,7 +525,9 @@ async function syncLocalHistory(){
   catch{ arr=[]; }
   if(!Array.isArray(arr)) arr=[];
   for(const url of arr){
-    try{ await updateHistoryRecord(url); }catch{}
+    try{
+      if(typeof url==='string' && url && !(await histGet(url))) await updateHistoryRecord(url);
+    }catch{}
   }
 }
 
@@ -570,7 +582,14 @@ async function importData(txt){
   if(!Array.isArray(j.links)){alert('Malformed JSON');return;}
   for(const r of j.links){if(!r.url)continue;await histPut({id:r.url,url:r.url,freq:r.freq||1,lastSeen:r.lastSeen||Date.now()});}
 }
-function resetData(){const r=indexedDB.deleteDatabase(HIST_DB_NAME);r.onsuccess=()=>location.reload();}
+function resetData(){
+  if(historyDb){ historyDb.close(); historyDb=null; }
+  const r=indexedDB.deleteDatabase(HIST_DB_NAME);
+  r.onsuccess=()=>{
+    localStorage.removeItem(LOCAL_HIST_KEY);
+    location.reload();
+  };
+}
 
 /* ──────────────── MAIN PROCESSOR ──────────────── */
 async function processRows(rows,depth=0){

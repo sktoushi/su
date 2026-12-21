@@ -33,6 +33,7 @@
   <script>
     (function () {
       var DEFAULT_MAX = 6;
+      var AVAILABLE_MAX = 87;
 
       var SPECIAL_URLS = [
         "https://sktoushi.github.io/su/allrecentbooks445.html",
@@ -63,7 +64,7 @@
       var DB_NAME = "skyway_scheduler_state";
       var DB_VERSION = 1;
       var STORE_NAME = "state";
-      var STATE_KEY = "lastTarget";
+      var STATE_KEY = "lastTarget:main:" + getEffectiveMax();
 
       var TIME_OVERRIDE_URL =
         "https://github.com/mdr19ganseki95cf/log/blob/main/Flag_of_the_Greek_Orthodox_Church_svg.png";
@@ -87,7 +88,7 @@
           DEFAULT_MAX,
           Number.isNaN(maxFromParam) ? 0 : maxFromParam
         );
-        return Math.max(1, Math.floor(effectiveMax));
+        return Math.min(AVAILABLE_MAX, effectiveMax);
       }
 
       function openDB() {
@@ -232,11 +233,20 @@
         return target;
       }
   
+      function generateWithoutStorage() {
+        var now = new Date();
+        if (now.getMinutes() % 3 === 0 && now.getSeconds() === 33) {
+          return TIME_OVERRIDE_URL;
+        }
+        return Math.random() < DEJAVU_PROBABILITY ? computeDejavuTarget() : computeOriginalTarget();
+      }
+
       // Initialize failover cache
       const failoverCache = new FailoverCache(
-        'skyway-scheduler-main',
+        'skyway-scheduler-main-max-' + getEffectiveMax(),
         generateTargetURL,
         {
+          fallbackGenerator: generateWithoutStorage,
           cacheSize: 2,           // Keep 2 backup URLs
           maxTotalCached: 50,     // Reset after 50 URLs
           resetThreshold: 100     // Hard reset after 100 iterations
@@ -258,7 +268,7 @@
         } catch (e) {
           console.error('Failover failed, using direct generation:', e);
           // Ultimate fallback
-          const target = await generateTargetURL();
+          const target = generateWithoutStorage();
           applyRedirect(target);
         }
       })();

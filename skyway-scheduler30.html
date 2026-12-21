@@ -546,6 +546,7 @@ Notes:
 
         if (wantShow && toRate) {
           await markJustShown(db, now);
+          clearTimeout(watchdog);
 
           showRatingModal(
             toRate.url,
@@ -586,6 +587,7 @@ Notes:
           window.location.replace(nextUrl);
         }
       } catch (err) {
+        clearTimeout(watchdog);
         console.error('Redirect flow failed:', err);
         window.location.assign(SAFETY_FALLBACK_URL);
       }

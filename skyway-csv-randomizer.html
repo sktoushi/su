@@ -93,7 +93,7 @@
         const weight = Number(row[idx.weight] ?? '0');
         const link = row[idx.link] ?? '';
         if(!link) continue;
-        if(!(weight>0)) continue;
+        if(!Number.isFinite(weight) || weight <= 0) continue;
         out.push({ type, probabilityWeight: weight, link });
       }
       return out;

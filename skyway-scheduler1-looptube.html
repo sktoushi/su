@@ -81,11 +81,19 @@
     var ytApiReadyPromise;
     function loadYouTubeAPI(){
       if(ytApiReadyPromise) return ytApiReadyPromise;
-      ytApiReadyPromise = new Promise(function(resolve){
+      ytApiReadyPromise = new Promise(function(resolve, reject){
         var tag = document.createElement('script');
         tag.src = 'https://www.youtube.com/iframe_api';
+        var timer = setTimeout(function(){ fail('YouTube API did not respond. Try again.'); }, 15000);
+        function fail(message){
+          clearTimeout(timer);
+          tag.remove();
+          ytApiReadyPromise = null;
+          reject(new Error(message));
+        }
+        tag.onerror = function(){ fail('Unable to load the YouTube API. Try again.'); };
+        window.onYouTubeIframeAPIReady = function(){ clearTimeout(timer); resolve(); };
         document.head.appendChild(tag);
-        window.onYouTubeIframeAPIReady = function(){ resolve(); };
       });
       return ytApiReadyPromise;
     }
@@ -136,11 +144,11 @@
     function buildSegments(totalSeconds, sliceSeconds){
       var segs = [];
       var start = 0;
-      var D = Math.max(0, Math.floor(totalSeconds * 1000) / 1000);
-      var step = Math.max(0.001, Number(sliceSeconds));
+      var D = Math.max(0, Math.floor(totalSeconds * 1000));
+      var step = Math.max(1, Math.round(Number(sliceSeconds) * 1000));
       while(start < D){
         var end = Math.min(D, start + step);
-        segs.push([start, end]);
+        segs.push([start / 1000, end / 1000]);
         start = end;
       }
       return segs;
@@ -180,6 +188,7 @@
       var sec = Number(document.getElementById('slice').value);
       var log = document.getElementById('log');
       var btn = document.getElementById('go');
+      if(btn.disabled) return;
       log.textContent = '';
 
       if(!url){ log.textContent = 'Please enter a YouTube URL or 11-char video ID.'; return; }

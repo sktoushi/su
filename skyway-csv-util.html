@@ -55,7 +55,7 @@
 
   <!-- Top-right Download CSV Button -->
   <div class="top-right-buttons">
-    <button id="downloadCsvBtn" class="btn btn-warning btn-lg">
+    <button id="downloadCsvBtn" class="btn btn-warning btn-lg" disabled>
       <i class="fas fa-file-download"></i> Download Updated CSV
     </button>
   </div>
@@ -100,7 +100,7 @@
 
   <!-- Bootstrap JS and dependencies -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
-          integrity="sha384-wpsYrgENSMwvWDnK+0hqyc+8zhu+uZdzsOCS8KQmS1b2y2lZjY0Chvh6e+GD44G"
+          integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p"
           crossorigin="anonymous"></script>
 
   <script>
@@ -129,21 +129,16 @@
 
       // Determine CSV name from ?target= param
       csvFileName = getUrlParameter('target').trim();
-      // If not provided, we can fallback to something like "default.csv"
       if (!csvFileName) {
         showToast("No 'target' param provided. CSV won't be fetched.");
-        csvFileName = "default.csv";
+      } else if (await loadCsvData(csvFileName)) {
+        sortCsvData();
+        displayRows();
+
+        const downloadButton = document.getElementById("downloadCsvBtn");
+        downloadButton.disabled = false;
+        downloadButton.addEventListener("click", downloadUpdatedCsv);
       }
-
-      // Attempt to fetch the CSV from the same directory
-      await loadCsvData(csvFileName);
-
-      // Sort and display
-      sortCsvData();
-      displayRows();
-
-      // Hook up "Download Updated CSV" button
-      document.getElementById("downloadCsvBtn").addEventListener("click", downloadUpdatedCsv);
 
       // Make all buttons also trigger a new random color
       const allButtons = document.querySelectorAll('button');
@@ -221,6 +216,7 @@
             content
           });
         }
+        return true;
       } catch (err) {
         showToast("Error reading CSV: " + err.message);
       }
@@ -254,12 +250,14 @@
 
         // rowType
         const rowTypeEl = document.createElement("p");
-        rowTypeEl.innerHTML = `<strong>Row Type:</strong> ${item.rowType}`;
+        rowTypeEl.innerHTML = "<strong>Row Type:</strong> ";
+        rowTypeEl.append(document.createTextNode(item.rowType));
         rowDiv.appendChild(rowTypeEl);
 
         // content
         const contentEl = document.createElement("p");
-        contentEl.innerHTML = `<strong>Content:</strong> ${item.content}`;
+        contentEl.innerHTML = "<strong>Content:</strong> ";
+        contentEl.append(document.createTextNode(item.content));
         rowDiv.appendChild(contentEl);
 
         // ProbabilityDistribution
@@ -425,11 +423,12 @@
 
       toastEl.innerHTML = `
         <div class="d-flex">
-          <div class="toast-body">${msg}</div>
+          <div class="toast-body"></div>
           <button type="button" class="btn-close btn-close-white me-2 m-auto"
                   data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
       `;
+      toastEl.querySelector(".toast-body").textContent = msg;
       toastContainer.appendChild(toastEl);
       const bsToast = new bootstrap.Toast(toastEl);
       bsToast.show();

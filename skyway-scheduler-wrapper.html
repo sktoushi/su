@@ -90,7 +90,7 @@ const $ = s => document.querySelector(s);
 function rand(){
   const arr = new Uint32Array(1);
   crypto.getRandomValues(arr);
-  return arr[0] / 0xffffffff;
+  return arr[0] / 0x100000000;
 }
 
 function defaultState(){
@@ -117,7 +117,7 @@ function load(){
 }
 
 function save(state){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
 }
 
 function shouldShowConfig(state){
@@ -135,15 +135,21 @@ function buildUI(state){
 
     div.innerHTML = `
       <label>URL ${i+1}</label>
-      <input type="text" value="${item.url}" data-i="${i}" class="urlInput"/>
+      <input type="text" data-i="${i}" class="urlInput"/>
 
-      <label>Weight (${item.weight})</label>
-      <input type="range" min="1" max="100" value="${item.weight}" data-i="${i}" class="weightInput"/>
+      <label></label>
+      <input type="range" min="1" max="100" data-i="${i}" class="weightInput"/>
 
       <div class="bar">
-        <div class="fill" style="width:${item.weight}%"></div>
+        <div class="fill"></div>
       </div>
     `;
+
+    div.querySelector(".urlInput").value = item.url;
+    const weightInput = div.querySelector(".weightInput");
+    weightInput.value = item.weight;
+    weightInput.previousElementSibling.textContent = `Weight (${weightInput.value})`;
+    div.querySelector(".fill").style.width = weightInput.value + "%";
 
     rows.appendChild(div);
   });

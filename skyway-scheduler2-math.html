@@ -346,7 +346,7 @@
         if (op === 'mul' || op === 'add') {
           const base = correct || 1;
           const deltas = [0.05, 0.1, 0.15, 0.2].map(p => Math.max(1, Math.round(base * p)));
-          while (options.size < 4) {
+          for (let attempt = 0; options.size < 4 && attempt < 32; attempt++) {
             const d = deltas[rngInt(0, deltas.length - 1)];
             const tweak = correct + (rngInt(0,1) ? d : -d) + rngInt(-Math.max(1, Math.floor(d/10)), Math.max(1, Math.floor(d/10)));
             addChoice(tweak);
@@ -354,7 +354,7 @@
         } else if (op === 'sub') {
           const base = Math.max(5, correct);
           const deltas = [1,2,3,5,10,Math.round(base*0.1)];
-          while (options.size < 4) {
+          for (let attempt = 0; options.size < 4 && attempt < 32; attempt++) {
             const d = deltas[rngInt(0, deltas.length - 1)];
             const tweak = correct + (rngInt(0,1) ? d : -d);
             addChoice(tweak);
@@ -365,15 +365,10 @@
           const near = [1,2,3].map(k => base + (rngInt(0,1)? k : -k));
           const pctOffsets = [0.1, 0.2, 0.25].map(p => Math.round(base * (rngInt(0,1)? (1+p) : (1-p))));
           const pool = [...near, ...pctOffsets].filter(x => x >= 1);
-          let idx = 0;
-          while (options.size < 4) {
-            let cand = pool[idx % pool.length];
-            if (!Number.isFinite(cand) || cand < 1) cand = base + idx + 1;
-            addChoice(cand);
-            idx++;
-          }
+          pool.forEach(cand => { if (options.size < 4) addChoice(cand); });
         }
 
+        for (let delta = 1; options.size < 4; delta++) addChoice(correct + delta);
         const choices = shuffle(Array.from(options));
         return { a, b, correct, choices, op, label };
       }
@@ -400,6 +395,7 @@
               b.classList.add('ok');
               qIndex++;
               if (qIndex >= QCOUNT) {
+                ansWrap.querySelectorAll('button').forEach(button => { button.disabled = true; });
                 const rawMs = performance.now() - startMs;
                 const penaltyMs = mistakes * PENALTY_PER_MISTAKE_MS;
                 const adjustedMs = rawMs + penaltyMs;
@@ -467,8 +463,8 @@
       }
 
       // Wire controls
-      digDec.onclick = async () => { if (locked) return; digits = clampDigits(digits - 1); updateDigitsUI(); await persistDigits(); };
-      digInc.onclick = async () => { if (locked) return; digits = clampDigits(digits + 1); updateDigitsUI(); await persistDigits(); };
+      digDec.onclick = async () => { if (locked) return; digits = clampDigits(digits - 1); updateDigitsUI(); opsUsed.length = 0; renderQuestion(makeQuestion()); await persistDigits(); };
+      digInc.onclick = async () => { if (locked) return; digits = clampDigits(digits + 1); updateDigitsUI(); opsUsed.length = 0; renderQuestion(makeQuestion()); await persistDigits(); };
 
       playAgain.onclick = () => {
         // Reset state for a fresh run with current digits

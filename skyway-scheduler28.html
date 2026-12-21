@@ -130,7 +130,7 @@
     /************ Constants ************/
     const DB_NAME = 'urlProbDB';
     const DB_STORE = 'urls';
-    const DB_VER = 2; // bumped to create the namespaced meta store
+    const DB_VER = 3; // both scheduler pages share this database
 
     // 2%: send to the edit link; 98%: weighted pick from DB/JSON
     const EDIT_URL = "https://github.com/sktoushi/su/edit/in/skyway-scheduler1.html";
@@ -160,6 +160,10 @@
     }
     const NS = fnv1aHex(location.origin + '|' + location.pathname);
     const META_STORE = `m_${NS}`; // e.g., m_9f3a12c4
+    const siblingPath = location.pathname.replace(/skyway-scheduler(1|28)\.html$/, (_, n) =>
+      n === '1' ? 'skyway-scheduler28.html' : 'skyway-scheduler1.html'
+    );
+    const SIBLING_META_STORE = `m_${fnv1aHex(location.origin + '|' + siblingPath)}`;
 
     /************ IndexedDB helpers (promise-wrapped) ************/
     function openDB() {
@@ -171,11 +175,15 @@
             const store = db.createObjectStore(DB_STORE, { keyPath: 'url' });
             store.createIndex('by_effective', 'effectiveWeight', { unique: false });
           }
-          if (!db.objectStoreNames.contains(META_STORE)) {
-            db.createObjectStore(META_STORE); // simple KV: key -> value
+          for (const name of new Set([META_STORE, SIBLING_META_STORE])) {
+            if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
           }
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => db.close();
+          resolve(db);
+        };
         req.onerror = () => reject(req.error);
       });
     }

@@ -466,6 +466,7 @@ async function importEntries(items){
     sanitized.forEach(it=>{
       let id = it.id;
       if(existingIds.has(id)){ id = crypto?.randomUUID?.() ?? `${id}-dup-${Math.random().toString(16).slice(2)}`; }
+      existingIds.add(id);
       merged.push({...it, id});
     });
     localStorage.setItem(key, JSON.stringify(merged));
@@ -483,6 +484,7 @@ async function importEntries(items){
       sanitized.forEach(it=>{
         const rec = {...it};
         if(existing.has(rec.id)){ rec.id = crypto?.randomUUID?.() ?? `${rec.id}-dup-${Math.random().toString(16).slice(2)}`; }
+        existing.add(rec.id);
         store.add(rec);
       });
       tx.oncomplete = () => resolve();
@@ -558,10 +560,14 @@ function fmtDate(ts){
   const d = new Date(ts);
   return d.toLocaleString(undefined,{year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 }
+function escapeHTML(value){
+  const entities = {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"};
+  return String(value).replace(/[&<>"']/g, c => entities[c]);
+}
 function renderDecisionChips(e){
   const D = e.decisions || {good:[],bad:[],forced:[]};
   const mk = (arr, cls) => (arr||[]).filter(x=>x && ((x.text||"").trim() || (+x.weight>0)))
-    .map(x=>`<span class="dchip ${cls}" title="w=${+x.weight||0}">${(x.text||"(no label)")} <span style="opacity:.8">(${+x.weight||0})</span></span>`).join("");
+    .map(x=>`<span class="dchip ${cls}" title="w=${+x.weight||0}">${escapeHTML(x.text||"(no label)")} <span style="opacity:.8">(${+x.weight||0})</span></span>`).join("");
   const good = mk(D.good,"d-good"), bad = mk(D.bad,"d-bad"), forced = mk(D.forced,"d-forced");
   if(!(good||bad||forced)) return "";
   return `<div class="dchips">
@@ -588,11 +594,11 @@ function renderEntries(all){
         <div class="tagline small">${fmtDate(e.time)}</div>
       </div>
       <div>
-        ${(e.tag? `<span class="badge ${quality}">${e.tag}</span>`:"")}
+        ${(e.tag? `<span class="badge ${quality}">${escapeHTML(e.tag)}</span>`:"")}
         ${renderDecisionChips(e)}
       </div>
       <div class="row" style="justify-content:flex-end;align-items:start">
-        <button class="btn btn-danger btn-small" type="button" data-del="${e.id}" title="Delete entry">🗑️</button>
+        <button class="btn btn-danger btn-small" type="button" data-del="${escapeHTML(e.id)}" title="Delete entry">🗑️</button>
       </div>`;
     entriesEl.appendChild(div);
   });
@@ -773,11 +779,11 @@ function renderAllSPC(all){
       signalsEl.innerHTML = M.signals.map(s=>{
         const idx = s.i+1;
         const tag = (all[idx-1]?.tag||"").trim();
-        const hint = tag ? ` — hint: “${tag}”` : "";
+        const hint = tag ? ` — hint: “${escapeHTML(tag)}”` : "";
         return `<li>Point #${idx}: ${s.rule} (value=${("value" in s? s.value.toFixed?.(3) ?? s.value : "")})${hint}</li>`;
       }).join("");
       const idxSet = new Set(M.signals.map(s=>s.i));
-      const topTags = clusterTags(all, idxSet).map(([t,c])=>`<li>${t}: ${c}</li>`).join("") || `<li>(none)</li>`;
+      const topTags = clusterTags(all, idxSet).map(([t,c])=>`<li>${escapeHTML(t)}: ${c}</li>`).join("") || `<li>(none)</li>`;
       clustersMoodEl.innerHTML = topTags;
     }
     drawChart(xChart, scores, M, {mean:M.mean, ucl:M.ucl, lcl:M.lcl, minOverride:Math.min(0, ...scores), maxOverride:Math.max(10, ...scores)});
@@ -816,13 +822,13 @@ function renderAllSPC(all){
         const idx = s.i+1;
         const e = all[idx-1];
         const d = e?.decisions || {good:[],bad:[],forced:[]};
-        const hint = [...(d.good||[]),(d.bad||[]),(d.forced||[])]
+        const hint = [...(d.good||[]),...(d.bad||[]),...(d.forced||[])]
           .filter(x=>x && (x.text||"").trim()).slice(0,3).map(x=>x.text.trim()).join(", ");
-        return `<li>Point #${idx}: ${s.rule} (value=${("value" in s? s.value.toFixed?.(3) ?? s.value : "")})${hint?` — hint: “${hint}”`:""}</li>`;
+        return `<li>Point #${idx}: ${s.rule} (value=${("value" in s? s.value.toFixed?.(3) ?? s.value : "")})${hint?` — hint: “${escapeHTML(hint)}”`:""}</li>`;
       }).join("");
       const idxSet = new Set(D.signals.map(s=>s.i));
       const topDecs = clusterDecisions(all, idxSet).map(([k,c])=>{
-        const [txt,w] = k.split("|"); return `<li>${txt} (w=${w}): ${c}</li>`;
+        const [txt,w] = k.split("|"); return `<li>${escapeHTML(txt)} (w=${escapeHTML(w)}): ${c}</li>`;
       }).join("") || `<li>(none)</li>`;
       clustersDecEl.innerHTML = topDecs;
     }
@@ -874,14 +880,14 @@ function renderAllSPC(all){
         const e = all[idx-1];
         const tag = (e?.tag||"").trim();
         const d = e?.decisions || {good:[],bad:[],forced:[]};
-        const hint = [tag, ...[...(d.good||[]),(d.bad||[]),(d.forced||[])]
+        const hint = [tag, ...[...(d.good||[]),...(d.bad||[]),...(d.forced||[])]
           .filter(x=>x && (x.text||"").trim()).slice(0,2).map(x=>x.text.trim())].filter(Boolean).join(" | ");
-        return `<li>Point #${idx}: ${s.rule} (value=${("value" in s? s.value.toFixed?.(3) ?? s.value : "")})${hint?` — hint: “${hint}”`:""}</li>`;
+        return `<li>Point #${idx}: ${s.rule} (value=${("value" in s? s.value.toFixed?.(3) ?? s.value : "")})${hint?` — hint: “${escapeHTML(hint)}”`:""}</li>`;
       }).join("");
       const idxSet = new Set(C.signals.map(s=>s.i));
-      const topTags = clusterTags(all, idxSet).map(([t,c])=>`<li>${t}: ${c}</li>`).join("") || `<li>(none)</li>`;
+      const topTags = clusterTags(all, idxSet).map(([t,c])=>`<li>${escapeHTML(t)}: ${c}</li>`).join("") || `<li>(none)</li>`;
       const topDecs = clusterDecisions(all, idxSet).map(([k,c])=>{
-        const [txt,w] = k.split("|"); return `<li>${txt} (w=${w}): ${c}</li>`;
+        const [txt,w] = k.split("|"); return `<li>${escapeHTML(txt)} (w=${escapeHTML(w)}): ${c}</li>`;
       }).join("") || `<li>(none)</li>`;
       clustersCompEl.innerHTML = topTags + topDecs;
     }
@@ -924,7 +930,7 @@ function renderAllSPC(all){
         const idx = s.i+1;
         const e = all[idx-1];
         const d = e?.decisions || {good:[],bad:[],forced:[]};
-        const hint = [...(d.good||[]),(d.bad||[]),(d.forced||[])]
+        const hint = [...(d.good||[]),...(d.bad||[]),...(d.forced||[])]
           .filter(x=>x && (x.text||"").trim()).slice(0,3).map(x=>x.text.trim()).join(", ");
         return `#${idx} — ${s.rule}${hint?` (hint: ${hint})`:""}`;
       }));
@@ -953,7 +959,7 @@ function renderAllSPC(all){
         const e = all[idx-1];
         const tag = (e?.tag||"").trim();
         const d = e?.decisions || {good:[],bad:[],forced:[]};
-        const hint = [tag, ...[...(d.good||[]),(d.bad||[]),(d.forced||[])]
+        const hint = [tag, ...[...(d.good||[]),...(d.bad||[]),...(d.forced||[])]
           .filter(x=>x && (x.text||"").trim()).slice(0,2).map(x=>x.text.trim())].filter(Boolean).join(" | ");
         return `#${idx} — ${s.rule}${hint?` (hint: ${hint})`:""}`;
       }));
