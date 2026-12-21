@@ -662,5 +662,10 @@
     "recent20Percent",
     "recent5Percent"
   ],
+  "imageRepositories": {
+    "img9": { "username": "needacounto", "stash": "stash9" },
+    "img10": { "username": "needacounto", "stash": "stash10" },
+    "img11": { "username": "sktoushi", "stash": "stash11" }
+  },
   "_comment": "probabilityBooster is optional per repository (default=1). If set to 2, the repository's weight is doubled in selection calculations, but the actual issue range remains unchanged."
 }
