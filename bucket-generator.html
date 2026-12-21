@@ -157,37 +157,34 @@
             }
 
             const urls = urlsText.split('\n').map(url => url.trim()).filter(url => url !== '');
-            const issueNumbers = [];
+            const issueEntries = [];
 
             const urlPattern = /^https:\/\/github\.com\/[^\/]+\/[^\/]+\/issues\/(\d+)$/;
 
             for (let url of urls) {
                 const match = url.match(urlPattern);
-                if (match && match[1]) {
-                    issueNumbers.push(parseInt(match[1]));
+                if (match && Number.isSafeInteger(Number(match[1])) && Number(match[1]) > 0) {
+                    issueEntries.push([Number(match[1]), url]);
                 } else {
                     alert(`Invalid URL format: ${url}`);
                     return;
                 }
             }
 
-            if (issueNumbers.length === 0) {
-                alert('No valid issue numbers found in the provided URLs.');
-                return;
-            }
-
-            let jsonData = {
-                initialFiles: []
+            // The bucket uses the first field as a unique row ID, independent of the URL.
+            const reserved = new Set(issueEntries.map(([number]) => number));
+            const used = new Set();
+            let spareId = 1;
+            const jsonData = {
+                initialFiles: issueEntries.map(([number, url]) => {
+                    if (used.has(number)) {
+                        while (reserved.has(spareId) || used.has(spareId)) spareId++;
+                        number = spareId++;
+                    }
+                    used.add(number);
+                    return [number, url, 1];
+                })
             };
-
-            issueNumbers.forEach(issueNumber => {
-                // Extract username and repo from the URL
-                const urlParts = urls.find(url => url.includes(`/issues/${issueNumber}`)).split('/');
-                const username = urlParts[3];
-                const repo = urlParts[4];
-
-                jsonData.initialFiles.push([issueNumber, `https://github.com/${username}/${repo}/issues/${issueNumber}`, 1]);
-            });
 
             downloadJSON(jsonData, `issues_from_urls.json`);
             showToast('JSON generated successfully from URLs!');

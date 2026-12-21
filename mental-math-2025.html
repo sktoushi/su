@@ -446,17 +446,17 @@
       const choiceContainer = document.getElementById('choice-buttons');
       choiceContainer.innerHTML = ''; // clear old
 
-      // The correct answer is qObj.correctAnswer
-      // We'll generate (choicesVal-1) near misses that are "quite close"
-      let answers = [];
-      answers.push(qObj.correctAnswer);
-
-      while (answers.length < choicesVal) {
-        const nearMiss = getNearMiss(qObj.correctAnswer);
-        // ensure no duplicates
-        if (!answers.includes(nearMiss)) {
-          answers.push(nearMiss);
-        }
+      const correct = qObj.correctAnswer;
+      const distractors = [];
+      for (let offset = 1; offset <= 10; offset++) {
+        distractors.push(correct + offset);
+        if (correct - offset > 0) distractors.push(correct - offset);
+      }
+      // Pick without replacement: some answers have fewer than 20 valid near misses.
+      const answers = [correct];
+      while (answers.length < choicesVal && distractors.length > 0) {
+        const index = Math.floor(getSecureRandomNumber() * distractors.length);
+        answers.push(distractors.splice(index, 1)[0]);
       }
 
       // Shuffle answers
@@ -477,19 +477,6 @@
         };
         choiceContainer.appendChild(btn);
       });
-    }
-
-    // Generate a near-miss answer that's "quite close"
-    function getNearMiss(correct) {
-      // We'll do up to ± 1..10 range, or something that ensures closeness
-      // but is not the correct answer.
-      // This is a simple approach; you can refine to be trickier.
-      const offset = Math.floor(getSecureRandomNumber() * 10) + 1;
-      // 50/50 chance to add or subtract
-      const sign = getSecureRandomNumber() < 0.5 ? -1 : 1;
-      const nearMiss = correct + sign * offset;
-      // Guard against negative or zero if correct is small
-      return nearMiss <= 0 ? correct + offset : nearMiss;
     }
 
     function handleChoiceClick(selected, correct) {

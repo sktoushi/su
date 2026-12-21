@@ -255,6 +255,8 @@
      * 5) Card click handler
      *******************************************************/
     function handleCardClick(cardEl, index) {
+      // Ignore extra clicks until the current mismatch has flipped back.
+      if (secondCard) return;
       const cardObj = deck[index];
 
       // If already matched, ignore

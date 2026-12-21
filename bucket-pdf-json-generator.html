@@ -357,7 +357,7 @@
 
       let rowNumber = 1;
       for (let i = startIndex; i <= endIndex; i++) {
-        const generatedUrl = `${prefix}${pdfFileNameFull}&startIdx=${i}&endIdx=${i}`;
+        const generatedUrl = `${prefix}${encodeURIComponent(pdfFileNameFull)}&startIdx=${i}&endIdx=${i}`;
         resultArray.push([rowNumber, generatedUrl, 1]);
         rowNumber++;
       }
@@ -437,7 +437,7 @@
         const resultArray = [];
         let rowNumber = 1;
         for (let i = startIndex; i <= endIndex; i++) {
-          const generatedUrl = `${prefix}${pdfFileName}&startIdx=${i}&endIdx=${i}`;
+          const generatedUrl = `${prefix}${encodeURIComponent(pdfFileName)}&startIdx=${i}&endIdx=${i}`;
           resultArray.push([rowNumber, generatedUrl, 1]);
           rowNumber++;
         }

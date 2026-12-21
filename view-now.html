@@ -232,63 +232,58 @@
       });
     }
 
-    async function fetchChunk(url, start, end) {
-      const headers = { Range: `bytes=${start}-${end-1}` };
-      const resp = await fetch(url, { headers });
-      if (!resp.ok && resp.status !== 206) throw new Error(`Chunk fetch failed: ${resp.status} ${resp.statusText}`);
-      return await resp.arrayBuffer();
-    }
-
-    async function storeChunk(name, start, chunk) {
+    async function getCachedChunks(name) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, "readwrite");
-        const store = tx.objectStore(STORE_NAME);
-        const storeReq = store.put(chunk, `${name}-chunk-${start}`);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(`${name}-complete-pdf`);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
       });
     }
 
-    async function getCachedChunks(name) {
+    async function storeCompletePdf(name, blob) {
       const db = await openDB();
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.getAllKeys();
-
       return new Promise((resolve, reject) => {
-        req.onsuccess = async () => {
-          const keys = req.result.filter(k => k.startsWith(`${name}-chunk-`));
-          if (keys.length === 0) return resolve(null);
-          keys.sort((a,b)=>parseInt(a.split("-").pop()) - parseInt(b.split("-").pop()));
-
-          const chunkPromises = keys.map(k => new Promise((res, rej) => {
-            const r = store.get(k);
-            r.onsuccess = () => res(r.result);
-            r.onerror = () => rej(r.error);
-          }));
-          const chunks = await Promise.all(chunkPromises);
-          resolve(new Blob(chunks));
-        };
-        req.onerror = () => reject(req.error);
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(blob, `${name}-complete-pdf`);
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
       });
     }
 
     async function loadAndCachePdfChunks(name, url) {
       const head = await fetch(url, { method: "HEAD" });
-      const size = parseInt(head.headers.get("content-length") || "0");
-      if (!size) throw new Error("Could not get content length");
+      if (!head.ok) throw new Error(`PDF request failed: ${head.status}`);
+      const size = Number(head.headers.get("content-length"));
+      if (!Number.isSafeInteger(size) || size <= 0) throw new Error("Could not get content length");
 
       const chunks = [];
-      const totalParts = Math.ceil(size/CHUNK_SIZE);
-      for (let start = 0, part=1; start < size; start += CHUNK_SIZE, part++) {
+      const totalParts = Math.ceil(size / CHUNK_SIZE);
+      for (let start = 0, part = 1; start < size; start += CHUNK_SIZE, part++) {
         const end = Math.min(start + CHUNK_SIZE, size);
         setStatus(`Fetching chunk ${part}/${totalParts}…`);
-        const chunk = await fetchChunk(url, start, end);
-        await storeChunk(name, start, chunk);
+        const resp = await fetch(url, { headers: { Range: `bytes=${start}-${end - 1}` } });
+        if (resp.status === 200) {
+          // A server may ignore Range and send the complete file.
+          const whole = await resp.blob();
+          if (!whole.size) throw new Error("Empty PDF response");
+          await storeCompletePdf(name, whole);
+          return whole.arrayBuffer();
+        }
+        if (resp.status !== 206) throw new Error(`Chunk fetch failed: ${resp.status} ${resp.statusText}`);
+        const chunk = await resp.arrayBuffer();
+        const contentRange = resp.headers.get("content-range");
+        if ((contentRange !== null && contentRange !== `bytes ${start}-${end - 1}/${size}`) ||
+            chunk.byteLength !== end - start) {
+          throw new Error("Incomplete or unexpected PDF range");
+        }
         chunks.push(chunk);
       }
-      return new Blob(chunks).arrayBuffer();
+      // Commit only complete PDFs; never read the old unmarked chunk entries.
+      const blob = new Blob(chunks);
+      await storeCompletePdf(name, blob);
+      return blob.arrayBuffer();
     }
 
     /* ===== PDF load/render ===== */

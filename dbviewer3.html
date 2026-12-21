@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
+    <script src="common/random-utils.js"></script>
     <script src="common/history-utils.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DB Viewer – fast random + rich text</title>
@@ -100,7 +101,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 
   /* ─── utilities ─── */
   let currentRow=null;
-  const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const esc=s=>String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const enableBar= ok => {actionBar.style.display = ok? 'block':'none';};
 
   /* ─── render random row ─── */
@@ -122,6 +123,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
   function renderAll(){
     if(fullDone) return;
     const rs=db.exec(`SELECT * FROM "${table}"`);
+    if (!rs.length) { allCard.textContent = "No rows."; fullDone = true; return; }
     const cols=rs[0].columns, rows=rs[0].values;
     let h='<table><thead><tr>';
     cols.forEach(c=>h+=`<th>${esc(c)}</th>`); h+='</tr></thead><tbody>';

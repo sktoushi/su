@@ -63,6 +63,10 @@ function scalerFunction(startIndex, endIndex) {
 	}
     }
 
+    // Empty partitions cannot supply a number when the list is shorter than 21.
+    frequencyArray = frequencyArray.map((weight, i) =>
+        partitions[i][0] <= partitions[i][1] ? weight : 0);
+
     // Function to select a random partition based on frequencyArray
     function pickRandomPartition() {
         let total = frequencyArray.reduce((a, b) => a + b, 0); // Calculate the sum of all frequencies
@@ -271,8 +275,6 @@ function shuffleArray(array) {
     }
 }
 
-
-}
 
 
 </script>

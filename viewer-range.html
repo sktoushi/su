@@ -140,6 +140,7 @@
             let blob = await getCachedPdf(file);
             if (!blob) {
                 const res = await fetch(file);
+                if (!res.ok) throw new Error(`PDF download failed (HTTP ${res.status}).`);
                 blob      = await res.blob();
                 await storeCachedPdf(file, blob);
             }

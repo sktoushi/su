@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="common/random-utils.js"></script>
   <meta charset="UTF-8" />
   <title>Sliding Puzzle (15 Puzzle)</title>
   <!-- Bootstrap CSS -->
@@ -201,9 +202,9 @@
       }
 
       // For a 4×4 puzzle: puzzle is solvable if
-      //  - (inversions + blankRowFromBottom) is even
+      //  - (inversions + blankRowFromBottom) is odd
       // This is the standard rule for the 4×4 version.
-      return (inversions + blankRowFromBottom) % 2 === 0;
+      return (inversions + blankRowFromBottom) % 2 === 1;
     }
 
     /*******************************************************
