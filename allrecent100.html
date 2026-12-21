@@ -599,7 +599,7 @@
     location.href = chosenUrl;
 
     // Fallback UI if redirect is blocked
-    document.addEventListener('DOMContentLoaded', () => {
+    const renderFallback = () => {
       const wrap = document.createElement('div');
       const h = document.createElement('h2');
       h.textContent = 'Redirecting to a random issue…';
@@ -612,7 +612,12 @@
       wrap.appendChild(h);
       wrap.appendChild(p);
       document.body.appendChild(wrap);
-    });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderFallback, { once: true });
+    } else {
+      renderFallback();
+    }
   }
 
   main().catch(err => {

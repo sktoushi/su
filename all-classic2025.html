@@ -159,7 +159,7 @@
     location.href = chosen;
 
     // --- Fallback: show diagnostic info if redirect blocked
-    document.addEventListener('DOMContentLoaded', () => {
+    const renderFallback = () => {
       const pre = document.createElement('pre');
       pre.textContent =
         `Selected: ${chosen}\n` +
@@ -167,7 +167,12 @@
         `Days since last session: ${noisy.daysPassed.toFixed(2)}\n` +
         `Weights (top 5): ${noisy.adjusted.slice(0,5).map(w => w.toFixed(4)).join(', ')}`;
       document.body.appendChild(pre);
-    });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderFallback, { once: true });
+    } else {
+      renderFallback();
+    }
 
   } catch (e) {
     document.body.textContent = e.message;

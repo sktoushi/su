@@ -197,7 +197,7 @@ code {
 
 // Configuration constants
 const DEFAULT_MAX = 29;
-const HARD_MAX = 0x100000000;
+const HARD_MAX = DEFAULT_MAX;
 const LS_KEY = "dejavu_randomizer_v1";
 const SS_KEY = "dejavu_session_v1";
 const SESSION_TIMEOUT_MS = 7200000; // 2 hours
@@ -283,14 +283,14 @@ function weightedPick(items){
 }
 
 // Parse max parameter from URL
-function parseMax(){
+function parseMax(fallback){
   try{
     const raw = new URLSearchParams(location.search).get("max");
-    if(!raw) return DEFAULT_MAX;
+    if(!raw) return fallback;
     const n = Math.floor(Number(raw));
-    return (Number.isFinite(n) && n >= 1) ? Math.min(n, HARD_MAX) : DEFAULT_MAX;
+    return (Number.isFinite(n) && n >= 1) ? Math.min(n, HARD_MAX) : fallback;
   }catch(e){
-    return DEFAULT_MAX;
+    return fallback;
   }
 }
 
@@ -377,7 +377,7 @@ async function preloadUrls(count){
     // Use the same logic as the original to pick version numbers
     const now = Date.now();
     const effectiveDefaultMax = randomFloat() < 0.75 ? 12 : DEFAULT_MAX;
-    const max = Math.max(effectiveDefaultMax, parseMax());
+    const max = Math.max(effectiveDefaultMax, parseMax(effectiveDefaultMax));
     
     const longMem = loadJSON(localStorage, LS_KEY, {
       transitions: {},
@@ -556,7 +556,7 @@ async function main(){
     setTimeout(() => {
       const now = Date.now();
       const effectiveDefaultMax = randomFloat() < 0.75 ? 12 : DEFAULT_MAX;
-      const max = Math.max(effectiveDefaultMax, parseMax());
+      const max = Math.max(effectiveDefaultMax, parseMax(effectiveDefaultMax));
       
       const versionNumber = 1 + Math.floor(randomFloat() * max);
       const prefixRand = randomFloat();

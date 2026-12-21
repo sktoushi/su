@@ -795,7 +795,7 @@ async function proceedWithFormula(formulaParam, n, issues) {
 
   location.href = chosen;
 
-  document.addEventListener('DOMContentLoaded', () => {
+  const renderFallback = () => {
     const pre = document.createElement('pre');
     pre.className = 'diag';
     pre.textContent =
@@ -804,7 +804,12 @@ async function proceedWithFormula(formulaParam, n, issues) {
       `Erratic mode: ${noisy.erratic ? "⚡ yes" : "⤵ stable"}\n` +
       `Weights (top 5): ${noisy.adjusted.slice(0,5).map(w => w.toFixed(4)).join(', ')}`;
     document.getElementById('app').appendChild(pre);
-  });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderFallback, { once: true });
+  } else {
+    renderFallback();
+  }
 }
 </script>
 </body>

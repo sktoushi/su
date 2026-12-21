@@ -842,6 +842,8 @@
         if (wantShow && toRate) {
           await markJustShown(db, now);
 
+          // Initialization succeeded; allow the rating modal its full timeout.
+          clearTimeout(watchdog);
           showRatingModal(
             toRate.url,
             toRate,

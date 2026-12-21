@@ -106,16 +106,13 @@
 
       // -------------------- Load / ensure stats --------------------
       let db;
+      let records;
       try {
         db = await openDB();
+        records = await ensureRecords(db, urls);
       } catch (e) {
         console.warn("IndexedDB unavailable; proceeding without persistence", e);
-      }
-
-      let records = [];
-      if (db) {
-        records = await ensureRecords(db, urls);
-      } else {
+        db = null;
         const now = Date.now();
         records = urls.map(u => ({ key: u, count: 0, lastSeen: 0, createdAt: now }));
       }
@@ -232,11 +229,8 @@
         console.warn("IndexedDB write failed (continuing to redirect)", e);
       }
 
-      // -------------------- Redirect --------------------
-      window.location.replace(target);
-
       // -------------------- Diagnostics (if visible) --------------------
-      document.addEventListener("DOMContentLoaded", function () {
+      function updateDiagnostics() {
         const a = document.getElementById("target-link");
         if (a) a.href = target;
 
@@ -254,7 +248,16 @@
           pre.textContent = target + " (" + info + ")";
           pre.classList.add("mono");
         }
-      });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateDiagnostics);
+      } else {
+        updateDiagnostics();
+      }
+
+      // -------------------- Redirect --------------------
+      window.location.replace(target);
     })();
   </script>
   <noscript>

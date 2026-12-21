@@ -758,13 +758,13 @@ function noisePatch(weights, issues) {
       modalTimeoutId = setTimeout(() => {
         closeModal();
         const chosenFormula = weightedChoiceFromMix(currentMix, FORMULAS_CANON);
-        proceedWithFormula(chosenFormula, n, issues);
+        proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos);
       }, 30_000);
       return;
     }
 
     const chosenFormula = weightedChoiceFromMix(currentMix, FORMULAS_CANON);
-    await proceedWithFormula(chosenFormula, n, issues);
+    await proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos);
 
   } catch (e) {
     document.body.innerHTML = '<main><pre class="diag"></pre></main>';

@@ -33,7 +33,7 @@
     const res = await fetch('config/all.json', { cache: 'no-store' });
     if (!res.ok) throw new Error('Failed to load config');
     const cfg = await res.json();
-    const repos = cfg.repositories || {};
+    const repos = cfg.repositories10x || {};
     const issues = [];
 
     // --- Gather all issue URLs

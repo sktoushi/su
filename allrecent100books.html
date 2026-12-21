@@ -553,7 +553,7 @@
       location.href = SPECIAL_URL;
 
       // Fallback UI if redirect is blocked
-      document.addEventListener('DOMContentLoaded', () => {
+      const renderFallback = () => {
         const wrap = document.createElement('div');
         const h = document.createElement('h2');
         h.textContent = 'Redirecting to recent-books URL…';
@@ -564,7 +564,12 @@
         wrap.appendChild(h);
         wrap.appendChild(p);
         document.body.appendChild(wrap);
-      });
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', renderFallback, { once: true });
+      } else {
+        renderFallback();
+      }
       return;
     }
 
@@ -580,7 +585,7 @@
     location.href = chosenUrl;
 
     // Fallback UI if redirect is blocked
-    document.addEventListener('DOMContentLoaded', () => {
+    const renderFallback = () => {
       const wrap = document.createElement('div');
       const h = document.createElement('h2');
       h.textContent = 'Redirecting to a random PDF…';
@@ -593,7 +598,12 @@
       wrap.appendChild(h);
       wrap.appendChild(p);
       document.body.appendChild(wrap);
-    });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderFallback, { once: true });
+    } else {
+      renderFallback();
+    }
   }
 
   main().catch(err => {

@@ -32,8 +32,8 @@
     <h1>Redirecting…</h1>
     <p>If you are not redirected automatically, <a id="link" href="#" rel="nofollow">click here</a>.</p>
     <p style="font-size:.9rem;opacity:.8">
-      Tip: pass <code>?max=7</code> (or any positive integer) to control the range.
-      The larger of the default (<code>5</code>) and your <code>?max</code> is used.
+      Tip: pass <code>?max=7</code> to control the range (up to 29).
+      The larger of the default (<code>6</code>) and your <code>?max</code> is used.
     </p>
   </div>
 
@@ -42,8 +42,8 @@
       // Default max if not provided or invalid
       var DEFAULT_MAX = 6;
 
-      // Hard upper bound to keep the crypto RNG logic safe (<= 2^32)
-      var HARD_MAX = 0x100000000;
+      // Highest available allv page.
+      var HARD_MAX = 29;
 
       function parseMax() {
         try {
@@ -83,7 +83,7 @@
       var versionNumber = randomIntInclusive(max);
       var target = "https://sktoushi.github.io/su/allv" + String(versionNumber) + ".html";
 
-      // Update visible link for users without JS redirects
+      // Provide a link in case automatic navigation is blocked
       var link = document.getElementById('link');
       if (link) link.href = target;
 
