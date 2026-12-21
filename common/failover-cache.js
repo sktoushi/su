@@ -16,6 +16,7 @@ class FailoverCache {
   constructor(cacheId, urlGenerator, options = {}) {
     this.cacheId = cacheId;
     this.urlGenerator = urlGenerator;
+    this.fallbackGenerator = options.fallbackGenerator || urlGenerator;
     
     // Configuration
     this.cacheSize = options.cacheSize || 2; // Number of backup URLs
@@ -240,7 +241,20 @@ class FailoverCache {
           timer = setTimeout(async () => {
             try {
               console.warn(`[FailoverCache] Timed out for ${this.cacheId}; using cached fallback`);
-              resolve(await this.takeCachedURLOnly() || await this.urlGenerator());
+              // IndexedDB may be stalled, so the cached fallback also needs a budget.
+              let cacheTimer;
+              let fallback;
+              try {
+                fallback = await Promise.race([
+                  this.takeCachedURLOnly().catch(() => null),
+                  new Promise(resolveCache => {
+                    cacheTimer = setTimeout(() => resolveCache(null), Math.min(150, waitMs));
+                  })
+                ]);
+              } finally {
+                clearTimeout(cacheTimer);
+              }
+              resolve(fallback || await this.fallbackGenerator());
             } catch (e) {
               reject(e);
             }
