@@ -223,8 +223,7 @@
           document.getElementById('loading').style.display = 'none';
           document.getElementById('editor').style.display = 'block';
         } catch (error) {
-          showStatus('error', `Failed to load config: ${error.message}`);
-          document.getElementById('loading').style.display = 'none';
+          document.getElementById('loading').textContent = `Failed to load config: ${error.message}`;
         }
       }
 
@@ -267,8 +266,8 @@
           const values = [];
           for (const repo of reposToEdit) {
             const input = document.getElementById(repo);
-            const value = parseInt(input.value, 10);
-            if (Number.isFinite(value) && value >= 1) {
+            const value = Number(input.value);
+            if (Number.isSafeInteger(value) && value >= 1) {
               values.push(value);
             } else {
               // If any value is invalid, hide warning
@@ -303,8 +302,8 @@
         const values = {};
         for (const repo of reposToEdit) {
           const input = document.getElementById(repo);
-          const value = parseInt(input.value, 10);
-          if (!Number.isFinite(value) || value < 1) {
+          const value = Number(input.value);
+          if (!Number.isSafeInteger(value) || value < 1) {
             throw new Error(`Invalid value for ${repo}: must be a positive integer`);
           }
           values[repo] = value;
@@ -346,9 +345,9 @@
           document.body.appendChild(textarea);
           textarea.select();
           try {
-            document.execCommand('copy');
+            const copied = document.execCommand('copy');
             document.body.removeChild(textarea);
-            return true;
+            return copied;
           } catch (e) {
             document.body.removeChild(textarea);
             return false;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Repository Issue Randomizer (with Noise Patch + Session Decay)</title>
-  <script src="common/random-utils.js"></script>
+  <script src="../common/random-utils.js"></script>
   <meta http-equiv="Cache-Control" content="no-store" />
   <style>
     body {
@@ -26,7 +26,7 @@
    ============================================================ */
 (async () => {
   try {
-    const res = await fetch('config/all.json');
+    const res = await fetch('./all.json');
     if (!res.ok) throw new Error('Failed to load config');
     const cfg = await res.json();
     const repos = cfg.repositories || {};
@@ -159,7 +159,7 @@
     location.href = chosen;
 
     // --- Fallback: show diagnostic info if redirect blocked
-    document.addEventListener('DOMContentLoaded', () => {
+    const renderFallback = () => {
       const pre = document.createElement('pre');
       pre.textContent =
         `Selected: ${chosen}\n` +
@@ -167,7 +167,12 @@
         `Days since last session: ${noisy.daysPassed.toFixed(2)}\n` +
         `Weights (top 5): ${noisy.adjusted.slice(0,5).map(w => w.toFixed(4)).join(', ')}`;
       document.body.appendChild(pre);
-    });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderFallback, { once: true });
+    } else {
+      renderFallback();
+    }
 
   } catch (e) {
     document.body.textContent = e.message;

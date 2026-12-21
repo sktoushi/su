@@ -253,7 +253,7 @@ function renderEditor() {
 
         item.appendChild(title);
 
-        Object.entries(itemValue).forEach(([field,val]) => {
+        Object.entries(itemValue ?? {}).forEach(([field,val]) => {
 
             const fieldDiv = document.createElement("div");
             fieldDiv.className = "field";
@@ -321,10 +321,13 @@ document.getElementById("loadBtn").onclick = () => {
 
     try{
 
-        data = JSON.parse(
-            jsonInput.value
-        );
+        const parsed = JSON.parse(jsonInput.value);
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+            alert("Expected a JSON object.");
+            return;
+        }
 
+        data = parsed;
         renderEditor();
 
     }catch(e){
@@ -339,10 +342,17 @@ document.getElementById("addItemBtn").onclick = () => {
         prompt("New item key?");
 
     if(!key) return;
+    if (Object.prototype.hasOwnProperty.call(data, key)) {
+        alert("An item with that key already exists.");
+        return;
+    }
 
-    data[key] = {
-        value:0
-    };
+    Object.defineProperty(data, key, {
+        value: { value: 0 },
+        enumerable: true,
+        writable: true,
+        configurable: true
+    });
 
     renderEditor();
 };
@@ -353,16 +363,19 @@ async () => {
     const finalJson =
         JSON.stringify(data,null,2);
 
-    await navigator.clipboard.writeText(
-        finalJson
-    );
-
     jsonInput.value = finalJson;
 
     const countdown =
         document.getElementById("countdown");
 
     countdown.classList.remove("hidden");
+
+    try {
+        await navigator.clipboard.writeText(finalJson);
+    } catch (error) {
+        countdown.textContent = "Could not copy to clipboard. Copy the Raw JSON manually.";
+        return;
+    }
 
     let remaining = 3;
 

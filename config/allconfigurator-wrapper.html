@@ -452,9 +452,9 @@
 
       for (const repo of reposToEdit) {    
         const input = document.getElementById(repo);    
-        const value = parseInt(input.value, 10);    
+        const value = Number(input.value);
 
-        if (!Number.isFinite(value) || value < 1) {    
+        if (!Number.isSafeInteger(value) || value < 1) {
           document.getElementById('warning')    
             .classList.remove('show');    
           return;    
@@ -463,18 +463,16 @@
         values.push(value);    
       }    
 
-      const repos = values.map((value, idx) => ({    
-        name: reposToEdit[idx],    
-        value    
-      }));    
-
-      const result = StashExcessDetector.calculate(repos);    
+      const weights = [1, 2, 3, 10];
+      const total = values.reduce((sum, value, idx) => sum + value * weights[idx], 0);
+      const formula = values.map((value, idx) => `(${value} × ${weights[idx]})`).join(' + ');
+      const threshold = StashExcessDetector.THRESHOLD;
       const warningEl = document.getElementById('warning');    
       const formulaEl = document.getElementById('warningFormula');    
 
-      if (result.exceeds) {    
+      if (total > threshold) {
         formulaEl.textContent =    
-          `${result.formula} > ${result.threshold}`;    
+          `${formula} = ${total} > ${threshold}`;
         warningEl.classList.add('show');    
       } else {    
         warningEl.classList.remove('show');    
@@ -490,7 +488,7 @@
 
   async function handleIncrementClick(repo, counterKey) {    
     const input = document.getElementById(repo);    
-    const current = parseInt(input.value, 10);    
+    const current = Number(input.value);
 
     if (!Number.isSafeInteger(current) || current < 1) {    
       showStatus(    
