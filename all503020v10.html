@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Stash Randomizer v10</title>
+<body>
+<p id="status" role="status">Picking an image repository…</p>
+<a id="destination" hidden>Open the selected image repository</a>
+<noscript>JavaScript is required to pick an image repository.</noscript>
+<script>
+"use strict";
+
+async function main() {
+  const response = await fetch("./config/all.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load the image repository list.");
+  const { imageRepositories } = await response.json();
+  if (!imageRepositories || typeof imageRepositories !== "object") {
+    throw new Error("No image repositories are configured.");
+  }
+  const repos = Object.entries(imageRepositories).filter(([repo, entry]) =>
+    /^img[1-9]\d*$/.test(repo) &&
+    /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(entry?.username ?? "")
+  );
+  if (repos.length === 0) throw new Error("No valid image repositories are configured.");
+  const [repo, { username }] = repos[Math.floor(Math.random() * repos.length)];
+  const target = "https://" + username + ".github.io/" + repo + "/all.html";
+  const destination = document.getElementById("destination");
+  destination.href = target;
+  destination.hidden = false;
+  document.getElementById("status").textContent = "Opening " + repo + "…";
+  window.location.replace(target);
+}
+
+main().catch(error => {
+  document.getElementById("status").textContent = error.message;
+});
+</script>
+</body>
+</html>
