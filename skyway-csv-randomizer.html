@@ -102,7 +102,7 @@
     function weightedPick(items){
       const total = items.reduce((s,it)=> s + (Number(it.probabilityWeight)||0), 0);
       if(!total) return null;
-      let r = Math.random()*total, acc=0;
+      let r = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))*total, acc=0;
       for(const it of items){ acc += (Number(it.probabilityWeight)||0); if(r <= acc) return it; }
       return items[items.length-1]||null;
     }

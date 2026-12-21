@@ -24,7 +24,7 @@
         "Invalid parameters. Required: username, repo, start, end.";
     } else {
       const randomNumber =
-        Math.floor(Math.random() * (end - start + 1)) + start;
+        Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * (end - start + 1)) + start;
 
       const targetUrl =
         `https://github.com/${username}/${repo}/issues/${randomNumber}`;

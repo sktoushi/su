@@ -12,7 +12,7 @@
   <script>
     (function () {
       // Weighted pick: 50% -> all.html, 30% -> allrecent.html, 20% -> allrecent100.html
-      var r = Math.random(); // in [0, 1)
+      var r = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))); // in [0, 1)
       var target;
 
       if (r < 0.5) {

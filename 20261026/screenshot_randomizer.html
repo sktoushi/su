@@ -84,7 +84,7 @@
 ];
 
     document.getElementById("go").addEventListener("click", () => {
-      const imageName = images[Math.floor(Math.random() * images.length)];
+      const imageName = images[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(images.length)];
       const url = prefix + encodeURIComponent(imageName);
       document.getElementById("result").innerHTML =
         'Opening: <code></code><br><a target="_blank" rel="noopener noreferrer">Open link again</a>';

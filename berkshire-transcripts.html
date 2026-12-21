@@ -21,14 +21,14 @@
         var params = new URLSearchParams(location.search);
         var pick = params.get("pick");
         var idx = (pick !== null && !isNaN(+pick)) ? Math.max(0, Math.min(urls.length - 1, +pick)) 
-                                                   : Math.floor(Math.random() * urls.length);
+                                                   : (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length);
         var target = urls[idx];
 
         // Use replace() so this page isn’t added to history
         window.location.replace(target);
       } catch (e) {
         // Fallback if something odd happens
-        var fallback = urls[Math.floor(Math.random() * urls.length)];
+        var fallback = urls[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length)];
         window.location.href = fallback;
       }
     })();

@@ -47,7 +47,7 @@
   <script>
     const app = document.getElementById("app");
 
-    const usePaper = Math.random() < 0.5;
+    const usePaper = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < 0.5;
 
     const container = document.createElement("div");
     if (usePaper) container.className = "paper";
@@ -64,7 +64,7 @@
     app.appendChild(container);
 
     function go(type){
-      const randomRedirect = Math.random() < 0.5;
+      const randomRedirect = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < 0.5;
 
       if(randomRedirect){
         window.location.href = "https://sktoushi.github.io/su/lc300.html?target=indexedDb-solomon-verses.csv";
@@ -72,7 +72,7 @@
       }
 
       if(type === "underground"){
-        const undergroundAlt = Math.random() < 0.33;
+        const undergroundAlt = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < 0.33;
 
         if(undergroundAlt){
           // window.location.href = "https://sktoushi.github.io/su/notes-from-underground-dostoevsky.html";

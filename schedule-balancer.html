@@ -732,7 +732,7 @@ button.wide { width: 100%; }
     }
   };
 
-  function rand(a, b) { return a + Math.random() * (b - a); }
+  function rand(a, b) { return a + (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * (b - a); }
 
   function hslToHex(h, s, l) {
     s /= 100; l /= 100;
@@ -1245,13 +1245,13 @@ button.wide { width: 100%; }
       : schedulers.map(function (s) { return { name: s.name, max: s.max, weight: 1 }; });
 
     const totalWeight = candidates.reduce(function (sum, s) { return sum + s.weight; }, 0);
-    let r = Math.random() * totalWeight;
+    let r = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * totalWeight;
     let chosen = candidates[candidates.length - 1];
     for (let i = 0; i < candidates.length; i++) {
       if (r < candidates[i].weight) { chosen = candidates[i]; break; }
       r -= candidates[i].weight;
     }
-    const pick = Math.floor(Math.random() * chosen.max) + 1;
+    const pick = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * chosen.max) + 1;
     window.location.replace(buildRedirect(cfg, chosen, pick));
   }
 

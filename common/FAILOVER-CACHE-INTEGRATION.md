@@ -78,12 +78,12 @@ async function generateTargetURL() {
   }
 
   // DEJAVU SPLIT
-  if (Math.random() < DEJAVU_PROBABILITY) {
+  if ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < DEJAVU_PROBABILITY) {
     return computeDejavuTarget();
   }
 
   // ORIGINAL IMPLEMENTATION
-  var useStateful = Math.random() < STATEFUL_PROBABILITY;
+  var useStateful = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < STATEFUL_PROBABILITY;
   // ... rest of your logic
   return target;
 }

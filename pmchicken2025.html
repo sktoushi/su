@@ -23,7 +23,7 @@
   <script>
     (function () {
       var min = 22, max = 99;
-      var issueNum = Math.floor(Math.random() * (max - min + 1)) + min;
+      var issueNum = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * (max - min + 1)) + min;
       var url = "https://github.com/mdr19ganseki95cf/pm/issues/" + issueNum;
       window.location.replace(url); // avoids history back-loop
     })();

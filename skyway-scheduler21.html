@@ -28,7 +28,7 @@
 
         // ===== FAILOVER CACHE INTEGRATION =====
         function generateTargetURL() {
-          return links[Math.floor(Math.random() * links.length)];
+          return links[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(links.length)];
         }
 
         FailoverCache.redirect('skyway-scheduler21', generateTargetURL, {

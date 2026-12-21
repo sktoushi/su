@@ -24,7 +24,7 @@
         "Screenshot_20261027_180955_Instagram.jpg"
       ];
 
-      const index = Math.floor(Math.random() * filenames.length);
+      const index = (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(filenames.length);
       const destination = baseUrl + filenames[index];
       window.location.replace(destination);
     })();

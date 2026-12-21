@@ -258,7 +258,7 @@ function getYouTubeDuration(videoId){
   return new Promise((resolve, reject) => {
     const holder = document.createElement('div');
     holder.style.cssText = 'position:fixed;width:1px;height:1px;left:-9999px;top:-9999px;opacity:0;';
-    holder.id = 'yt-probe-' + Math.random().toString(36).slice(2);
+    holder.id = 'yt-probe-' + (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))).toString(36).slice(2);
     document.body.appendChild(holder);
     let settled=false, player;
     const finish=(val,err)=>{ if(settled)return; settled=true; try{player&&player.destroy&&player.destroy();}catch(e){} holder.remove(); err?reject(err):resolve(val); };
@@ -297,11 +297,11 @@ function pickSegment(items){
   if(newItems.length===0 && reviewItems.length===0){ items.forEach(i=>i[2]=1); newItems=items.slice(); reviewItems=[]; useNew=true; refreshed=true; }
   else if(reviewItems.length===0){ useNew=true; }
   else if(newItems.length===0){
-    if(Math.random()<NEW_PROB){ items.forEach(i=>i[2]=1); newItems=items.slice(); reviewItems=[]; useNew=true; refreshed=true; }
+    if((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))<NEW_PROB){ items.forEach(i=>i[2]=1); newItems=items.slice(); reviewItems=[]; useNew=true; refreshed=true; }
     else useNew=false;
-  } else { useNew = Math.random()<NEW_PROB; }
+  } else { useNew = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))<NEW_PROB; }
   const bucket = useNew ? newItems : reviewItems;
-  const chosen = bucket[Math.floor(Math.random()*bucket.length)];
+  const chosen = bucket[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(bucket.length)];
   chosen[2]=2;
   return { chosen, fromBucket: useNew?'New':'Review', refreshed };
 }

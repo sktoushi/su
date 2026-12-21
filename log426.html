@@ -4,7 +4,7 @@
     <title>Random Log Issue</title>
     <script>
         // Random number between 1 and 426 (inclusive)
-        const issueNumber = Math.floor(Math.random() * 426) + 1;
+        const issueNumber = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * 426) + 1;
 
         // Redirect immediately
         window.location.href = `https://github.com/mdr19ganseki95cf/log/issues/${issueNumber}`;

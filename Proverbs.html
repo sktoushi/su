@@ -136,12 +136,12 @@
 
     function randomPantoneExcept(lastHex){
       const choices = pantoneLike.filter(p=>p.hex !== lastHex);
-      return choices[Math.floor(Math.random() * choices.length)];
+      return choices[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(choices.length)];
     }
 
     // ----- Random picker: maps n -> (chapter, verse) -----
     function pickRandomVerse() {
-      const n = Math.floor(Math.random() * totalVerses) + 1; // 1..915
+      const n = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * totalVerses) + 1; // 1..915
       let remaining = n;
       for (let i = 0; i < chapterVerseCounts.length; i++) {
         const size = chapterVerseCounts[i];

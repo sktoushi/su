@@ -144,16 +144,16 @@
       }
 
       function computeOriginalTarget() {
-        /*if (Math.random() < SPECIAL_PROBABILITY) {
+        /*if ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < SPECIAL_PROBABILITY) {
           return SPECIAL_URLS[
-            Math.floor(Math.random() * SPECIAL_URLS.length)
+            (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(SPECIAL_URLS.length)
           ];
         }*/
 
         var effectiveMax = getEffectiveMax();
 
         var version =
-          1 + Math.floor(Math.random() * effectiveMax);
+          1 + Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * effectiveMax);
 
         return "https://sktoushi.github.io/su/loop-scheduler" +
           String(version) +
@@ -194,12 +194,12 @@
         }
   
         // 50/50 DEJAVU SPLIT
-        if (Math.random() < DEJAVU_PROBABILITY) {
+        if ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < DEJAVU_PROBABILITY) {
           return computeDejavuTarget();
         }
   
         // ORIGINAL IMPLEMENTATION
-        var useStateful = Math.random() < STATEFUL_PROBABILITY;
+        var useStateful = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < STATEFUL_PROBABILITY;
         var target;
   
         if (useStateful) {

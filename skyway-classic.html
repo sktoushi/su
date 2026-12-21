@@ -90,7 +90,7 @@ async function loadConfig() {
       if (Array.isArray(raw.patches) && raw.patches.length) {
         const weights = raw.patches.map(p => Number(p.distributionWeight) || 1);
         const tot = weights.reduce((a, b) => a + b, 0);
-        let rnd = Math.random() * tot;
+        let rnd = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * tot;
         for (let i = 0; i < raw.patches.length; i++) {
           if (rnd < weights[i]) { patch = { ...raw.patches[i] }; break; }
           rnd -= weights[i];

@@ -61,7 +61,7 @@
     document.getElementById("count").textContent = `${urls.length} URLs in the randomizer`;
 
     document.getElementById("randomize").addEventListener("click", () => {
-      const index = Math.floor(Math.random() * urls.length);
+      const index = (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length);
       const selectedUrl = urls[index];
       document.getElementById("status").textContent =
         `Selected ${index + 1} of ${urls.length}. Opening destination…`;

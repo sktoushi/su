@@ -71,7 +71,7 @@
 
     function getRandomIssueNumber() {
       const range = MAX_ISSUE - MIN_ISSUE + 1;
-      return Math.floor(Math.random() * range) + MIN_ISSUE;
+      return Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * range) + MIN_ISSUE;
     }
 
     function openRandomIssue() {

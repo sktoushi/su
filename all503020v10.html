@@ -22,7 +22,7 @@ async function main() {
     /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(entry?.username ?? "")
   );
   if (repos.length === 0) throw new Error("No valid image repositories are configured.");
-  const [repo, { username }] = repos[Math.floor(Math.random() * repos.length)];
+  const [repo, { username }] = repos[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(repos.length)];
   const target = "https://" + username + ".github.io/" + repo + "/all.html";
   const destination = document.getElementById("destination");
   destination.href = target;

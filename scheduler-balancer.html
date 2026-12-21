@@ -372,7 +372,7 @@
 
     const totalWeight = candidates.reduce(function (sum, s) { return sum + s.weight; }, 0);
 
-    let r = Math.random() * totalWeight;
+    let r = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * totalWeight;
     let chosen = candidates[candidates.length - 1]; // float-safe fallback
 
     for (let i = 0; i < candidates.length; i++) {
@@ -380,7 +380,7 @@
       r -= candidates[i].weight;
     }
 
-    const chosenNumber = Math.floor(Math.random() * chosen.max) + 1;
+    const chosenNumber = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * chosen.max) + 1;
 
     window.location.replace(
       CONFIG.BASE_URL + chosen.name + '-scheduler.html?max=' + chosenNumber

@@ -639,7 +639,7 @@
 ];
 
         // Pick a random element
-        const randomFile = files[Math.floor(Math.random() * files.length)];
+        const randomFile = files[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(files.length)];
 
         // Assemble the URL
         const targetUrl = PREFIX + encodeURIComponent(randomFile);

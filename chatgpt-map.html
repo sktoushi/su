@@ -12,8 +12,8 @@
 <script>
 function randomCoordinate() {
     return {
-        lat: (Math.random() * 180 - 90).toFixed(6),
-        lng: (Math.random() * 360 - 180).toFixed(6)
+        lat: ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * 180 - 90).toFixed(6),
+        lng: ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * 360 - 180).toFixed(6)
     };
 }
 

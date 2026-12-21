@@ -13,7 +13,7 @@
     Number(params.get("max")) || 0
   );
 
-  const version = Math.floor(Math.random() * max) + 1;
+  const version = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * max) + 1;
 
   location.replace(
     `https://sktoushi.github.io/su/spy-scheduler${version}.html`

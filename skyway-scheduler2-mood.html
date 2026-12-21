@@ -441,7 +441,7 @@ function sanitizeDecisionArray(arr){
   }).filter(x=>x.text || x.weight>0);
 }
 function sanitizeItem(raw){
-  const id = typeof raw?.id === "string" && raw.id ? raw.id : (crypto?.randomUUID?.() ?? `imp-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const id = typeof raw?.id === "string" && raw.id ? raw.id : (crypto?.randomUUID?.() ?? `imp-${Date.now()}-${(function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))).toString(16).slice(2)}`);
   const time = Number.isFinite(+raw?.time) ? +raw.time : Date.now();
   const score = Math.min(10, Math.max(1, Number.isFinite(+raw?.score) ? +raw.score : 5));
   const tag = typeof raw?.tag === "string" ? raw.tag.trim() : "";
@@ -465,7 +465,7 @@ async function importEntries(items){
     const merged = [...existing];
     sanitized.forEach(it=>{
       let id = it.id;
-      if(existingIds.has(id)){ id = crypto?.randomUUID?.() ?? `${id}-dup-${Math.random().toString(16).slice(2)}`; }
+      if(existingIds.has(id)){ id = crypto?.randomUUID?.() ?? `${id}-dup-${(function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))).toString(16).slice(2)}`; }
       existingIds.add(id);
       merged.push({...it, id});
     });
@@ -483,7 +483,7 @@ async function importEntries(items){
       const store = tx.objectStore(STORE);
       sanitized.forEach(it=>{
         const rec = {...it};
-        if(existing.has(rec.id)){ rec.id = crypto?.randomUUID?.() ?? `${rec.id}-dup-${Math.random().toString(16).slice(2)}`; }
+        if(existing.has(rec.id)){ rec.id = crypto?.randomUUID?.() ?? `${rec.id}-dup-${(function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))).toString(16).slice(2)}`; }
         existing.add(rec.id);
         store.add(rec);
       });

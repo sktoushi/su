@@ -40,7 +40,7 @@
         cryptoObj.getRandomValues(buf);
         return buf[0] % length;
       }
-      return Math.floor(Math.random() * length);
+      return Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * length);
     }
 
     function redirect() {

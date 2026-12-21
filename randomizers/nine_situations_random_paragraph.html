@@ -62,8 +62,8 @@ const statusEl = document.getElementById('status');
 const copyBtn = document.getElementById('copyBtn');
 
 function pickRandom() {
-  let next = Math.floor(Math.random() * paragraphs.length);
-  if (paragraphs.length > 1 && next === currentIndex) next = (next + 1 + Math.floor(Math.random() * (paragraphs.length - 1))) % paragraphs.length;
+  let next = (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(paragraphs.length);
+  if (paragraphs.length > 1 && next === currentIndex) next = (next + 1 + Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * (paragraphs.length - 1))) % paragraphs.length;
   currentIndex = next;
   paragraphEl.textContent = paragraphs[currentIndex];
   metaEl.textContent = `Paragraph ${currentIndex + 1} of ${paragraphs.length}`;

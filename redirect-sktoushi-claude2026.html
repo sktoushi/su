@@ -133,7 +133,7 @@
                 }
 
                 // Select a random suffix
-                const randomIndex = Math.floor(Math.random() * suffixes.length);
+                const randomIndex = (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(suffixes.length);
                 const randomSuffix = suffixes[randomIndex];
 
                 // Construct the GitHub URL with exact format

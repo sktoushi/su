@@ -18,7 +18,7 @@
       const totalWeight = urlList.reduce((sum, item) => sum + item.probabilityWeight, 0);
       
       // Pick a random number between 0 and totalWeight
-      let random = Math.random() * totalWeight;
+      let random = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * totalWeight;
 
       // Select URL based on weight
       for (const item of urlList) {

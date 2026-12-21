@@ -459,11 +459,11 @@
       if (u < 0.02) {
         nextUrl = EDIT_URL;
       } else if (u < 0.12) {
-        if (Math.random() < 0.5) {
+        if ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < 0.5) {
           // nextUrl = `https://sktoushi.github.io/su/allrecent100.html`;
           nextUrl = `https://sktoushi.github.io/su/allrecent100books.html`;
         } else {
-          const chosenNumber = Math.floor(Math.random() * RANDOM_PDF_MAX) + 1;
+          const chosenNumber = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * RANDOM_PDF_MAX) + 1;
           nextUrl = `https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=${chosenNumber}.pdf`;
         }
       } else {

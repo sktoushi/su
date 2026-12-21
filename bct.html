@@ -64,7 +64,7 @@
     // ----------- Utility helpers ----------- //
     function shuffle(arr) {
       for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * (i + 1));
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       return arr;

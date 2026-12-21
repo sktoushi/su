@@ -99,7 +99,7 @@
      * Page selection logic
      ***********************/
     function pickNextPage(lastPage) {
-      const r = Math.random();
+      const r = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)));
 
       if (r < 0.55) {
         return lastPage - 1;

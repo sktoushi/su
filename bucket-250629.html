@@ -87,9 +87,9 @@
                 const resp=await fetch("config/bucket-config.json");
                 const cfg=await resp.json();
                 const p=cfg.newProbability||0.5;
-                useNewImplementation=Math.random()<p;
+                useNewImplementation=(function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))<p;
             }catch(e){
-                useNewImplementation=Math.random()<0.5;
+                useNewImplementation=(function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))<0.5;
             }
         }
 
@@ -1200,7 +1200,7 @@
             for(const card of unseen){
                 const totalW=Object.values(weights).reduce((a,b)=>a+b,0);
                 const accept=(weights[card.book]/totalW)*(targetNew/(seen+1));
-                if(Math.random()<accept){result.push(card);} seen++;}
+                if((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))<accept){result.push(card);} seen++;}
             return result.slice(0,targetNew);
         }
         function nextCardQueue(cards,now=Date.now(),targetNew=20){

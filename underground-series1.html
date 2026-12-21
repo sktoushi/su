@@ -406,7 +406,7 @@
         crypto.getRandomValues(arr);
         return arr[0] / 0xffffffff;
       }
-      return Math.random();
+      return (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)));
     }
 
     function randomInt(min, max){

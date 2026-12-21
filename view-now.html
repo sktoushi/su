@@ -158,7 +158,7 @@
     function hasCrypto(){ return typeof crypto !== 'undefined' && crypto?.getRandomValues; }
     function secureRandom01(){
       if(hasCrypto()){ const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0]/0xffffffff; }
-      return Math.random();
+      return (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)));
     }
     function randomInt(min,max){
       const r = secureRandom01();

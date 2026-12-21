@@ -466,7 +466,7 @@ However, Jesus, passing in the midst of them, went, and nobody put their hand on
 
     function openRandomPsalm(psalmNo){
       const { enUrl, tlUrl } = makeUrls(psalmNo);
-      const pick = Math.random() < 0.5 ? enUrl : tlUrl;
+      const pick = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < 0.5 ? enUrl : tlUrl;
       window.open(pick, "_blank", "noopener,noreferrer");
     }
 

@@ -515,7 +515,7 @@ window.RRCodec = {
   function pick(m) {
     var total = 0, last = null;
     m.forEach(function (c, u) { total += c; last = u; });
-    var r = Math.random() * total, chosen = last;
+    var r = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * total, chosen = last;
     for (var e of m) { r -= e[1]; if (r < 0) { chosen = e[0]; break; } }
     return chosen;
   }
@@ -848,7 +848,7 @@ let randomDbDraft = 15;
   }
 
   function legacyIssueUrl(region) {
-    const n = region.start + Math.floor(Math.random() * (region.end - region.start + 1));
+    const n = region.start + Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * (region.end - region.start + 1));
     return `https://github.com/${encodeURIComponent(region.username)}/${encodeURIComponent(region.repo)}/issues/${n}`;
   }
 
@@ -887,12 +887,12 @@ let randomDbDraft = 15;
   const ALGORITHMS = {
     // Every link equally likely, ignoring weight.
     uniform(list) {
-      return list[Math.floor(Math.random() * list.length)];
+      return list[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(list.length)];
     },
     // P(link) = link.weight / sum(all weights)
     weighted(list) {
       const total = list.reduce((s, l) => s + l.weight, 0);
-      let x = Math.random() * total;
+      let x = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * total;
       for (const l of list) {
         x -= l.weight;
         if (x < 0) return l;
@@ -1182,7 +1182,7 @@ $('saveRandomDbGauge').addEventListener('click', async () => {
 async function randomRedirect() {
   try {
     const databaseOnly =
-      Math.random() * 100 < randomDbPercent;
+      (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * 100 < randomDbPercent;
 
     const source = databaseOnly
       ? links

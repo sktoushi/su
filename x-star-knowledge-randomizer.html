@@ -55,7 +55,7 @@ const totalIssues = 1411;
 
 // Uniform random issue across ALL issues
 const globalIssue =
-    Math.floor(Math.random() * totalIssues) + 1;
+    Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * totalIssues) + 1;
 
 let targetUrl = "";
 

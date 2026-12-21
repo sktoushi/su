@@ -123,13 +123,13 @@ function startRandom(){
 
 function playNext(){
   if(!randMode)return;
-  active=Math.floor(Math.random()*3);
+  active=Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))*3);
   const c=Math.max(1,parseInt(document.getElementById('segments'+(active+1)).value)||1);
   const baseLen=segLens[active];
   const start=(segIdx[active]%c)*baseLen;
   // randomly scale the base segment length
   const mults=[0.7,0.8,0.9,1];
-  const segLen=baseLen*mults[Math.floor(Math.random()*mults.length)];
+  const segLen=baseLen*mults[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(mults.length)];
   const dur=players[active].getDuration();
   endTime=Math.min(start+segLen,dur);
   players[active].seekTo(start,true);

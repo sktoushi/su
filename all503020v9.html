@@ -17,7 +17,7 @@ function highestStash(repos) {
     .sort((a, b) => Number(b.slice(5)) - Number(a.slice(5)))[0];
 }
 
-function pickRecentIssue(repos, base, random = Math.random) {
+function pickRecentIssue(repos, base, random = () => (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2)))) {
   const pool = [];
   for (const [suffix, windowSize, weight] of slots) {
     const repo = base + suffix;

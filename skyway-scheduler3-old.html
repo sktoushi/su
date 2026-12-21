@@ -305,12 +305,12 @@
         return;
       } else if (u < 0.12) {
         // Optionally send to allrecent100 half of the time
-        if (Math.random() < 0.5) {
+        if ((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) < 0.5) {
           window.location.replace(`https://sktoushi.github.io/su/allrecent100.html`);
           return;
         }
         // 10% bucket: random PDF viewer
-        const chosenNumber = Math.floor(Math.random() * RANDOM_PDF_MAX) + 1;
+        const chosenNumber = Math.floor((function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * RANDOM_PDF_MAX) + 1;
         const pdfUrl = `https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=${chosenNumber}.pdf`;
         window.location.replace(pdfUrl);
         return;
