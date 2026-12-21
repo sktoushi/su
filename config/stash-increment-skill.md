@@ -32,9 +32,18 @@ Replace S and OWNER with the actual values below. Add missing entries only. Pres
 4. **Repository root: OWNER-S.html.** Adapt [the previous issue redirect](../needacounto-stash10.html) to point to https://github.com/OWNER/S/issues/. Preserve the ?max= interface, missing/invalid-input message, and random selection in the inclusive range 1 to max.
 5. **Repository root: S-images.html.** Start with [the shared template](../common/stash-images-template.html). Replace GITHUB_PREFIX_PLACEHOLDER with https://github.com/OWNER/S/blob/main/ and IMAGES_ARRAY_PLACEHOLDER with [] for a scaffold. Verify the actual image branch before activation. If the template is missing, adapt [the prior image redirect](../stash10-images.html), preserving the one-second refresh and the empty-list fallback. Populate only verified, approved image paths; never erase an existing populated list on a rerun.
 
+## Register the image repository for v10
+
+[all503020v10.html](../all503020v10.html) reads the top-level `imageRepositories` object in [all.json](all.json). It picks a registered image repo with equal odds and opens its GitHub Pages `all.html` directly. It does not read issue ranges, use multiplier weights, or post issues. This is separate from the base entry's `"images": true` flag and the `S-images.html` redirect.
+
+- For `S = stashN`, verify the actual owner of `imgN` independently of the stash issue owner and editing account. Open `https://IMAGE_OWNER.github.io/imgN/all.html` and confirm that it loads the intended picker. The repository existing on GitHub is not enough.
+- In the same `config/all.json` listed above, add `"imgN": {"username":"IMAGE_OWNER","stash":"stashN"}` under `imageRepositories` only if missing and the Pages endpoint is ready. Preserve existing mappings. If an entry already matches, leave it alone; if it conflicts, verify ownership before changing it. If Pages is not ready, leave the entry out and flag it as pending.
+- Publishing a mapping on the live branch makes that repo eligible in v10 even without a stash cutover. Stage it if it is not meant to go live yet. The existing `img11` mapping already points to `sktoushi`; keep it as-is for the stash11 increment. The mapping does not activate stash11 issue ranges or change the posting destination.
+
 ## Verify and publish
 
 - Parse all four JSON files, reject duplicate keys, and verify the diff: four preset memberships, correct owner, numeric endpoints, base-only image flags, string-valued defaults, one formula term, and one CSV reference. Retain unrelated entries. Make no commit if everything already matches.
+- Verify the image registry diff, if any: the key, stash number, actual Pages owner, and live `all.html` must agree. After publishing, check the deployed v10 config; confirm v10 opens a registered image picker directly and that image-only changes leave issue presets untouched.
 - Verify both HTML paths, final destination URLs and that no placeholders remain. Before activation, smoke-test ?max=1 for a known issue, invalid input, and a verified image or the empty-list fallback. Flag missing dependencies and unsupported ranges.
 - Re-read current files before committing and reconcile concurrent changes. Prefer one coherent change on a review branch rather than publishing a partial rollout. Verify the exact commit diff and target branch after writing. Report the commit or PR and what was made live or remains pending. If interrupted, reconcile what already landed before retrying; never force-push or reset unrelated changes.
 
