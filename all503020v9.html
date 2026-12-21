@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stash Randomizer v9</title>
+  <script>
+    (() => {
+      "use strict";
+
+      // Use the configurator itself so the picker and its counters stay in sync.
+      const target = new URL("./config/allconfigurator-wrapper.html", window.location.href);
+      target.search = window.location.search;
+      target.hash = window.location.hash;
+      window.location.replace(target.href);
+    })();
+  </script>
+</head>
+<body>
+  <p>Opening the stash randomizer…</p>
+  <noscript>
+    <p>JavaScript is required to keep any URL options when opening the randomizer.</p>
+    <a href="./config/allconfigurator-wrapper.html">Open the stash configurator</a>
+  </noscript>
+</body>
+</html>
