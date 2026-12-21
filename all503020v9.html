@@ -1,26 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stash Randomizer v9</title>
-  <script>
-    (() => {
-      "use strict";
-
-      // Use the configurator itself so the picker and its counters stay in sync.
-      const target = new URL("./config/allconfigurator-wrapper.html", window.location.href);
-      target.search = window.location.search;
-      target.hash = window.location.hash;
-      window.location.replace(target.href);
-    })();
-  </script>
-</head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stash Randomizer v9</title>
 <body>
-  <p>Opening the stash randomizer…</p>
-  <noscript>
-    <p>JavaScript is required to keep any URL options when opening the randomizer.</p>
-    <a href="./config/allconfigurator-wrapper.html">Open the stash configurator</a>
-  </noscript>
+<p id="status" role="status">Picking a recent stash issue…</p>
+<a id="issue" hidden>Open the selected issue</a>
+<noscript>JavaScript is required to pick an issue.</noscript>
+<script>
+"use strict";
+
+const slots = [["", 75, 1], ["x2", 45, 2], ["x3", 32, 3], ["x10", 10, 10]];
+
+function highestStash(repos) {
+  return Object.keys(repos).filter(name => /^stash[1-9]\d*$/.test(name))
+    .sort((a, b) => Number(b.slice(5)) - Number(a.slice(5)))[0];
+}
+
+function pickRecentIssue(repos, base, random = Math.random) {
+  const pool = [];
+  for (const [suffix, windowSize, weight] of slots) {
+    const repo = base + suffix;
+    const entry = repos[repo];
+    if (!entry) continue;
+    const end = Number(entry.issueEndNumber);
+    const start = Number(entry.issueStartNumber ?? 1);
+    if (!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(entry.username ?? "") ||
+        !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+        start < 1 || end < start) {
+      throw new Error("Invalid configured issue range for " + repo + ".");
+    }
+    for (let issue = end; issue >= Math.max(start, end - windowSize + 1); issue--) {
+      pool.push({ owner: entry.username, repo, issue, weight });
+    }
+  }
+  const total = pool.reduce((sum, item) => sum + item.weight, 0);
+  let position = random() * total;
+  return pool.find(item => (position -= item.weight) < 0);
+}
+
+async function main() {
+  const response = await fetch("./config/all.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load the stash registry.");
+  const { repositories10x: repos } = await response.json();
+  if (!repos || typeof repos !== "object") throw new Error("Missing stash repository settings.");
+  const base = highestStash(repos);
+  if (!base) throw new Error("No numbered base stash is configured.");
+  // Draw directly from the wrapper's recent-issue pool. Do not add pending
+  // counters to the endpoints, open images or issue templates, or write data.
+  const pick = pickRecentIssue(repos, base);
+  if (!pick) throw new Error("No recent issues are configured for " + base + ".");
+  const target = "https://github.com/" + pick.owner + "/" + pick.repo + "/issues/" + pick.issue;
+  const link = document.getElementById("issue");
+  link.href = target;
+  link.hidden = false;
+  document.getElementById("status").textContent = "Opening " + pick.repo + " #" + pick.issue + "…";
+  window.location.replace(target);
+}
+
+main().catch(error => {
+  document.getElementById("status").textContent = error.message;
+});
+</script>
 </body>
 </html>
