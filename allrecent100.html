@@ -83,14 +83,20 @@
 <dialog id="endDialog" aria-labelledby="endDialogTitle">
   <div class="modal">
     <h2 id="endDialogTitle">Set <code>issueEndNumber</code></h2>
-    <p>Enter the highest issue number to use when picking a random issue. This value is saved in <code>IndexedDB</code> and used from now on.</p>
+    <p>By default, use the current repository maximum from the config. Optionally save a fixed maximum for <strong id="endRepo"></strong>.</p>
 
     <div class="field">
+      <label for="endManual" class="small"><input id="endManual" type="checkbox" /> Use a fixed maximum</label>
       <label for="endInput" class="small">issueEndNumber</label>
-      <input id="endInput" class="numinput" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" />
+      <input id="endInput" class="numinput" type="number" min="1" max="4294967296" step="1" inputmode="numeric" pattern="[0-9]*" disabled />
     </div>
-    <div id="endError" class="small hidden" style="color:#ff8a80;">Please enter a positive integer (≥ 1).</div>
-    <div class="hint small">If you skip, we’ll continue using the current stored value (seeded from the config on first run).</div>
+    <div id="endError" class="small hidden" style="color:#ff8a80;">Please enter an integer from 1 to 4,294,967,296.</div>
+    <div class="hint small">Skipping keeps the current automatic or fixed setting.</div>
+    <div id="legacyEndNotice" class="hint small hidden">
+      Earlier versions saved <strong id="legacyEndValue"></strong> without identifying its repository or whether it was set manually.
+      It will not be applied unless you choose to use it here and save.
+      <button class="btn btn-small" type="button" id="useLegacyEnd">Use previous value</button>
+    </div>
 
     <!-- Modal show frequency -->
     <div class="field">
@@ -116,7 +122,7 @@
       <button class="btn btn-small btn-danger" id="skipEndBtn" title="Enabled after 30s">Skip</button>
       <span id="skipCountdown" class="small countdown" aria-live="polite"></span>
       <div style="flex:1"></div>
-      <button class="btn btn-small" id="resetEndBtn" title="Reset issueEndNumber to config value">Reset</button>
+      <button class="btn btn-small" id="resetEndBtn" title="Return to the automatic repository maximum">Reset</button>
       <button class="btn btn-small" id="resetMixBtn" title="Restore right-tilted default mix">Reset Mix</button>
       <button class="btn btn-accent btn-small" id="saveEndBtn">Save & Continue</button>
     </div>
@@ -133,7 +139,7 @@
        Recent 100 items (kept, defaults to 60% weight)
    - Modal stays visible ≥30s unless user presses Save (then proceed).
    - Skip is disabled for the first 30s; after that user can Skip.
-   - Mix, end number, and modal frequency persisted in IndexedDB.
+   - Mix, explicit repository overrides, and modal frequency persisted in IndexedDB.
    ============================================================ */
 
 (function () {
@@ -206,7 +212,16 @@
   const IDB_NAME = 'issueEndOverrideDB_v1';
   const IDB_VER = 1;
   const STORE_SETTINGS = 'settings';
-  const KEY_END = 'overrideIssueEndNumber';
+  const KEY_LEGACY_END = 'overrideIssueEndNumber';
+  const KEY_LEGACY_REVIEWED = 'legacyIssueEndReviewedV2';
+
+  function repoIdentity(repo) {
+    return `${repo.username}/${repo.repo}`.toLowerCase();
+  }
+
+  function isValidEnd(value) {
+    return Number.isInteger(value) && value >= 1 && value <= TWO32;
+  }
   const KEY_LAST_MODAL = 'lastEndModalShown';
   const KEY_FREQ_MINUTES = 'modalFreqMinutes';
   const KEY_MIX_POINTS = 'rangeWeightsPointsV1'; // integer points -> normalized to 100%
@@ -402,10 +417,11 @@
   let modalTimeoutId = null;
   let skipEnableTimerId = null;
 
-  function maybeShowEndModal(prefillEnd, freqMinutes, mixPoints, onSave, onAutoOrSkip) {
+  function maybeShowEndModal(finalRepo, manualEnd, legacyEnd, freqMinutes, mixPoints, onSave, onAutoOrSkip) {
     const dlg = document.getElementById('endDialog');
     const input = document.getElementById('endInput');
     const err = document.getElementById('endError');
+    const manual = document.getElementById('endManual');
     const btnSave = document.getElementById('saveEndBtn');
     const btnSkip = document.getElementById('skipEndBtn');
     const btnReset = document.getElementById('resetEndBtn');
@@ -420,8 +436,23 @@
     const mixContainer = document.getElementById('mixContainer');
     const countdown = document.getElementById('skipCountdown');
 
-    input.value = String(prefillEnd || 1);
-    err.classList.add('hidden');
+    const configEnd = finalRepo.issueEndNumber;
+    document.getElementById('endRepo').textContent = `${finalRepo.username}/${finalRepo.repo}`;
+    function useEndMode(fixed, value = configEnd) {
+      manual.checked = fixed;
+      input.disabled = !fixed;
+      input.value = String(value);
+      err.classList.add('hidden');
+    }
+    useEndMode(manualEnd !== null, manualEnd ?? configEnd);
+    manual.onchange = () => useEndMode(manual.checked, manual.checked ? manualEnd ?? configEnd : configEnd);
+
+    const legacyNotice = document.getElementById('legacyEndNotice');
+    legacyNotice.classList.toggle('hidden', legacyEnd === null);
+    document.getElementById('legacyEndValue').textContent = legacyEnd ?? '';
+    document.getElementById('useLegacyEnd').onclick = () => {
+      if (legacyEnd !== null) useEndMode(true, legacyEnd);
+    };
 
     let currentFreq = roundToStep(Number(freqMinutes) || (DEFAULT_USER_INTERVAL_MS / 60000));
     function renderFreq() {
@@ -437,7 +468,7 @@
 
     const validateEnd = () => {
       const v = Number(input.value);
-      if (!Number.isInteger(v) || v < 1) {
+      if (!isValidEnd(v)) {
         err.classList.remove('hidden');
         return null;
       }
@@ -445,18 +476,15 @@
       return v;
     };
 
-    btnReset.onclick = () => {
-      input.value = String(prefillEnd || 1);
-      err.classList.add('hidden');
-    };
+    btnReset.onclick = () => useEndMode(false);
     btnResetMix.onclick = () => {
       mixUI.setPoints(defaultMixPoints());
     };
 
     // Save can end sooner than 30s
     btnSave.onclick = () => {
-      const v = validateEnd();
-      if (v == null) return;
+      const v = manual.checked ? validateEnd() : null;
+      if (manual.checked && v === null) return;
       clearTimers();
       try { dlg.close(); } catch {}
       onSave(v, currentFreq, mixUI.getPoints(), mixUI.getPerc());
@@ -512,12 +540,11 @@
     const reposRaw = cfg.repositories || cfg.repository || cfg.repo || {};
     const finalRepo = extractFinalRepo(reposRaw);
 
-    // Seed IDB override with config value on first run; then always read from IDB
-    let endOverride = await idbGet(KEY_END);
-    if (typeof endOverride !== 'number' || !Number.isFinite(endOverride) || endOverride < 1) {
-      await idbSet(KEY_END, Number(finalRepo.issueEndNumber));
-      endOverride = Number(finalRepo.issueEndNumber);
-    }
+    if (!isValidEnd(finalRepo.issueEndNumber)) throw new Error('Invalid issueEndNumber in config.');
+    const manualKey = `manualIssueEndNumberV2:${repoIdentity(finalRepo)}`;
+    const storedManual = await idbGet(manualKey);
+    const manualEnd = isValidEnd(storedManual) ? storedManual : null;
+    const effectiveEnd = manualEnd ?? finalRepo.issueEndNumber;
 
     // Load (or seed) modal frequency
     let freqMinutes = await idbGet(KEY_FREQ_MINUTES);
@@ -552,33 +579,39 @@
       // Stamp "shown" time to uphold the 15-min guarantee
       await idbSet(KEY_LAST_MODAL, now);
 
+      const legacyReview = await idbGet(KEY_LEGACY_REVIEWED);
+      const savedLegacy = legacyReview ? null : await idbGet(KEY_LEGACY_END);
+      const legacyEnd = isValidEnd(savedLegacy) ? savedLegacy : null;
       maybeShowEndModal(
-        endOverride,
+        finalRepo,
+        manualEnd,
+        legacyEnd,
         freqMinutes,
         mixPoints,
         // onSave
         async (pickedEnd, pickedFreqMinutes, pickedPoints, pickedPerc) => {
-          await idbSet(KEY_END, Number(pickedEnd));
+          await idbSet(manualKey, pickedEnd);
+          if (legacyEnd !== null) await idbSet(KEY_LEGACY_REVIEWED, true);
           await idbSet(KEY_FREQ_MINUTES, roundToStep(Number(pickedFreqMinutes)));
           await idbSet(KEY_MIX_POINTS, pickedPoints);
           await idbSet(KEY_LAST_MODAL, Date.now());
-          proceed(Number(pickedEnd), finalRepo, pickedPerc);
+          proceed(pickedEnd ?? finalRepo.issueEndNumber, finalRepo, pickedPerc);
         },
         // onAutoOrSkip (after 30s or user presses Skip after 30s)
         async (pickedFreqMinutes, percOnScreen) => {
           if (typeof pickedFreqMinutes === 'number' && Number.isFinite(pickedFreqMinutes)) {
             await idbSet(KEY_FREQ_MINUTES, roundToStep(Number(pickedFreqMinutes)));
           }
-          // Use stored endOverride, and on-screen mix perc (not persisted)
-          proceed(Number(endOverride), finalRepo, percOnScreen);
+          // Keep the current maximum and use the on-screen mix (not persisted).
+          proceed(effectiveEnd, finalRepo, percOnScreen);
         }
       );
       return; // wait for modal interaction
     }
 
-    // No modal: proceed immediately using stored override and stored mix
+    // No modal: proceed immediately with the current maximum and stored mix.
     const storedPerc = normalizePointsToPerc(mixPoints);
-    proceed(Number(endOverride), finalRepo, storedPerc);
+    proceed(effectiveEnd, finalRepo, storedPerc);
   }
 
   function proceed(endValue, finalRepo, percMap) {

@@ -143,10 +143,10 @@ function fnv1aHex(str) {
   }
   return ('00000000' + (h >>> 0).toString(16)).slice(-8);
 }
+const namespaceOverride = new URLSearchParams(location.search).get('ns');
+const hasExplicitNamespace = Boolean(namespaceOverride && /^[a-z0-9_\-]{2,40}$/i.test(namespaceOverride));
 const NS = (() => {
-  const params = new URLSearchParams(location.search);
-  const override = params.get('ns');
-  if (override && /^[a-z0-9_\-]{2,40}$/i.test(override)) return `rrx_v6_${override}`;
+  if (hasExplicitNamespace) return `rrx_v6_${namespaceOverride}`;
   const scope = `${location.origin}${location.pathname}`; // includes GH Pages subpath (/username/repo/)
   return `rrx_v6_${fnv1aHex(scope)}`;
 })();
@@ -160,6 +160,28 @@ const DB_VERSION = 1;
 const STORE_CONFIG = `${NS}_cfg`;
 const STORE_SETTINGS = `${NS}_settings`;
 const STORE_META = `${NS}_meta`;
+const REPOSITORY_GROUP = 'repositories';
+const LIVE_CONFIG_KEY = `all:last-good:${REPOSITORY_GROUP}`;
+const CONFIG_TIMEOUT_MS = 2500;
+const STORAGE_TIMEOUT_MS = 1000;
+
+// Keep the original "all" record untouched: it is the inventory used by the
+// old position-based history. Fresh snapshots use a separate cache key.
+const sessionStorageValues = new Map();
+let databasePromise;
+let databaseUnavailable = false;
+let currentInventory;
+
+function withDeadline(promise, ms, onTimeout = () => {}) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('Timed out'));
+      onTimeout();
+    }, ms);
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -172,25 +194,83 @@ function openDB() {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('IndexedDB is blocked'));
   });
 }
-function idbGet(store, key) {
-  return openDB().then(db => new Promise((resolve, reject) => {
-    const tx = db.transaction(store, 'readonly');
-    const st = tx.objectStore(store);
-    const r = st.get(key);
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  }));
+async function useIDB(store, mode, request) {
+  if (databaseUnavailable) return undefined;
+  try {
+    databasePromise ??= openDB();
+    return await withDeadline(databasePromise.then(db => new Promise((resolve, reject) => {
+      if (databaseUnavailable) return resolve(undefined);
+      const tx = db.transaction(store, mode);
+      const r = request(tx.objectStore(store));
+      if (mode === 'readwrite') tx.oncomplete = () => resolve(r.result);
+      else r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      tx.onabort = () => reject(tx.error);
+    })), STORAGE_TIMEOUT_MS);
+  } catch {
+    databaseUnavailable = true;
+    return undefined;
+  }
 }
-function idbSet(store, key, value) {
-  return openDB().then(db => new Promise((resolve, reject) => {
-    const tx = db.transaction(store, 'readwrite');
-    const st = tx.objectStore(store);
-    const r = st.put(value, key);
-    r.onsuccess = () => resolve(true);
-    r.onerror = () => reject(r.error);
-  }));
+async function idbGet(store, key) {
+  const sessionKey = `${store}:${key}`;
+  if (sessionStorageValues.has(sessionKey)) return sessionStorageValues.get(sessionKey);
+  return useIDB(store, 'readonly', objectStore => objectStore.get(key));
+}
+async function idbSet(store, key, value) {
+  sessionStorageValues.set(`${store}:${key}`, value);
+  await useIDB(store, 'readwrite', objectStore => objectStore.put(value, key));
+}
+
+function buildInventory(cfg) {
+  const repos = cfg?.[REPOSITORY_GROUP];
+  if (!repos || typeof repos !== 'object' || Array.isArray(repos)) return null;
+
+  const ranges = [];
+  for (const [repo, info] of Object.entries(repos)) {
+    const start = Number(info?.issueStartNumber);
+    const end = Number(info?.issueEndNumber);
+    const user = info?.username;
+    if (!/^[\w.-]+$/.test(repo) || typeof user !== 'string' || !/^[\w.-]+$/.test(user)
+      || repo === '.' || repo === '..' || user === '.' || user === '..'
+      || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) {
+      return null;
+    }
+    ranges.push({ repo, user, start, end });
+  }
+  if (!ranges.length) return null;
+
+  const issues = [];
+  const issueToRepo = [];
+  for (const { repo, user, start, end } of ranges) {
+    for (let i = start; i <= end; i++) {
+      issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
+      issueToRepo.push(repo);
+    }
+  }
+  return { repos, issues, issueToRepo };
+}
+
+async function loadInventory() {
+  const configUrl = new URL('./config/all.json', window.location.href);
+  const controller = new AbortController();
+  const fresh = withDeadline((async () => {
+    const res = await fetch(configUrl, { cache: 'no-cache', signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  })(), CONFIG_TIMEOUT_MS, () => controller.abort()).catch(() => null);
+
+  const [cfg, lastGood, legacyCfg] = await Promise.all([
+    fresh, idbGet(STORE_CONFIG, LIVE_CONFIG_KEY), idbGet(STORE_CONFIG, 'all')
+  ]);
+  const live = buildInventory(cfg);
+  const inventory = live || buildInventory(lastGood) || buildInventory(legacyCfg);
+  if (!inventory) throw new Error('Could not load a valid issue inventory; no cached config is available.');
+  if (live) await idbSet(STORE_CONFIG, LIVE_CONFIG_KEY, cfg);
+  return { ...inventory, legacyCfg };
 }
 
 /* ================== Defaults ================== */
@@ -578,7 +658,41 @@ function applyFormulaWeights(formulaParam, n) {
 }
 
 /* === noisePatch (localStorage keys are namespaced, too) === */
-function noisePatch(weights, issues) {
+function readNoiseMemory(legacyCfg) {
+  const entries = Object.create(null);
+  let lastTs;
+  try {
+    const saved = localStorage.getItem(`${NS}_noise_mem_v2`);
+    if (saved !== null) {
+      const mem = JSON.parse(saved);
+      if (Number.isFinite(mem?.lastTs)) lastTs = mem.lastTs;
+      for (const [id, entry] of Object.entries(mem?.entries || {})) {
+        if (Array.isArray(entry) && Number.isFinite(entry[0]) && entry[0] >= 0 && Number.isFinite(entry[1])) {
+          entries[id] = entry;
+        }
+      }
+    } else if (legacyCfg && !hasExplicitNamespace) {
+      const oldMemory = localStorage.getItem(`${NS}_noise_mem_v1`);
+      if (oldMemory === null) return { entries, lastTs };
+      const mem = JSON.parse(oldMemory);
+      const legacyIssues = buildInventory(legacyCfg)?.issues;
+      // Without an explicit shared namespace, the old app used this page's
+      // cached order. Restore only if that snapshot also matches the length.
+      if (Array.isArray(mem.history) && mem.history.length === legacyIssues?.length) {
+        if (Number.isFinite(mem.lastTs)) lastTs = mem.lastTs;
+        for (let i = 0; i < legacyIssues.length; i++) {
+          const count = mem.history[i], seen = mem.lastSeen?.[i];
+          if (Number.isFinite(count) && count >= 0 && Number.isFinite(seen)) {
+            entries[legacyIssues[i].toLowerCase()] = [count, seen];
+          }
+        }
+      }
+    }
+  } catch {} // Missing or inaccessible storage must not block selection.
+  return { entries, lastTs };
+}
+
+function noisePatch(weights, issues, legacyCfg) {
   function cryptoRandom() {
     const buf = new Uint32Array(1);
     window.crypto.getRandomValues(buf);
@@ -602,21 +716,23 @@ function noisePatch(weights, issues) {
     return Math.min(1, Math.max(0, 0.45*daily + 0.35*weekly + jitter));
   }
 
-  const key = `${NS}_noise_mem_v1`;
-  let mem = JSON.parse(localStorage.getItem(key) || "{}");
-  let history = mem.history || new Array(weights.length).fill(0);
-  let lastSeen = mem.lastSeen || {};
-  let lastTs = mem.lastTs || Date.now();
+  const { entries, lastTs } = readNoiseMemory(legacyCfg);
+  const previousVisit = lastTs || Date.now();
   const now = Date.now();
 
   const msPerDay = 1000 * 60 * 60 * 24;
-  const daysPassed = Math.max(0, (now - lastTs) / msPerDay);
+  const daysPassed = Math.max(0, (now - previousVisit) / msPerDay);
   const decayRate = 0.15;
   if (daysPassed > 0.1) {
     const decayFactor = Math.exp(-decayRate * daysPassed);
-    history = history.map(v => v * decayFactor);
+    for (const entry of Object.values(entries)) entry[0] *= decayFactor;
   }
 
+  // Project identifier-keyed history back into the current order, leaving the
+  // positional formulas and their existing weighting layers untouched.
+  const ids = issues.map(url => url.toLowerCase());
+  const history = ids.map(id => entries[id]?.[0] || 0);
+  const lastSeen = ids.map(id => entries[id]?.[1]);
   let total = history.reduce((a, b) => a + b, 0);
 
   let bias = new Array(weights.length).fill(0);
@@ -688,9 +804,10 @@ function noisePatch(weights, issues) {
     if (r < cumulative) { chosenIdx = i; break; }
   }
 
-  history[chosenIdx] = (history[chosenIdx] || 0) + 1;
-  lastSeen[chosenIdx] = now;
-  localStorage.setItem(key, JSON.stringify({ history, lastSeen, lastTs: now }));
+  entries[ids[chosenIdx]] = [(history[chosenIdx] || 0) + 1, now];
+  try {
+    localStorage.setItem(`${NS}_noise_mem_v2`, JSON.stringify({ entries, lastTs: now }));
+  } catch {} // The chosen issue is still usable if persistence fails.
 
   return { index: chosenIdx, erratic, adjusted, daysPassed };
 }
@@ -701,45 +818,26 @@ function noisePatch(weights, issues) {
   StashExcessDetector.checkAndAlert().catch(e => console.error('Stash check failed:', e));
 
   try {
-    const existingMix = await idbGet(STORE_SETTINGS, 'formulaMix');
-    if (!existingMix) {
-      await idbSet(STORE_SETTINGS, 'formulaMix', { ...DEFAULT_MIX });
-    }
-    currentMix = (await idbGet(STORE_SETTINGS, 'formulaMix')) || { ...DEFAULT_MIX };
-
-    let storedFreq = await idbGet(STORE_SETTINGS, KEY_FREQ_MINUTES);
+    const [inventory, existingMix, storedFrequency, lastShown] = await Promise.all([
+      loadInventory(),
+      idbGet(STORE_SETTINGS, 'formulaMix'),
+      idbGet(STORE_SETTINGS, KEY_FREQ_MINUTES),
+      idbGet(STORE_META, 'lastModalShown')
+    ]);
+    currentInventory = inventory;
+    currentMix = existingMix || { ...DEFAULT_MIX };
+    let storedFreq = storedFrequency;
     if (typeof storedFreq !== 'number' || !Number.isFinite(storedFreq) || storedFreq <= 0) {
       storedFreq = DEFAULT_USER_INTERVAL_MS / 60000;
     }
     currentFreqMinutes = roundToStep(storedFreq);
-    await idbSet(STORE_SETTINGS, KEY_FREQ_MINUTES, currentFreqMinutes);
-
-    /* --- robust relative fetch under GH Pages subpaths --- */
-    const configUrl = new URL('./config/all.json', window.location.href).toString();
-
-    let cfg = await idbGet(STORE_CONFIG, 'all');
-    if (!cfg) {
-      const res = await fetch(configUrl, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Failed to load config (${res.status})`);
-      cfg = await res.json();
-      await idbSet(STORE_CONFIG, 'all', cfg);
-    }
-
-    const repos = cfg.repositories || {};
-    const issues = [];
-    const issueToRepo = [];
-    for (const [repo, info] of Object.entries(repos)) {
-      const start = Number(info.issueStartNumber);
-      const end = Number(info.issueEndNumber);
-      const user = info.username;
-      for (let i = start; i <= end; i++) {
-        issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
-        issueToRepo.push(repo);
-      }
-    }
+    await Promise.all([
+      existingMix ? undefined : idbSet(STORE_SETTINGS, 'formulaMix', currentMix),
+      idbSet(STORE_SETTINGS, KEY_FREQ_MINUTES, currentFreqMinutes)
+    ]);
+    const { repos, issues, issueToRepo, legacyCfg } = inventory;
     const n = issues.length;
 
-    const lastShown = await idbGet(STORE_META, 'lastModalShown');
     const now = Date.now();
     const elapsed = lastShown ? (now - Number(lastShown)) : Infinity;
 
@@ -758,13 +856,13 @@ function noisePatch(weights, issues) {
       modalTimeoutId = setTimeout(() => {
         closeModal();
         const chosenFormula = weightedChoiceFromMix(currentMix, FORMULAS_CANON);
-        proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos);
+        proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos, legacyCfg);
       }, 30_000);
       return;
     }
 
     const chosenFormula = weightedChoiceFromMix(currentMix, FORMULAS_CANON);
-    await proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos);
+    await proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos, legacyCfg);
 
   } catch (e) {
     document.body.innerHTML = '<main><pre class="diag"></pre></main>';
@@ -779,25 +877,13 @@ async function proceedAfterMixSaved() {
     await idbSet(STORE_SETTINGS, 'formulaMix', currentMix);
   }
 
-  const cfg = await idbGet(STORE_CONFIG, 'all');
-  const repos = cfg.repositories || {};
-  const issues = [];
-  const issueToRepo = [];
-  for (const [repo, info] of Object.entries(repos)) {
-    const start = Number(info.issueStartNumber);
-    const end = Number(info.issueEndNumber);
-    const user = info.username;
-    for (let i = start; i <= end; i++) {
-      issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
-      issueToRepo.push(repo);
-    }
-  }
+  const { repos, issues, issueToRepo, legacyCfg } = currentInventory;
   const n = issues.length;
   const chosenFormula = weightedChoiceFromMix(currentMix, FORMULAS_CANON);
-  await proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos);
+  await proceedWithFormula(chosenFormula, n, issues, issueToRepo, repos, legacyCfg);
 }
 
-async function proceedWithFormula(formulaParam, n, issues, issueToRepo, repos) {
+async function proceedWithFormula(formulaParam, n, issues, issueToRepo, repos, legacyCfg) {
   const weights = applyFormulaWeights(formulaParam, n);
   // Apply probability booster
   for (let i = 0; i < n; i++) {
@@ -805,7 +891,7 @@ async function proceedWithFormula(formulaParam, n, issues, issueToRepo, repos) {
     const booster = Number(repos[repoName]?.probabilityBooster) || 1;
     weights[i] *= booster;
   }
-  const noisy = noisePatch(weights, issues);
+  const noisy = noisePatch(weights, issues, legacyCfg);
   const chosen = issues[noisy.index];
 
   location.href = chosen;
