@@ -552,8 +552,14 @@
       // Stamp "shown" time to uphold the 15-min guarantee
       await idbSet(KEY_LAST_MODAL, now);
 
+      // Default the text field (and Reset) to the latest config value.
+      // Saved overrides still control automatic picks until the user saves.
+      const configuredEnd = Number(finalRepo.issueEndNumber);
+      const prefillEnd = Number.isSafeInteger(configuredEnd) && configuredEnd >= 1
+        ? configuredEnd
+        : endOverride;
       maybeShowEndModal(
-        endOverride,
+        prefillEnd,
         freqMinutes,
         mixPoints,
         // onSave
