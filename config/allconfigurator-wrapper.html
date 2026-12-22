@@ -161,6 +161,7 @@
   let configData = null;    
   let reposToEdit = [];    
   let activeCounterKeys = [];    
+  let counterStorageKey = '';    
 
   let counters = {    
     stash: 0,    
@@ -279,6 +280,44 @@
 
     return repository;    
   }    
+
+  // Scope pending counters to the actual ordered repository family.
+  function repositoryCounterKey(repoNames) {
+    if (!Array.isArray(repoNames) || repoNames.length !== COUNTER_KEYS.length ||
+        new Set(repoNames).size !== COUNTER_KEYS.length) return null;
+    const repositories = getRepositories();
+    const identities = repoNames.map(name => {
+      const entry = repositories[name];
+      return entry && entry.username ? entry.username + '/' + name : null;
+    });
+    return identities.every(Boolean) ? 'counters:' + JSON.stringify(identities) : null;
+  }
+
+  async function loadScopedCounters(initialValues, urlParams) {
+    counterStorageKey = repositoryCounterKey(reposToEdit);
+    if (!counterStorageKey) throw new Error('Could not identify the active repository family.');
+
+    // The old implementation stored one global counter set. Preserve it
+    // under the previous family's identity before updating initialValues.
+    // Never attribute an unidentified legacy counter to a new family.
+    if (!(await idbGet('legacyCountersMigrated'))) {
+      const previousInitialValues = await idbGet('initialValues');
+      const legacy = await idbGet('counters');
+      const previousKey = repositoryCounterKey(Object.keys(previousInitialValues || {}));
+      if (legacy && previousKey && (await idbGet(previousKey)) === undefined) {
+        await idbSet(previousKey, legacy);
+      }
+      await idbSet('legacyCountersMigrated', true);
+    }
+
+    const stored = await idbGet(counterStorageKey);
+    counters = { stash: 0, stashx2: 0, stashx3: 0, stashx10: 0, ...(stored || {}) };
+    activeCounterKeys.forEach(key => {
+      counters[key] = Math.max(0, Number(counters[key]) || 0) + (urlParams[key] || 0);
+    });
+    await idbSet(counterStorageKey, counters);
+    await idbSet('initialValues', initialValues);
+  }
 
   // ---------- Weighted threshold ----------    
 
@@ -510,7 +549,7 @@
     counters[counterKey] = 0;    
 
     try {    
-      await idbSet('counters', counters);    
+      await idbSet(counterStorageKey, counters);    
     } catch (error) {    
       counters[counterKey] = previous;    
       showStatus('error', `Failed to update IndexedDB: ${error.message}`);    
@@ -801,27 +840,7 @@
         initialValues[repo] = getRepository(repo).issueEndNumber;    
       });    
 
-      await idbSet('initialValues', initialValues);    
-
-      // Merge with existing counters to retain legacy IndexedDB data.    
-      const stored = await idbGet('counters');    
-
-      counters = {    
-        stash: 0,    
-        stashx2: 0,    
-        stashx3: 0,    
-        stashx10: 0,    
-        ...(stored || {})    
-      };    
-
-      // Only active URL parameters are added on this visit.    
-      activeCounterKeys.forEach(key => {    
-        counters[key] =    
-          Math.max(0, Number(counters[key]) || 0)    
-          + (urlParams[key] || 0);    
-      });    
-
-      await idbSet('counters', counters);    
+      await loadScopedCounters(initialValues, urlParams);    
     } catch (error) {    
       showLoadingError(`IndexedDB error: ${error.message}`);    
       return;    
