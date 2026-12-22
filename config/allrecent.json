@@ -74,6 +74,11 @@
       "username": "needacounto",
       "issueStartNumber": 1,
       "issueEndNumber": 2856
+    },
+    "stash11": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "issueEndNumber": 5
     }
   },
   "formulas": [
