@@ -189,6 +189,31 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 7
+    },
+    "stash11": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
+    },
+    "stash11x2": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
+    },
+    "stash11x3": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
+    },
+    "stash11x10": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
     }
   },
   "repositories3x": {
@@ -366,6 +391,25 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 203
+    },
+    "stash11": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
+    },
+    "stash11x2": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
+    },
+    "stash11x3": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
     }
   },
   "repositories2x": {
@@ -520,6 +564,19 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 487
+    },
+    "stash11": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
+    },
+    "stash11x2": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
     }
   },
   "repositories": {
@@ -651,6 +708,13 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 2856,
+      "images": true
+    },
+    "stash11": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
       "images": true
     }
   },
