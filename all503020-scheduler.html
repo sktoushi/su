@@ -122,7 +122,6 @@ code {
 "use strict";
 
 const DEFAULT_MAX = 2;
-const AVAILABLE_MAX = 8;
 const statusEl = document.getElementById('status');
 const infoEl = document.getElementById('info');
 const selectedEl = document.getElementById('selected');
@@ -144,7 +143,8 @@ function parseMax(){
     const raw = params.get('max');
     if(!raw) return DEFAULT_MAX;
     const n = Math.floor(Number(raw));
-    return (Number.isFinite(n) && n >= 1) ? Math.min(n, AVAILABLE_MAX) : DEFAULT_MAX;
+    // Use the caller's maximum, limited only by the uint32 random source.
+    return (Number.isSafeInteger(n) && n >= 1 && n <= 0x100000000) ? n : DEFAULT_MAX;
   }catch(e){
     return DEFAULT_MAX;
   }
