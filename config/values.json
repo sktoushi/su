@@ -50,7 +50,7 @@
     "theSnackbarEnding": "33",
     "imgStarting": "1",
     "imgEnding": "195",
-    "progressCurrentValueFormula": "publicRepoEnding + stashEnding + stash1p5Ending + stash2Ending + stash3Ending + stash5Ending + stash6Ending + stash7Ending + stash8Ending + stash9Ending + stash10Ending",
+    "progressCurrentValueFormula": "publicRepoEnding + stashEnding + stash1p5Ending + stash2Ending + stash3Ending + stash5Ending + stash6Ending + stash7Ending + stash8Ending + stash9Ending + stash10Ending + stash11Ending",
     "progressTargetValueFormula": "18393",
     "progressBasis": "687",
     "dbviewerLinks": {
@@ -90,12 +90,19 @@
       },
       {
         "csvUrl": "skyway-stash10.csv"
+      },
+      {
+        "csvUrl": "skyway-stash11.csv"
       }
     ],
     "stash10Starting": "1",
     "stash10EightyPercent": "8",
     "stash10NinetyPercent": "9",
-    "stash10Ending": "10"
+    "stash10Ending": "10",
+    "stash11Starting": "1",
+    "stash11EightyPercent": "8",
+    "stash11NinetyPercent": "9",
+    "stash11Ending": "10"
   },
   "patches": [
     {
