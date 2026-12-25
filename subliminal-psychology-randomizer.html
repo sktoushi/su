@@ -13,7 +13,7 @@
 <body>
 <main>
 <h1>Subliminal Psychology</h1>
-<p id="status" role="status">Choosing a tagged S11 issue…</p>
+<p id="status" role="status">Choosing a tagged issue…</p>
 <p><a id="selected" hidden>Open selected issue</a></p>
 <button id="again" type="button" hidden>Draw again</button>
 <p><small id="count"></small></p>
@@ -22,7 +22,7 @@
 <script>
 "use strict";
 // Exact label-filtered issue inventory, verified 2026-12-25.
-// All current matches were in stash11x2; no implicit numeric ranges.
+// Subliminal psychology matches plus open four-star-knowledge rtbpattern issues; exact issue IDs only.
 // No token, issue contents, API request, or tracking.
 const tagged = {
   "stash11x2": [
@@ -172,7 +172,11 @@ const tagged = {
   "stash11x3": [],
   "stash11x10": []
 };
-const issues = Object.entries(tagged).flatMap(([repo, nums]) => nums.map(number => ({repo, number})));
+const rtbpattern = [69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,145,146,147];
+const issues = [
+  ...Object.entries(tagged).flatMap(([repo, nums]) => nums.map(number => ({owner: "sktoushi", repo, number}))),
+  ...rtbpattern.map(number => ({owner: "mdr19ganseki95cf", repo: "four-star-knowledge", number}))
+];
 const preview = new URLSearchParams(location.search).get("preview") === "1";
 const status = document.getElementById("status"), selected = document.getElementById("selected"), again = document.getElementById("again");
 document.getElementById("count").textContent = issues.length + " verified tagged issues · 2026-12-25";
@@ -185,8 +189,8 @@ function randomIndex(n) {
 }
 function pick() {
   try {
-    const {repo, number} = issues[randomIndex(issues.length)];
-    const url = "https://github.com/sktoushi/" + repo + "/issues/" + number;
+    const {owner, repo, number} = issues[randomIndex(issues.length)];
+    const url = "https://github.com/" + owner + "/" + repo + "/issues/" + number;
     selected.href = url; selected.textContent = repo + " #" + number; selected.hidden = false;
     status.textContent = preview ? "Selected issue" : "Opening selected issue…";
     if (!preview) location.replace(url);
