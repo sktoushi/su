@@ -582,18 +582,22 @@
   }
 
   
-  const KEY_VISITED = 'visitedIssuesV1';
+  // Keep V1's unscoped history intact: its numbers cannot reliably be assigned
+  // to a repository after a stash transition.
+  function visitedKey(finalRepo) {
+    return 'visitedIssuesV2:' + finalRepo.username.toLowerCase() + '/' + finalRepo.repo.toLowerCase();
+  }
 
-  async function getVisitedIssues() {
-    const v = await idbGet(KEY_VISITED);
+  async function getVisitedIssues(finalRepo) {
+    const v = await idbGet(visitedKey(finalRepo));
     return Array.isArray(v) ? v : [];
   }
 
-  async function addVisitedIssue(issueNum) {
-    const arr = await getVisitedIssues();
+  async function addVisitedIssue(finalRepo, issueNum) {
+    const arr = await getVisitedIssues(finalRepo);
     arr.push(issueNum);
     while (arr.length > 500) arr.shift();
-    await idbSet(KEY_VISITED, arr);
+    await idbSet(visitedKey(finalRepo), arr);
   }
 
   function pickAdjacentCandidate(visited, end) {
@@ -632,7 +636,7 @@
     let randomChosenNumber = cryptoRandomInt(lo, hi);
 
     try {
-      const visited = await getVisitedIssues();
+      const visited = await getVisitedIssues(finalRepo);
 
       // 35% chance to continue traversing around previously visited issues
       if (visited.length && cryptoRandomFloat() < 0.35) {
@@ -642,7 +646,7 @@
         }
       }
 
-      await addVisitedIssue(randomChosenNumber);
+      await addVisitedIssue(finalRepo, randomChosenNumber);
     } catch (_) {}
 
     const user = finalRepo.username;
