@@ -181,9 +181,11 @@ const issues = [
   ...aom.map(number => ({owner: "mdr19ganseki95cf", repo: "public-repo", number})),
   ...persuasion.map(number => ({owner: "sktoushi", repo: "stash2", number}))
 ];
+const weightedPdf = {url: "https://ryspare25.github.io/ref2603/view-now.html?fileName=the-art-of-manipulation.pdf", title: "The Art of Manipulation", weight: 180};
+const totalWeight = issues.length + weightedPdf.weight;
 const preview = new URLSearchParams(location.search).get("preview") === "1";
 const status = document.getElementById("status"), selected = document.getElementById("selected"), again = document.getElementById("again");
-document.getElementById("count").textContent = issues.length + " verified tagged issues · 2026-12-27";
+document.getElementById("count").textContent = issues.length + " verified tagged issues + 1 weighted PDF · " + (issues.length + 1) + " destinations · " + totalWeight + " total weight";
 function randomIndex(n) {
   if (!Number.isInteger(n) || n < 1 || n > 0x100000000) throw new RangeError("Invalid pool");
   const draw = new Uint32Array(1);
@@ -193,9 +195,16 @@ function randomIndex(n) {
 }
 function pick() {
   try {
-    const {owner, repo, number} = issues[randomIndex(issues.length)];
-    const url = "https://github.com/" + owner + "/" + repo + "/issues/" + number;
-    selected.href = url; selected.textContent = repo + " #" + number; selected.hidden = false;
+    const ticket = randomIndex(totalWeight);
+    let url, label;
+    if (ticket < issues.length) {
+      const {owner, repo, number} = issues[ticket];
+      url = "https://github.com/" + owner + "/" + repo + "/issues/" + number;
+      label = repo + " #" + number;
+    } else {
+      url = weightedPdf.url; label = weightedPdf.title;
+    }
+    selected.href = url; selected.textContent = label; selected.hidden = false;
     status.textContent = preview ? "Selected issue" : "Opening selected issue…";
     if (!preview) location.replace(url);
   } catch (error) { status.textContent = "Unable to select a secure random issue. Try reloading."; }
