@@ -21,8 +21,8 @@
 </main>
 <script>
 "use strict";
-// Exact label-filtered issue inventory, verified 2026-12-25.
-// Subliminal psychology matches plus open four-star-knowledge rtbpattern issues; exact issue IDs only.
+// Exact label-filtered issue inventory, verified 2026-12-27.
+// Subliminal psychology matches plus open four-star-knowledge rtbpattern and public-repo aom issues; exact issue IDs only.
 // No token, issue contents, API request, or tracking.
 const tagged = {
   "stash11x2": [
@@ -173,13 +173,15 @@ const tagged = {
   "stash11x10": []
 };
 const rtbpattern = [69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,145,146,147];
+const aom = [3953,3954,3955,3956,3957,3958,3959,3960,3961,3962,3963,3964,3965,3966,3967,3968,3969,3970,3971,3972,3973,3974,3975,3976,3977,3978,3979,3980,3981,3982,3983];
 const issues = [
   ...Object.entries(tagged).flatMap(([repo, nums]) => nums.map(number => ({owner: "sktoushi", repo, number}))),
-  ...rtbpattern.map(number => ({owner: "mdr19ganseki95cf", repo: "four-star-knowledge", number}))
+  ...rtbpattern.map(number => ({owner: "mdr19ganseki95cf", repo: "four-star-knowledge", number})),
+  ...aom.map(number => ({owner: "mdr19ganseki95cf", repo: "public-repo", number}))
 ];
 const preview = new URLSearchParams(location.search).get("preview") === "1";
 const status = document.getElementById("status"), selected = document.getElementById("selected"), again = document.getElementById("again");
-document.getElementById("count").textContent = issues.length + " verified tagged issues · 2026-12-25";
+document.getElementById("count").textContent = issues.length + " verified tagged issues · 2026-12-27";
 function randomIndex(n) {
   if (!Number.isInteger(n) || n < 1 || n > 0x100000000) throw new RangeError("Invalid pool");
   const draw = new Uint32Array(1);
