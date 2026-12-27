@@ -731,5 +731,314 @@
     "img10": { "username": "needacounto", "stash": "stash10" },
     "img11": { "username": "sktoushi", "stash": "stash11" }
   },
-  "_comment": "probabilityBooster is optional per repository (default=1). If set to 2, the repository's weight is doubled in selection calculations, but the actual issue range remains unchanged."
+  "_comment": "probabilityBooster is optional per repository (default=1). If set to 2, the repository's weight is doubled in selection calculations, but the actual issue range remains unchanged.",
+  "repositoryAgesAsOf": "2026-12-27T08:53:56Z",
+  "repositoryAges": {
+    "mdr19ganseki95cf/five-star-knowledge": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2022-02-23T12:34:32Z",
+      "lastIssueNumber": 252,
+      "lastIssueCreatedAt": "2023-01-08T05:46:42Z",
+      "ageDays": 318.7168,
+      "ageSeconds": 27537130,
+      "issueCount": 252
+    },
+    "mdr19ganseki95cf/four-star-knowledge": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2022-02-23T12:35:47Z",
+      "lastIssueNumber": 254,
+      "lastIssueCreatedAt": "2022-11-23T02:42:30Z",
+      "ageDays": 272.588,
+      "ageSeconds": 23551603,
+      "issueCount": 254
+    },
+    "mdr19ganseki95cf/img": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2025-06-08T01:48:52Z",
+      "lastIssueNumber": 195,
+      "lastIssueCreatedAt": "2025-06-08T02:09:54Z",
+      "ageDays": 0.0146,
+      "ageSeconds": 1262,
+      "issueCount": 195
+    },
+    "mdr19ganseki95cf/log": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2024-09-29T09:38:26Z",
+      "lastIssueNumber": 738,
+      "lastIssueCreatedAt": "2026-12-27T08:28:36Z",
+      "ageDays": 818.9515,
+      "ageSeconds": 70757410,
+      "issueCount": 738
+    },
+    "mdr19ganseki95cf/one-star-knowledge": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2022-02-23T12:38:30Z",
+      "lastIssueNumber": 481,
+      "lastIssueCreatedAt": "2022-11-13T05:42:20Z",
+      "ageDays": 262.711,
+      "ageSeconds": 22698230,
+      "issueCount": 481
+    },
+    "mdr19ganseki95cf/public-repo": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2021-06-05T16:12:44Z",
+      "lastIssueNumber": 3992,
+      "lastIssueCreatedAt": "2025-08-02T01:18:25Z",
+      "ageDays": 1518.3789,
+      "ageSeconds": 131187941,
+      "issueCount": 3989
+    },
+    "mdr19ganseki95cf/redirect0915": {
+      "firstIssueNumber": 222,
+      "firstIssueCreatedAt": "2024-07-13T12:49:54Z",
+      "lastIssueNumber": 298,
+      "lastIssueCreatedAt": "2026-11-23T11:33:40Z",
+      "ageDays": 862.9471,
+      "ageSeconds": 74558626,
+      "issueCount": 298
+    },
+    "mdr19ganseki95cf/stash": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2023-08-15T00:45:02Z",
+      "lastIssueNumber": 4570,
+      "lastIssueCreatedAt": "2026-12-14T21:25:32Z",
+      "ageDays": 1217.8615,
+      "ageSeconds": 105223230,
+      "issueCount": 4570
+    },
+    "mdr19ganseki95cf/stash3": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2025-06-10T14:57:14Z",
+      "lastIssueNumber": 4501,
+      "lastIssueCreatedAt": "2026-05-23T13:10:30Z",
+      "ageDays": 346.9259,
+      "ageSeconds": 29974396,
+      "issueCount": 4501
+    },
+    "mdr19ganseki95cf/stash6": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2025-12-27T10:26:33Z",
+      "lastIssueNumber": 4539,
+      "lastIssueCreatedAt": "2026-05-31T09:44:08Z",
+      "ageDays": 154.9705,
+      "ageSeconds": 13389455,
+      "issueCount": 4539
+    },
+    "mdr19ganseki95cf/the-snackbar": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2024-08-18T03:42:32Z",
+      "lastIssueNumber": 33,
+      "lastIssueCreatedAt": "2025-06-08T01:10:46Z",
+      "ageDays": 293.8946,
+      "ageSeconds": 25392494,
+      "issueCount": 33
+    },
+    "mdr19ganseki95cf/three-star-knowledge": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2022-02-23T12:36:29Z",
+      "lastIssueNumber": 276,
+      "lastIssueCreatedAt": "2022-11-30T07:27:20Z",
+      "ageDays": 279.7853,
+      "ageSeconds": 24173451,
+      "issueCount": 276
+    },
+    "mdr19ganseki95cf/two-star-knowledge": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2022-02-23T12:37:39Z",
+      "lastIssueNumber": 148,
+      "lastIssueCreatedAt": "2022-11-18T06:41:43Z",
+      "ageDays": 267.7528,
+      "ageSeconds": 23133844,
+      "issueCount": 148
+    },
+    "needacounto/stash10": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-11-09T11:34:26Z",
+      "lastIssueNumber": 2856,
+      "lastIssueCreatedAt": "2026-12-22T11:46:05Z",
+      "ageDays": 43.0081,
+      "ageSeconds": 3715899,
+      "issueCount": 2856
+    },
+    "needacounto/stash10x10": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-11-09T11:53:00Z",
+      "lastIssueNumber": 7,
+      "lastIssueCreatedAt": "2026-12-06T12:18:26Z",
+      "ageDays": 27.0177,
+      "ageSeconds": 2334326,
+      "issueCount": 7
+    },
+    "needacounto/stash10x2": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-11-09T11:49:13Z",
+      "lastIssueNumber": 509,
+      "lastIssueCreatedAt": "2026-12-22T10:25:30Z",
+      "ageDays": 42.9419,
+      "ageSeconds": 3710177,
+      "issueCount": 509
+    },
+    "needacounto/stash10x3": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-11-09T11:50:58Z",
+      "lastIssueNumber": 211,
+      "lastIssueCreatedAt": "2026-12-22T10:32:58Z",
+      "ageDays": 42.9458,
+      "ageSeconds": 3710520,
+      "issueCount": 211
+    },
+    "needacounto/stash8": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-07-09T11:00:58Z",
+      "lastIssueNumber": 2774,
+      "lastIssueCreatedAt": "2026-10-22T13:31:14Z",
+      "ageDays": 105.1044,
+      "ageSeconds": 9081016,
+      "issueCount": 2774
+    },
+    "needacounto/stash8x2": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-07-09T11:04:24Z",
+      "lastIssueNumber": 502,
+      "lastIssueCreatedAt": "2026-10-22T13:27:13Z",
+      "ageDays": 105.0992,
+      "ageSeconds": 9080569,
+      "issueCount": 501
+    },
+    "needacounto/stash8x3": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-07-09T11:08:33Z",
+      "lastIssueNumber": 298,
+      "lastIssueCreatedAt": "2026-10-22T10:01:30Z",
+      "ageDays": 104.9534,
+      "ageSeconds": 9067977,
+      "issueCount": 298
+    },
+    "needacounto/stash9": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-10-22T13:48:57Z",
+      "lastIssueNumber": 1956,
+      "lastIssueCreatedAt": "2026-11-09T10:58:01Z",
+      "ageDays": 17.8813,
+      "ageSeconds": 1544944,
+      "issueCount": 1956
+    },
+    "needacounto/stash9x10": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-10-28T10:11:42Z",
+      "lastIssueNumber": 40,
+      "lastIssueCreatedAt": "2026-11-08T02:18:45Z",
+      "ageDays": 10.6716,
+      "ageSeconds": 922023,
+      "issueCount": 40
+    },
+    "needacounto/stash9x2": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-10-22T13:51:22Z",
+      "lastIssueNumber": 440,
+      "lastIssueCreatedAt": "2026-11-09T10:49:47Z",
+      "ageDays": 17.8739,
+      "ageSeconds": 1544305,
+      "issueCount": 440
+    },
+    "needacounto/stash9x3": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-10-22T13:53:19Z",
+      "lastIssueNumber": 245,
+      "lastIssueCreatedAt": "2026-11-09T09:47:52Z",
+      "ageDays": 17.8295,
+      "ageSeconds": 1540473,
+      "issueCount": 245
+    },
+    "sktoushi/stash11": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-12-18T22:11:51Z",
+      "lastIssueNumber": 1716,
+      "lastIssueCreatedAt": "2026-12-27T08:44:17Z",
+      "ageDays": 8.4392,
+      "ageSeconds": 729146,
+      "issueCount": 1716
+    },
+    "sktoushi/stash11x10": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-12-18T22:11:50Z",
+      "lastIssueNumber": 5,
+      "lastIssueCreatedAt": "2026-12-18T22:13:16Z",
+      "ageDays": 0.001,
+      "ageSeconds": 86,
+      "issueCount": 5
+    },
+    "sktoushi/stash11x2": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-12-18T22:11:51Z",
+      "lastIssueNumber": 381,
+      "lastIssueCreatedAt": "2026-12-27T04:28:04Z",
+      "ageDays": 8.2613,
+      "ageSeconds": 713773,
+      "issueCount": 381
+    },
+    "sktoushi/stash11x3": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-12-18T22:11:50Z",
+      "lastIssueNumber": 37,
+      "lastIssueCreatedAt": "2026-12-26T07:14:19Z",
+      "ageDays": 7.3767,
+      "ageSeconds": 637349,
+      "issueCount": 37
+    },
+    "sktoushi/stash1p5": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2025-06-06T15:00:55Z",
+      "lastIssueNumber": 265,
+      "lastIssueCreatedAt": "2025-06-06T16:32:25Z",
+      "ageDays": 0.0635,
+      "ageSeconds": 5490,
+      "issueCount": 265
+    },
+    "sktoushi/stash2": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2024-08-20T13:40:24Z",
+      "lastIssueNumber": 4514,
+      "lastIssueCreatedAt": "2025-07-30T11:48:54Z",
+      "ageDays": 343.9226,
+      "ageSeconds": 29714910,
+      "issueCount": 4514
+    },
+    "sktoushi/stash5": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2025-10-05T12:19:16Z",
+      "lastIssueNumber": 4500,
+      "lastIssueCreatedAt": "2025-12-27T06:25:45Z",
+      "ageDays": 82.7545,
+      "ageSeconds": 7149989,
+      "issueCount": 4499
+    },
+    "sktoushi/stash7": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-05-30T11:53:44Z",
+      "lastIssueNumber": 3709,
+      "lastIssueCreatedAt": "2026-07-09T10:40:38Z",
+      "ageDays": 39.9492,
+      "ageSeconds": 3451614,
+      "issueCount": 3709
+    },
+    "sktoushi/stash7x2": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-06-07T05:53:38Z",
+      "lastIssueNumber": 178,
+      "lastIssueCreatedAt": "2026-07-09T03:42:31Z",
+      "ageDays": 31.9089,
+      "ageSeconds": 2756933,
+      "issueCount": 178
+    },
+    "sktoushi/stash7x3": {
+      "firstIssueNumber": 1,
+      "firstIssueCreatedAt": "2026-06-07T05:54:59Z",
+      "lastIssueNumber": 174,
+      "lastIssueCreatedAt": "2026-07-09T03:53:50Z",
+      "ageDays": 31.9159,
+      "ageSeconds": 2757531,
+      "issueCount": 174
+    }
+  }
 }
