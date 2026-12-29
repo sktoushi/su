@@ -25,7 +25,7 @@
       "username": "mdr19ganseki95cf",
       "images": true,
       "issueStartNumber": 9,
-      "issueEndNumber": 748,
+      "issueEndNumber": 749,
       "probabilityBooster": 9
     },
     "redirect0915": {
@@ -194,20 +194,20 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 1989,
+      "issueEndNumber": 2058,
       "images": true
     },
     "stash11x2": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 402
+      "issueEndNumber": 429
     },
     "stash11x3": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 45
+      "issueEndNumber": 51
     },
     "stash11x10": {
       "username": "sktoushi",
@@ -239,7 +239,7 @@
       "username": "mdr19ganseki95cf",
       "images": true,
       "issueStartNumber": 9,
-      "issueEndNumber": 748,
+      "issueEndNumber": 749,
       "probabilityBooster": 9
     },
     "redirect0915": {
@@ -396,20 +396,20 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 1989,
+      "issueEndNumber": 2058,
       "images": true
     },
     "stash11x2": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 402
+      "issueEndNumber": 429
     },
     "stash11x3": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 45
+      "issueEndNumber": 51
     }
   },
   "repositories2x": {
@@ -435,7 +435,7 @@
       "username": "mdr19ganseki95cf",
       "images": true,
       "issueStartNumber": 9,
-      "issueEndNumber": 748,
+      "issueEndNumber": 749,
       "probabilityBooster": 9
     },
     "redirect0915": {
@@ -569,14 +569,14 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 1989,
+      "issueEndNumber": 2058,
       "images": true
     },
     "stash11x2": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 402
+      "issueEndNumber": 429
     }
   },
   "repositories": {
@@ -602,7 +602,7 @@
       "username": "mdr19ganseki95cf",
       "images": true,
       "issueStartNumber": 9,
-      "issueEndNumber": 748,
+      "issueEndNumber": 749,
       "probabilityBooster": 9
     },
     "redirect0915": {
@@ -714,7 +714,7 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 1989,
+      "issueEndNumber": 2058,
       "images": true
     }
   },
