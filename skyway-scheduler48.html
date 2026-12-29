@@ -39,6 +39,18 @@ FailoverCache.redirect('skyway-scheduler48', generateTargetURL, {
     resetThreshold: 50
 });
 </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
 </head>
 
 <body>

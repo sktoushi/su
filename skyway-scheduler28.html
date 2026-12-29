@@ -539,6 +539,26 @@ body { color: #c9d1d9 !important; }
     // Start after DOM is ready so modal/controls exist
     document.addEventListener('DOMContentLoaded', main);
   </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 0; box-sizing: border-box; overflow-wrap: anywhere; }
+  body > main { box-sizing: border-box; max-width: 100%; margin: 1rem auto; padding-inline: 1rem; }
+  body > .wrap { box-sizing: border-box; max-width: 100%; padding-inline: 1rem; }
+  dialog { box-sizing: border-box; width: calc(100% - 2rem); max-width: 40rem; max-height: calc(100% - 2rem); overflow: auto; }
+  dialog .modal { box-sizing: border-box; padding: 1rem; }
+  dialog :where(.toolbar, .freqrow, .freqro) { flex-wrap: wrap; }
+  dialog .toolbar { justify-content: center; }
+  dialog :where(.btn, button) { box-sizing: border-box; min-height: 2.5rem; max-width: 100%; }
+  dialog .grid-5 { gap: .25rem; }
+  dialog .grid-5 > button { min-width: 0; padding-inline: .25rem; }
+  dialog :where(.mixrow, .mix-row, .mixgrid) > * { min-width: 0; }
+  dialog :where(.mix-row, .mixgrid) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  dialog :where(.mixrow, .mix-row, .mixgrid, p, code, a) { overflow-wrap: anywhere; }
+  dialog :where(input, select, textarea) { box-sizing: border-box; max-width: 100%; font-size: 1rem; }
+  @media (max-width: 420px) { dialog .field { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
+}
+</style>
 </head>
 <body>
   <div class="wrap">

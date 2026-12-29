@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
     <script src="common/history-utils.js"></script>
     <script src="common/random-utils.js"></script>
     <meta charset="UTF-8">
@@ -475,6 +477,17 @@
 
         window.onload = main;
     </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body :where(h1, h2, h3, p, a, code) { overflow-wrap: anywhere; }
+  body > main, body > .container { box-sizing: border-box; max-width: 100%; min-width: 0; padding-inline: 1rem; margin-inline: auto; }
+  body > :where(h1, h2, h3) { text-align: center; }
+  body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { box-sizing: border-box; max-width: 100%; }
+  body :where(button, .btn) { max-width: 100%; }
+  body :where(pre) { max-width: 100%; overflow-x: auto; }
+}
+</style>
 </head>
 <body>
     <div class="container">

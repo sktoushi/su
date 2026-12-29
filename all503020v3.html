@@ -16,6 +16,21 @@ body { color: #c9d1d9 !important; }
 html,body{height:100%;margin:0;font-family:system-ui;background:#0b0c10;color:#c5c6c7;display:grid;place-items:center}
 .card{max-width:700px;padding:1rem 1.5rem;border:1px solid #1f2833;border-radius:12px;background:#0f1115}
 </style>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  html { display: block; }
+  body { width: 100%; }
+  body > .card { width: 100%; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
 </head>
 <body>
 <div class="card">

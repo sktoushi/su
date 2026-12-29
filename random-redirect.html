@@ -19,7 +19,18 @@ label{display:block;margin:12px 0 6px;font-weight:600}.hint{font-size:.85rem}.st
 .muted{color:var(--muted)}.message{padding:12px;border:1px solid #6d4a6a;border-radius:8px;margin:12px 0}
 [hidden]{display:none!important}input[type=range]{width:100%;accent-color:var(--accent)}
 small{color:var(--muted)}a{color:#e58ad0}code{color:#e58ad0}
-</style></head><body>
+</style>
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body :where(h1, h2, h3, p, a, code) { overflow-wrap: anywhere; }
+  body > main, body > .container { box-sizing: border-box; max-width: 100%; min-width: 0; padding-inline: 1rem; margin-inline: auto; }
+  body > :where(h1, h2, h3) { text-align: center; }
+  body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { box-sizing: border-box; max-width: 100%; }
+  body :where(button, .btn) { max-width: 100%; }
+  body :where(pre) { max-width: 100%; overflow-x: auto; }
+}
+</style>
+</head><body>
 <main id="redirecting" hidden><h1>Redirecting…</h1><p id="redirectMessage"></p></main>
 <main id="app">
 <h1>Random URL Redirect</h1><p>Adaptive discovery · weighted legacy repositories · premium ledger · novelty and source diversity</p>

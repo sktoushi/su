@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
 <meta name="color-scheme" content="dark">
 <style>/* GitHub dark first paint */
 html, body { color-scheme: dark; background-color: #0d1117 !important; }
@@ -26,6 +28,15 @@ html:root { --bs-body-bg: #0d1117 !important; --bs-body-color: #c9d1d9 !importan
     #textareaImport{width:100%;box-sizing:border-box;background:#161b22;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:.5rem;font-size:.75rem;}
     @media(max-width:480px){#portal{padding:.75rem;}}
   </style>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  #portal { box-sizing: border-box; width: 100%; max-width: 100%; padding: 1rem; margin-inline: auto; overflow-wrap: anywhere; }
+  #portal h3 { text-align: center; }
+  #portal button { max-width: 100%; min-height: 2.5rem; }
+  #portal :where(textarea, input) { box-sizing: border-box; max-width: 100%; }
+}
+</style>
 </head>
 <body>
   <div id="progressBarContainer" style="position:fixed;top:0;left:0;width:100%;display:none;z-index:9999;">

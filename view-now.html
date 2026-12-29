@@ -98,6 +98,16 @@
       .btn{ box-shadow:none; border-color:#2a3942; }
     }
   </style>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body > main { box-sizing: border-box; max-width: 100%; margin: 1rem auto; padding-inline: 1rem; }
+  .paper { box-sizing: border-box; padding: 1rem; }
+  .toolbar, .actions { justify-content: center; flex-wrap: wrap; }
+  .canvas-wrap { box-sizing: border-box; padding: .5rem; }
+  :where(h1, h2, code, a, p) { overflow-wrap: anywhere; }
+}
+</style>
 </head>
 <body>
   <main>

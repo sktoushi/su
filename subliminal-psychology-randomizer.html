@@ -9,6 +9,17 @@
 <style>
 :root{color-scheme:dark}body{margin:0;background:#0e1117;color:#f0f3f6;font:16px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}main{max-width:32rem;padding:1.5rem}a{color:#8abaff}button{background:#1f6feb;color:white;border:0;border-radius:8px;padding:.8rem 1.1rem;font:inherit;cursor:pointer}p{line-height:1.5}small{color:#aab4c1}
 </style>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body :where(h1, h2, h3, p, a, code) { overflow-wrap: anywhere; }
+  body > main, body > .container { box-sizing: border-box; max-width: 100%; min-width: 0; padding-inline: 1rem; margin-inline: auto; }
+  body > :where(h1, h2, h3) { text-align: center; }
+  body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { box-sizing: border-box; max-width: 100%; }
+  body :where(button, .btn) { max-width: 100%; }
+  body :where(pre) { max-width: 100%; overflow-x: auto; }
+}
+</style>
 </head>
 <body>
 <main>
