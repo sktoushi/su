@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <link rel="preconnect" href="https://github.com">
   <title>Repository Issue Randomizer (IndexedDB + Time-Aware Deja Vu)</title>
   <script src="common/random-utils.js"></script>
   <script src="common/config-loader.js"></script>
@@ -85,8 +86,9 @@
     // ------------------------------------------------------------
     // Utilities
     // ------------------------------------------------------------
+    const cryptoRandomBuffer = new Uint32Array(1);
     const cryptoRandom = () => {
-      const buf = new Uint32Array(1);
+      const buf = cryptoRandomBuffer;
       window.crypto.getRandomValues(buf);
       return buf[0] / 0xffffffff;
     };
@@ -133,7 +135,40 @@
       });
     }
 
-    function txGetAllByKeys(db, storeName, keys) {
+    async function txGetAllByKeys(db, storeName, keys) {
+      if (!keys.length) return [];
+      try {
+        // One bounded bulk read for sparse review history; preserve the original ordered lookup.
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const store = tx.objectStore(storeName);
+          if (store.keyPath !== 'key' || typeof store.getAll !== 'function') {
+            reject(new Error('Bulk lookup unavailable'));
+            return;
+          }
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB read error'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB read aborted'));
+          const count = store.count();
+          count.onerror = () => reject(count.error);
+          count.onsuccess = () => {
+            if (count.result > keys.length || count.result > 100000) {
+              reject(new Error('Bulk lookup exceeds bound'));
+              return;
+            }
+            const read = store.getAll();
+            read.onerror = () => reject(read.error);
+            read.onsuccess = () => {
+              const byKey = new Map(read.result.map(record => [record.key, record]));
+              resolve(keys.map(key => byKey.get(key) || null));
+            };
+          };
+        });
+      } catch (_) {
+        return txGetAllByKeysIndividually(db, storeName, keys);
+      }
+    }
+
+    function txGetAllByKeysIndividually(db, storeName, keys) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, 'readonly');
         const store = tx.objectStore(storeName);

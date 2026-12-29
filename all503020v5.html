@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://github.com">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deja Vu Randomizer (Pre-loaded)</title>
 <meta name="robots" content="noindex,nofollow">
@@ -311,7 +312,7 @@ const saveJSON = (storage, key, obj) => {
 };
 
 // Simulate the full cascade to get final URL
-async function simulateCascade(versionNumber){
+async function simulateCascade(versionNumber, build){
   const prefixRand = randomFloat();
   let urlPrefix;
   
@@ -325,8 +326,12 @@ async function simulateCascade(versionNumber){
   
   // Load the allv~ file's config and simulate its logic
   try{
-    const configRes = await fetch('config/all.json', {cache: 'no-store'});
-    const cfg = await configRes.json();
+    let cfg = build.config;
+    if (!cfg) {
+      const configRes = await fetch('config/all.json', {cache: 'no-store'});
+      cfg = await configRes.json();
+      if (configRes.ok && cfg) build.config = cfg;
+    }
     
     // Determine which repository set to use
     let repos;
@@ -341,14 +346,18 @@ async function simulateCascade(versionNumber){
     }
     
     // Gather all issues
-    const issues = [];
-    for(const [repo, info] of Object.entries(repos)){
-      const start = Number(info.issueStartNumber);
-      const end = Number(info.issueEndNumber);
-      const user = info.username;
-      for(let i = start; i <= end; i++){
-        issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
+    let issues = build.config ? build.issuesByPrefix.get(urlPrefix) : null;
+    if (!issues) {
+      issues = [];
+      for(const [repo, info] of Object.entries(repos)){
+        const start = Number(info.issueStartNumber);
+        const end = Number(info.issueEndNumber);
+        const user = info.username;
+        for(let i = start; i <= end; i++){
+          issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
+        }
       }
+      if (build.config) build.issuesByPrefix.set(urlPrefix, issues);
     }
     
     // Pick a random issue
@@ -367,6 +376,7 @@ async function simulateCascade(versionNumber){
 // Pre-load URLs with progress animation
 async function preloadUrls(count){
   const urls = [];
+  const build = { config: null, issuesByPrefix: new Map() };
   
   statusEl.innerHTML = '<span class="spinner"></span>Pre-loading URL cache...';
   progressContainer.style.display = 'block';
@@ -423,7 +433,7 @@ async function preloadUrls(count){
     
     if(randomFloat() < PURE_RANDOM_CHANCE){
       const versionNumber = 1 + Math.floor(randomFloat() * max);
-      const finalUrl = await simulateCascade(versionNumber);
+      const finalUrl = await simulateCascade(versionNumber, build);
       urls.push(finalUrl);
       updateProgress(i + 1, count);
       continue;
@@ -481,7 +491,7 @@ async function preloadUrls(count){
     saveJSON(localStorage, LS_KEY, longMem);
     saveJSON(sessionStorage, SS_KEY, session);
     
-    const finalUrl = await simulateCascade(chosen);
+    const finalUrl = await simulateCascade(chosen, build);
     urls.push(finalUrl);
     
     updateProgress(i + 1, count);
@@ -544,7 +554,7 @@ async function main(){
     
     setTimeout(() => {
       window.location.replace(nextUrl);
-    }, 300);
+    }, 0);
     
   }catch(e){
     console.error('Cache system failed:', e);
