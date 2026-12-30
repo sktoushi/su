@@ -219,26 +219,26 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 148,
+      "issueEndNumber": 187,
       "images": true
     },
     "stash12x2": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 31
+      "issueEndNumber": 54
     },
     "stash12x3": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 9
+      "issueEndNumber": 10
     },
     "stash12x10": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 6
+      "issueEndNumber": 7
     }
   },
   "repositories3x": {
@@ -440,20 +440,20 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 148,
+      "issueEndNumber": 187,
       "images": true
     },
     "stash12x2": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 31
+      "issueEndNumber": 54
     },
     "stash12x3": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 9
+      "issueEndNumber": 10
     }
   },
   "repositories2x": {
@@ -626,14 +626,14 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 148,
+      "issueEndNumber": 187,
       "images": true
     },
     "stash12x2": {
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 31
+      "issueEndNumber": 54
     }
   },
   "repositories": {
@@ -778,7 +778,7 @@
       "username": "sktoushi",
       "issueStartNumber": 1,
       "probabilityBooster": 3,
-      "issueEndNumber": 148,
+      "issueEndNumber": 187,
       "images": true
     }
   },
