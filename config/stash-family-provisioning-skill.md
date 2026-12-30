@@ -19,7 +19,8 @@ This is the repository-provisioning companion to [stash-increment-skill.md](stas
 | IMAGE_OWNER | sktoushi | Owner-selected approved account, may differ |
 | REGISTRY | sktoushi/su | Existing shared randomizer repo |
 | LIVE_REGISTRY_BRANCH | in | Verify Pages source and active branch |
-| IMG_UPLOAD_BRANCH | in7 | Copy the verified template branch name |
+| IMG_UPLOAD_BRANCH | in7 | Verified operational Pages branch; provision/deploy it first |
+| IMG_STARTER_CUTOFF | stash2 | Explicit inclusive cutoff; copy only approved folders from `stash` through this cutoff; never copy higher archive folders |
 | SEEDS | 5 open issues per issue repo; 5 image-repo issues | Use actual owner-approved number |
 | CAP | 4500 weighted issue slots | Verify current configured cap and formula |
 
@@ -101,7 +102,7 @@ Compare pinned issue behavior with the corresponding template: the historical ba
 
 ## 4. Build imgN branch and file hierarchy
 
-Proven img11 baseline: default branch `main`, image/gallery branches `in` and `in7`. The source img10 also used these three refs. For imgN verify the actual predecessor refs before proceeding. In this rollout, main was a minimal README only, in was a basic site skeleton with the first folder, in7 was the operational uploader/site branch with two initial folders.
+Proven img11 baseline: default branch `main`, image/gallery branches `in` and `in7`. The source img10 also used these three refs. For imgN verify the actual predecessor refs before proceeding. **Operational priority: in7 is the branch that matters for the gallery.** After creating minimal `main`, create/assemble and verify the complete `in7` tree first (or create it from `in` only if that is the verified branch ancestry and does not delay deployment). `in` is a secondary scaffold, not a Pages source. Never report the gallery as working just because `main` or `in` exists, a navigation issue contains a URL, or files were committed. Configure Pages to `in7` at `/` and wait for actual successful deployment and live `all.html` redirects. Finish secondary branch mirroring afterward if needed. In the original layout, `in` was a basic site skeleton with the first folder, `in7` was the operational uploader/site branch with two initial folders.
 
 ```text
 imgN/
@@ -144,7 +145,7 @@ imgN/
         organize-uploads.yml          # existing verified predecessor workflow
 ```
 
-This is a clean baseline, not an instruction to copy the hundreds or thousands of later archive files. In the verified S11 example `files/stash/` had two authorized screenshots; `files/stash2/` held two starter images. Use only appropriate approved starter files. Copy the site files and shared JS exactly where appropriate; preserve selection formulas and behavior. Search for predecessor owner/repo names, branch names, GitHub Pages host, raw/image/blob URLs and upload links. Change only references that should point to the new destination. For example the operational picker URLs resolve to `https://github.com/IMAGE_OWNER/imgN/blob/in7/files/`; use the actual approved branch. Check README name and site title so no stale img10 identity remains unintentionally.
+This is a clean baseline, not an instruction to copy the hundreds or thousands of later archive files. **Starter cutoff:** the owner explicitly ordered for S12 to replicate only through `img11/files/stash2` (inclusive of `files/stash` and `files/stash2`); disregard `stash3` and every later folder. For future families confirm the approved starter cutoff and exact images first. Unless separately approved, use only this two-folder starter pattern and preserve original names; do not copy the complete previous gallery, historical generated config or archive images. Any later user-requested image replacement that preserves filenames is a separate operation, not a reason to copy more folders. In the verified S11 example `files/stash/` had two authorized screenshots; `files/stash2/` held two starter images. Use only appropriate approved starter files. Copy the site files and shared JS exactly where appropriate; preserve selection formulas and behavior. Search for predecessor owner/repo names, branch names, GitHub Pages host, raw/image/blob URLs and upload links. Change only references that should point to the new destination. For example the operational picker URLs resolve to `https://github.com/IMAGE_OWNER/imgN/blob/in7/files/`; use the actual approved branch. Check README name and site title so no stale img10 identity remains unintentionally.
 
 Rebuild indexes from actual files rather than copying stale metadata:
 
@@ -188,14 +189,14 @@ For in7 copy the currently verified predecessor's `.github/workflows/organize-up
 
 - Push trigger on in7 and a guard against reprocessing github-actions[bot] pushes.
 - Workflow-scoped `permissions: contents: write` and dependencies including pngquant, jpegoptim, webp, ImageMagick and jq.
-- Ignore incoming/.gitkeep; move a new batch from incoming into the next unused `files/stashN` folder; optimize the new photos; regenerate files.json, repos.json and all.json from the actual files. Do not manually change the generated indexes just to simulate a successful upload.
+- Ignore incoming/.gitkeep; move a **real nonempty** new batch from incoming into the next unused `files/stashN` folder; optimize the new photos; regenerate files.json, repos.json and all.json from the actual files. Never create a phantom empty stash when an ordinary configuration/HTML/workflow push has no incoming assets; omit empty folders from repos.json and all.json. The img12 first organizer run exposed this edge case: only four files in stash and stash2, but a zero-count stash3 config. The minimal tested [img12 organizer correction](https://github.com/sktoushi/img12/commit/fdf0bac55c5f644ff682e47835c38556d1089f4b) skips moving/optimizing on an empty incoming batch, still ensures incoming/.gitkeep, and omits zero-count folders. Verify no-input run preserves actual two initial folders and counts 2/2; verify next real incoming upload creates stash3 normally. Prefer this corrected current predecessor workflow for later img families. Do not manually change the generated indexes just to simulate a successful upload.
 - The existing upstream template uses a commit amendment and `git push --force-with-lease` for the organizer's own commit. Preserve this already-approved behavior only if still the verified template; it is not authorization for a human/agent to force-push. Review its scope and check bot permissions/branch rules before enabling. Never add an unrestricted workflow token or print credentials.
 
 Verify the exact target branch contains the workflow, placeholder and correct source folder. Settings → Actions → General: permitted actions and workflow permissions must allow the verified organizer to run. Verify actual Actions status; leave existing workflows alone. Test image upload only if the owner authorizes a real photo batch: an upload is not a no-op because the organizer consumes the next numbered folder. Verify the commit with all exact incoming paths and author, then the organizer's resulting branch/state, next stash folder, image count and index entries. If a run fails, preserve input files and reconcile actual state before retrying; do not duplicate the batch.
 
 Settings → Pages: Deploy from a branch, select `in7` and root `/`; Save. Verify HTTPS enforcement when available, a successful Pages build/deploy, and actual live gallery `https://IMAGE_OWNER.github.io/imgN/all.html` plus `index.html`, variants and image URLs. Confirm it is the intended new gallery, not the predecessor. The verified img11 endpoint is [img11/all.html](https://sktoushi.github.io/img11/all.html).
 
-In the image repo, create or update the approved existing #1 issue to advertise the gallery and upload form (do not create an extra issue if #1 exists):
+Only mark the gallery available after the successful operational Pages build and live smoke test. If reserving starter issue #1 before deployment is necessary, its URL is pending and must not be presented as working. In the image repo, create or update the approved existing #1 issue to advertise the verified gallery and upload form (do not create an extra issue if #1 exists):
 
 Title: `https://IMAGE_OWNER.github.io/imgN/all.html`
 
@@ -258,9 +259,9 @@ If a step fails, do not guess that it succeeded. Reconcile actual issues, branch
 - [ ] Each matching source branch/default branch and clean template tree confirmed; target branch SHA/settings/templates/labels checked.
 - [ ] Private issue repo audiences match approved roster; image visibility and write access verified; invites accepted.
 - [ ] Actual starter issue counts, states and pins verified; no duplicate seeds.
-- [ ] imgN main/in/in7 (or verified template refs), correct folders, accurate three indexes, existing organizer and incoming.
+- [ ] Operational `in7` populated first; only approved starter folders through the inclusive cutoff copied, no phantom zero-count folders, accurate three generated indexes, incoming and organizer. Minimal `main` and secondary `in` mirrored without claiming they serve the gallery.
 - [ ] All seven corrected randomizer pages inherited from current operational predecessor; family-specific storage keys, fresh inventory, bounded familiarity, small scope/fallback behavior and cross-family isolation regression verified.
-- [ ] Pages HTTPS and branch/root correct, gallery and upload links work, issue #1 pinned, organizer verified or explicitly pending.
+- [ ] Pages source `in7` and `/ (root)` saved, HTTPS enforced, successful latest deployment and actual live `all.html` redirects reach the intended in7 images; gallery and upload links work, issue #1 pinned, organizer verified or explicitly pending. Never call the gallery ready until these checks succeed.
 - [ ] Registry backup and review branch; exact allowed config/redirect diff; range and weighted cap actual; no missing dependencies treated as live.
 - [ ] Explicit cutover approval, merge and deployed function verified before releasing hold; old route/history/workflows preserved.
 - [ ] User receives links and remaining blockers. If user requested provisioning only, leave rollout staged and do not activate.
