@@ -269,6 +269,7 @@
     </div>
   </div>
 
+<script src="../common/all-config-fresh.js?v=120s1"></script>
 <script>
 (function () {
   "use strict";
@@ -639,6 +640,7 @@
   let lastSync = null;
   let legacy = [];
   let legacyStatus = null;
+  let legacyRevision = null;
   let lastOpened = null;        // { url, at }
   let recent = [];              // [{ url, weight, at }], local-only preview of the latest additions
   let randomDbPercent = 15;
@@ -1108,9 +1110,10 @@
 
   async function refreshLegacy() {
     try {
-      const resp = await fetch(LEGACY_JSON, { cache: 'no-store' });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      setLegacy(parseLegacy(await resp.json()));
+      const registry = await AllConfigFresh.load();
+      if (registry.revision === legacyRevision) return { ok: true };
+      setLegacy(parseLegacy(registry.config));
+      legacyRevision = registry.revision;
       try { await putMeta('legacy', legacy); } catch (e) {}
       return { ok: true };
     } catch (e) {
@@ -1118,6 +1121,11 @@
     }
   }
 
+  async function requireFreshLegacy() {
+    const status = await refreshLegacy();
+    legacyStatus = status;
+    if (!status.ok) throw Error(status.error);
+  }
   // ---------- Random selection ----------
 
   const ALGORITHMS = {
@@ -1442,6 +1450,7 @@
 
   async function randomRedirect() {
     try {
+      await requireFreshLegacy();
       const dbMass = ledgerStats(ledger, false).mass;
       const legacyMass = legacy.reduce((s, l) => s + l.weight, 0);
       const databaseOnly = (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * 100 < randomDbPercent;
@@ -1469,6 +1478,7 @@
 
   async function openTagged(t) {
     try {
+      await requireFreshLegacy();
       const url = pickFromLedger(maskedLedger(tags[t]));
       if (!url) { showStatus('error', 'No records found for tag: ' + t); return; }
       lastOpened = { url, at: Date.now() };

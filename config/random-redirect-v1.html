@@ -303,6 +303,7 @@
     </div>
   </div>
 
+<script src="../common/all-config-fresh.js?v=120s1"></script>
 <script>
 (function () {
   "use strict";
@@ -670,6 +671,7 @@ window.RRCodec = {
   let lastSync = null;
   let legacy = [];          // legacy regions from all.json (repositories10x), in file order
   let legacyStatus = null;
+  let legacyRevision = null;
   let lastOpened = null;    // { r, url, at } of the link the Random button last opened
 // Random source probability.
 // Default: 15% database-only, 85% existing mixed selection.
@@ -880,9 +882,10 @@ let randomDbDraft = 15;
   // Reads all.json next to this page; the last good copy is cached so it works offline.
   async function refreshLegacy() {
     try {
-      const resp = await fetch(LEGACY_JSON, { cache: 'no-store' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      legacy = parseLegacy(await resp.json());
+      const registry = await AllConfigFresh.load();
+      if (registry.revision === legacyRevision) return { ok: true };
+      legacy = parseLegacy(registry.config);
+      legacyRevision = registry.revision;
       try { await putMeta('legacy', legacy); } catch (e) {}
       return { ok: true };
     } catch (e) {
@@ -890,6 +893,11 @@ let randomDbDraft = 15;
     }
   }
 
+  async function requireFreshLegacy() {
+    const status = await refreshLegacy();
+    legacyStatus = status;
+    if (!status.ok) throw Error(status.error);
+  }
   // ---------- Random selection (isolated: no storage access, no mutation) ----------
 
   // To add an algorithm: add a function to ALGORITHMS, then set DEFAULT_ALGORITHM to its key.
@@ -1192,6 +1200,7 @@ $('saveRandomDbGauge').addEventListener('click', async () => {
 
 async function randomRedirect() {
   try {
+      await requireFreshLegacy();
     const databaseOnly =
       (function (words) { return (words[0] * 0x200000 + (words[1] >>> 11)) / 0x20000000000000; })(globalThis.crypto.getRandomValues(new Uint32Array(2))) * 100 < randomDbPercent;
 
