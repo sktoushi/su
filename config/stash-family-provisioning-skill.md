@@ -92,6 +92,12 @@ Do this for every destination separately. Use Settings → General, Collaborator
 - Inspect branch protections/rulesets on the image upload branch. The existing organizer requires its demonstrated bot write behavior; if rules conflict, stop and request an owner decision rather than bypassing them or relaxing unrelated branches. Do not force-push manually.
 - Record completion for each repo in a private checkpoint: branch SHA, default branch, visibility, access matched, templates, labels, settings, issues and verified URLs. If a target differs, hold activation and resolve the specific mismatch.
 
+### Access parity gate learned during S12 (Dec 30, 2026)
+
+- Compare each predecessor's actual access roster against the respective destination; compare the image repository separately from the four issue repositories. Present the exact intended account/repository/role grants privately and obtain explicit approval before adding any collaborator. Do not publish names, invitation URLs, tokens or private roster details in this runbook.
+- Check pending invitations separately from accepted access. Use only the owner's authorized accounts and secure reauthentication when required; never reuse or expose credentials or bypass access controls. After acceptance, allow propagation and recheck the actual repository and role from the invited account, then independently confirm the owner-side collaborator roster. Verify the intended push/write capability, not merely page visibility; if still pending, hold cutover.
+- The S12 preflight verified all four private issue pools #1–5 (weighted 80). The operational img12 in7 gallery and allv2–6 live redirects resolved to in7 assets after the approved starter copy through stash2 and a separately authorized incoming batch. Do not extend the starter cutoff just because later folders are now present.
+
 ## 3. Seed issue repositories and image repo
 
 Create only the approved number of clean **open GitHub issues**, not pull requests, one-by-one only if missing. The actual stash11 rollout created five open starter issues #1–5 in each of the five repos. Re-read actual issue lists, title/body and state after creation; reconcile interrupted/uncertain operations before retrying. Do not create new issues on a rerun if the intended numbered slots already exist.
@@ -232,7 +238,7 @@ base + (2 × x2) + (3 × x3) + (10 × x10)
 = 5 + (2×5) + (3×5) + (10×5) = 80/4500
 ```
 
-Use the **current** audited formula/cap and actual open+closed issues excluding PRs (including verified offsets as applicable). Do not multiply the JSON `issueEndNumber` values themselves. Reconcile gaps, PR-number collisions, and late issue creations; if randomizers select ranges, never mark non-existent numbers as live. Keep old stash ranges and queues unchanged. In the historical S11 cutover the old family remained closed at 4509; the new family's 80/4500 was separately verified.
+Use the **current** audited formula/cap and actual open+closed issues excluding PRs (including verified offsets as applicable). Do not multiply the JSON `issueEndNumber` values themselves. Reconcile gaps, PR-number collisions, and late issue creations; if randomizers select ranges, never mark non-existent numbers as live. Close the outgoing family at the exact approved cap where possible: verify actual counts in all four repositories, calculate remaining weighted headroom before each write, stop at 4500 and put writes on hold. Do not infer counts from stale registry values, fill with invented material, or exceed the cap to fit a multiplier. If exact capacity cannot be reached using eligible material, hold and ask rather than manufacturing entries. Preserve queues and final verified outgoing endpoints consistently across the three registry JSON files. The S12 cutover preflight verified S11 at 2828 + 703×2 + 72×3 + 5×10 = 4500, and S12 at 80/4500. Earlier rollouts differed; never reuse those counts as a current range.
 
 ## 7. Test, cut over, and report
 
@@ -240,7 +246,7 @@ Before merge, parse JSON, reject duplicate keys, verify exact diff and ownership
 
 Once the owner explicitly authorizes activation and required gates pass:
 
-1. Merge the reviewed changes into `in` without losing unrelated concurrent fixes. Verify commit SHA and exact changed files. Check deployed Pages build success.
+1. Recheck the exact current `in` head, original blob SHAs and review diff immediately before merging. An older draft may be stale or conflicting: transplant only its approved additive changes onto a fresh branch from current `in`, preserve intervening work and final outgoing ranges, and open a replacement review rather than merging a stale draft blindly. Verify every staged changed blob against the locally tested content. Preserve both entrypoint pages' current mobile styling and prior behavior. Merge the reviewed changes into `in` without losing unrelated concurrent fixes. Verify commit SHA and exact changed files. Check deployed Pages build success.
 2. Verify the actual deployed registry's new entries, actual issue and image redirects (including highest variant, v10 image picker opening imgN's gallery and v9 issue variant selection), configurator counts and absence of inherited counters, and old families still working. Do not mark missing CSV/feeds operational.
 3. Verify the live posting destination is the new **authorized** private base and corresponding variant repos; correct identity, private audience and current weighted range before writes. Only then update posting workflows/routes that the owner approved, release cap hold for the new family, and preserve the schedules, cursors, pending queues and old stash closure. Reconcile any backlog using the companion skill; never duplicate a source pair or restart unrelated workflows.
 4. Report the five repo links, branch SHAs, issue counts per variant, weighted cap, image Pages/gallery and upload paths, workflow/settings parity, backup/review branch, merged commit/PR and explicitly unresolved mismatches. Always provide actual commit links.
