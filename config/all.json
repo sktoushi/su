@@ -214,6 +214,31 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 5
+    },
+    "stash12": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
+    },
+    "stash12x2": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
+    },
+    "stash12x3": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
+    },
+    "stash12x10": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
     }
   },
   "repositories3x": {
@@ -410,6 +435,25 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 68
+    },
+    "stash12": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
+    },
+    "stash12x2": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
+    },
+    "stash12x3": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
     }
   },
   "repositories2x": {
@@ -577,6 +621,19 @@
       "issueStartNumber": 1,
       "probabilityBooster": 3,
       "issueEndNumber": 600
+    },
+    "stash12": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
+    },
+    "stash12x2": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5
     }
   },
   "repositories": {
@@ -716,6 +773,13 @@
       "probabilityBooster": 3,
       "issueEndNumber": 2620,
       "images": true
+    },
+    "stash12": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "probabilityBooster": 3,
+      "issueEndNumber": 5,
+      "images": true
     }
   },
   "formulas": [
@@ -729,7 +793,8 @@
   "imageRepositories": {
     "img9": { "username": "needacounto", "stash": "stash9" },
     "img10": { "username": "needacounto", "stash": "stash10" },
-    "img11": { "username": "sktoushi", "stash": "stash11" }
+    "img11": { "username": "sktoushi", "stash": "stash11" },
+    "img12": { "username": "sktoushi", "stash": "stash12" }
   },
   "_comment": "probabilityBooster is optional per repository (default=1). If set to 2, the repository's weight is doubled in selection calculations, but the actual issue range remains unchanged.",
   "repositoryAgesAsOf": "2026-12-27T08:53:56Z",
