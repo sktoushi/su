@@ -214,6 +214,7 @@ code {
   </div>
 </div>
 
+<script src="common/all-config-fresh.js?v=120s1"></script>
 <script>
 (async function(){
 "use strict";
@@ -350,7 +351,7 @@ async function simulateCascade(versionNumber, build){
   try{
     let cfg = build.config;
     if (!cfg) {
-      const configRes = await fetch('config/all.json', {cache: 'no-store'});
+      const configRes = await AllConfigFresh.fetch();
       cfg = await configRes.json();
       if (configRes.ok && cfg) build.config = cfg;
     }
@@ -396,9 +397,9 @@ async function simulateCascade(versionNumber, build){
 }
 
 // Pre-load URLs with progress animation
-async function preloadUrls(count){
+async function preloadUrls(count, registry){
   const urls = [];
-  const build = { config: null, issuesByPrefix: new Map() };
+  const build = { config: registry.config, issuesByPrefix: new Map() };
   
   statusEl.innerHTML = '<span class="spinner"></span>Pre-loading URL cache...';
   progressContainer.style.display = 'block';
@@ -525,17 +526,19 @@ async function preloadUrls(count){
 // Main execution
 async function main(){
   try{
-    // Try to get cached URLs
+    // Verify the current registry before using any derived URL queue.
+    const registry = await AllConfigFresh.load();
     let cache = await getCachedUrls();
+    if (cache?.registryRevision !== registry.revision) cache = null;
     
     // If cache is empty or exhausted, pre-load new URLs
     if(!cache || !cache.urls || cache.urls.length === 0){
       statusEl.innerHTML = '<span class="spinner"></span>Cache empty, building new cache...';
-      const urls = await preloadUrls(URL_CACHE_SIZE);
+      const urls = await preloadUrls(URL_CACHE_SIZE, registry);
       cache = {
         urls: urls,
         index: 0,
-        createdAt: Date.now()
+        createdAt: Date.now(), registryRevision: registry.revision
       };
       await saveCachedUrls(cache);
       cacheStatus.textContent = `Fresh cache created with ${URL_CACHE_SIZE} URLs`;
@@ -544,6 +547,8 @@ async function main(){
       cacheStatus.textContent = `Using cached URL ${cache.index + 1} of ${cache.urls.length}`;
     }
     
+    // Check again after a potentially lengthy queue build.
+    if ((await AllConfigFresh.load()).revision !== registry.revision) { location.reload(); return; }
     // Get next URL from cache
     const nextUrl = cache.urls[cache.index];
     cache.index++;
@@ -559,11 +564,11 @@ async function main(){
       await saveCachedUrls(cache);
       
       // Pre-load in background (non-blocking)
-      preloadUrls(URL_CACHE_SIZE).then(urls => {
+      preloadUrls(URL_CACHE_SIZE, registry).then(urls => {
         saveCachedUrls({
           urls: urls,
           index: 0,
-          createdAt: Date.now()
+          createdAt: Date.now(), registryRevision: registry.revision
         });
       });
     }else{
@@ -584,6 +589,8 @@ async function main(){
     cacheInfo.style.display = 'block';
     cacheStatus.textContent = 'Error: ' + e.message;
     
+    // Registry expiry/failure cannot fall through to an outdated cached draw.
+    try { await AllConfigFresh.load(); } catch (e) { statusEl.textContent = e.message; return; }
     // Fallback to original logic
     setTimeout(() => {
       const now = Date.now();

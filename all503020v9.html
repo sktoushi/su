@@ -27,6 +27,7 @@ body { color: #c9d1d9 !important; }
 <p id="status" role="status">Picking a recent stash issue…</p>
 <a id="issue" hidden>Open the selected issue</a>
 <noscript>JavaScript is required to pick an issue.</noscript>
+<script src="common/all-config-fresh.js?v=120s1"></script>
 <script>
 "use strict";
 
@@ -60,7 +61,7 @@ function pickRecentIssue(repos, base, random = () => (function (words) { return 
 }
 
 async function main() {
-  const response = await fetch("./config/all.json", { cache: "no-store" });
+  const response = await AllConfigFresh.fetch();
   if (!response.ok) throw new Error("Could not load the stash registry.");
   const { repositories10x: repos } = await response.json();
   if (!repos || typeof repos !== "object") throw new Error("Missing stash repository settings.");

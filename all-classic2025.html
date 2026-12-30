@@ -13,7 +13,8 @@ code { background-color: #161b22 !important; color: #e6edf3; }
 </style>
   <meta charset="UTF-8">
   <title>Repository Issue Randomizer (with Noise Patch + Session Decay)</title>
-  <script src="common/random-utils.js"></script>
+  <script src="common/all-config-fresh.js?v=120s1"></script>
+<script src="common/random-utils.js"></script>
   <meta http-equiv="Cache-Control" content="no-store" />
   <style>
     body {
@@ -48,7 +49,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
    ============================================================ */
 (async () => {
   try {
-    const res = await fetch('config/all.json');
+    const res = await AllConfigFresh.fetch();
     if (!res.ok) throw new Error('Failed to load config');
     const cfg = await res.json();
     const repos = cfg.repositories || {};

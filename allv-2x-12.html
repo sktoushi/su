@@ -11,10 +11,10 @@ body { color: #c9d1d9 !important; }
 :where(a:visited) { color: #a371f7; }
 </style>
   <meta charset="UTF-8">
-  <link rel="preload" href="config/all.json" as="fetch" crossorigin="anonymous">
 
-  <script src="common/config-loader.js"></script>
-  <script src="common/stash-excess-detector.js"></script>
+  <script src="common/all-config-fresh.js?v=120s1"></script>
+<script src="common/config-loader.js?v=120s1"></script>
+  <script src="common/stash-excess-detector.js?v=120s1"></script>
   <meta http-equiv="Cache-Control" content="no-store">
   <title>Skyway Scheduler Redirect</title>
 
@@ -38,7 +38,7 @@ body { color: #c9d1d9 !important; }
   StashExcessDetector.checkAndAlert().catch(e => console.error('Stash check failed:', e));
 
   try {
-    const res = await ConfigLoader.load('all').then(() => ({ ok: true, json: async () => await ConfigLoader.load('all') }));
+    const res = await AllConfigFresh.fetch();
 
     if (!res.ok) {
       throw new Error('Failed to load config/all.json');
