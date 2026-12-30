@@ -164,7 +164,7 @@
                     }
                     const data = await response.json();
                     // If bucket-state.json has an entry for this target, load it; otherwise, init
-                    if (data[currentTarget]) {
+                    if (currentTarget !== 'bucket2Param' && data[currentTarget]) {
                         currentTargetState = { ...data[currentTarget] };
                     } else {
                         initializeTargetState();
@@ -1063,7 +1063,6 @@
             if (bucket2Param) {
                 // We'll treat this as our "target"
                 currentTarget = 'bucket2Param';
-                localStorageKey = 'randomUrlPickerState_bucket2Param';
 
                 // Split on tilde ~
                 // Then remove leading/trailing double quotes from each piece if present
@@ -1075,6 +1074,7 @@
                     cleaned = cleaned.replace(/^"|"$/g, '');
                     return [100000 + idx, cleaned, null];
                 });
+                localStorageKey = 'randomUrlPickerState:bucket2:v2:' + JSON.stringify(urlsArr.map(row => row[1]));
                 initialFiles = urlsArr;
 
             } else {
