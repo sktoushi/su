@@ -23,7 +23,12 @@
     "stash11": {
       "username": "sktoushi",
       "issueStartNumber": 1,
-      "issueEndNumber": 2825
+      "issueEndNumber": 2828
+    },
+    "stash12": {
+      "username": "sktoushi",
+      "issueStartNumber": 1,
+      "issueEndNumber": 5
     }
   },
   "formulas": [
