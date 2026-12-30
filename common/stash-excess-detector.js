@@ -41,7 +41,7 @@
         }
         
         // Fallback to direct fetch
-        const response = await fetch(this.CONFIG_PATH);
+        const response = await global.AllConfigFresh.fetch();
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
