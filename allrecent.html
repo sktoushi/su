@@ -13,7 +13,8 @@ body { color: #c9d1d9 !important; }
 
   <!-- (Optional) Keep this include if you really need it elsewhere.
        But the code now has a safe local fallback so a 404 won't break the app. -->
-  <script src="common/random-utils.js"></script>
+  <script src="common/all-config-fresh.js?v=120s1"></script>
+<script src="common/random-utils.js"></script>
 
   <meta http-equiv="Cache-Control" content="no-store" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -279,21 +280,14 @@ function buildInventory(cfg) {
   return { issues };
 }
 
+let currentRegistryRevision;
 async function loadInventory() {
-  const controller = new AbortController();
-  const fresh = withDeadline((async () => {
-    const res = await fetch(CONFIG_URL, { cache: 'no-cache', signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  })(), CONFIG_TIMEOUT_MS, () => controller.abort()).catch(() => null);
-
-  const [cfg, lastGood, legacyCfg] = await Promise.all([
-    fresh, idbGet(STORE_CONFIG, LIVE_CONFIG_KEY), idbGet(STORE_CONFIG, 'all')
+  const [snapshot, legacyCfg] = await Promise.all([
+    AllConfigFresh.load(), idbGet(STORE_CONFIG, 'all')
   ]);
-  const live = buildInventory(cfg);
-  const inventory = live || buildInventory(lastGood) || buildInventory(legacyCfg);
-  if (!inventory) throw new Error('Could not load a valid issue inventory; no cached config is available.');
-  if (live) await idbSet(STORE_CONFIG, LIVE_CONFIG_KEY, cfg);
+  currentRegistryRevision = snapshot.revision;
+  const inventory = buildInventory(snapshot.config);
+  if (!inventory) throw new Error('Latest all.json contains no valid issue inventory.');
   return { ...inventory, legacyCfg };
 }
 
@@ -898,13 +892,14 @@ async function proceedAfterMixSaved() {
     await idbSet(STORE_SETTINGS, 'formulaMix', currentMix);
   }
 
-  const { issues, legacyCfg } = currentInventory;
+  const { issues, legacyCfg } = await loadInventory();
   const n = issues.length;
   const chosenFormula = weightedChoiceFromMix(currentMix, FORMULAS_CANON);
   await proceedWithFormula(chosenFormula, n, issues, legacyCfg);
 }
 
 async function proceedWithFormula(formulaParam, n, issues, legacyCfg) {
+  try { if ((await AllConfigFresh.load()).revision !== currentRegistryRevision) { location.reload(); return; } } catch (e) { document.body.textContent = e.message; return; }
   const weights = applyFormulaWeights(formulaParam, n);
   const noisy = noisePatch(weights, issues, legacyCfg);
   const chosen = issues[noisy.index];

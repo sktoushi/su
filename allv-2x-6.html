@@ -13,9 +13,10 @@ body { color: #c9d1d9 !important; }
   <title>Repository Issue Randomizer · Cognition Revamp</title>
 
   <!-- Optional: external helper; local fallback below keeps things safe if 404 -->
-  <script src="common/random-utils.js"></script>
-  <script src="common/config-loader.js"></script>
-  <script src="common/stash-excess-detector.js"></script>
+  <script src="common/all-config-fresh.js?v=120s1"></script>
+<script src="common/random-utils.js"></script>
+  <script src="common/config-loader.js?v=120s1"></script>
+  <script src="common/stash-excess-detector.js?v=120s1"></script>
 
   <meta http-equiv="Cache-Control" content="no-store" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -167,6 +168,14 @@ const NS = 'rrx_revamp_v5_2025_11';
 const DB_NAME = `${NS}_db`;
 const DB_VERSION = 1;
 const STORE_CONFIG = `${NS}_cfg`;
+let previousRegistry, currentRegistry, currentRegistryRevision;
+async function loadFreshRegistry() {
+  previousRegistry = await idbGet(STORE_CONFIG, 'all');
+  const snapshot = await AllConfigFresh.load();
+  currentRegistry = snapshot.config; currentRegistryRevision = snapshot.revision;
+  return currentRegistry;
+}
+
 const STORE_SETTINGS = `${NS}_settings`;
 const STORE_META = `${NS}_meta`;
 
@@ -663,13 +672,7 @@ function sampleIndex(probs, issues) {
     // Config (safer relative fetch)
     const configUrl = new URL('./config/all.json', window.location.href).toString();
 
-    let cfg = await idbGet(STORE_CONFIG, 'all');
-    if (!cfg) {
-      const res = await fetch(configUrl, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Failed to load config (${res.status})`);
-      cfg = await res.json();
-      await idbSet(STORE_CONFIG, 'all', cfg);
-    }
+    let cfg = await loadFreshRegistry();
 
     const repos = cfg.repositories2x || {};
     const issues = [];
@@ -727,7 +730,7 @@ async function proceedAfterMixSaved() {
     await idbSet(STORE_SETTINGS, 'formulaMix', currentMix);
   }
 
-  const cfg = await idbGet(STORE_CONFIG, 'all');
+  const cfg = await loadFreshRegistry();
   const repos = cfg.repositories2x || {};
   const issues = [];
   const issueToRepo = [];

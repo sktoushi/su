@@ -26,11 +26,12 @@ body { color: #c9d1d9 !important; }
 <p id="status" role="status">Picking an image repository…</p>
 <a id="destination" hidden>Open the selected image repository</a>
 <noscript>JavaScript is required to pick an image repository.</noscript>
+<script src="common/all-config-fresh.js?v=120s1"></script>
 <script>
 "use strict";
 
 async function main() {
-  const response = await fetch("./config/all.json", { cache: "no-store" });
+  const response = await AllConfigFresh.fetch();
   if (!response.ok) throw new Error("Could not load the image repository list.");
   const { imageRepositories } = await response.json();
   if (!imageRepositories || typeof imageRepositories !== "object") {

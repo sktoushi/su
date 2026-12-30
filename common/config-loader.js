@@ -74,6 +74,13 @@
         validate = true
       } = options;
 
+      // all.json uses the common validated two-minute snapshot, never this generic stale cache.
+      if (configName === 'all') {
+        const snapshot = await global.AllConfigFresh.load();
+        if (validate) this._validateConfig(configName, snapshot.config, this._configSchemas.all);
+        return snapshot.config;
+      }
+
       // Check cache first
       if (!skipCache && this._isCacheValid(configName, cacheTTL)) {
         return this._cache.get(configName);

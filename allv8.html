@@ -163,6 +163,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
   </div>
 </dialog>
 
+<script src="common/all-config-fresh.js?v=120s1"></script>
 <script>
 /* ============================================================
    Cryptographically secure randomness only
@@ -545,17 +546,18 @@ code { background-color: #161b22 !important; color: #e6edf3; }
   }
 
   async function main() {
-    const res = await fetch('config/all.json', { cache: 'no-store' });
-    if (!res.ok) throw new Error('Failed to load config');
-    const cfg = await res.json();
+    const registry = await AllConfigFresh.load();
+    const cfg = registry.config;
 
     const reposRaw = cfg.repositories || cfg.repository || cfg.repo || {};
     const finalRepo = extractFinalRepo(reposRaw);
 
     // Seed IDB override with config value on first run; then always read from IDB
-    let endOverride = await idbGet(KEY_END);
+    const endKey = KEY_END + ":" + encodeURIComponent(finalRepo.username + "/" + finalRepo.repo);
+    let endOverride = (await idbGet(endKey + ":registryRevision")) === registry.revision ? await idbGet(endKey) : null;
     if (typeof endOverride !== 'number' || !Number.isFinite(endOverride) || endOverride < 1) {
-      await idbSet(KEY_END, Number(finalRepo.issueEndNumber));
+      await idbSet(endKey, Number(finalRepo.issueEndNumber));
+      await idbSet(endKey + ":registryRevision", registry.revision);
       endOverride = Number(finalRepo.issueEndNumber);
     }
 
@@ -598,7 +600,9 @@ code { background-color: #161b22 !important; color: #e6edf3; }
         mixPoints,
         // onSave
         async (pickedEnd, pickedFreqMinutes, pickedPoints, pickedPerc) => {
-          await idbSet(KEY_END, Number(pickedEnd));
+          try { if ((await AllConfigFresh.load()).revision !== registry.revision) { location.reload(); return; } } catch (e) { document.body.textContent = e.message; return; }
+          await idbSet(endKey, Number(pickedEnd));
+          await idbSet(endKey + ":registryRevision", registry.revision);
           await idbSet(KEY_FREQ_MINUTES, roundToStep(Number(pickedFreqMinutes)));
           await idbSet(KEY_MIX_POINTS, pickedPoints);
           await idbSet(KEY_LAST_MODAL, Date.now());
@@ -606,6 +610,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
         },
         // onAutoOrSkip (after 30s or user presses Skip after 30s)
         async (pickedFreqMinutes, percOnScreen) => {
+          try { if ((await AllConfigFresh.load()).revision !== registry.revision) { location.reload(); return; } } catch (e) { document.body.textContent = e.message; return; }
           if (typeof pickedFreqMinutes === 'number' && Number.isFinite(pickedFreqMinutes)) {
             await idbSet(KEY_FREQ_MINUTES, roundToStep(Number(pickedFreqMinutes)));
           }

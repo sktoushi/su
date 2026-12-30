@@ -9,7 +9,8 @@ body { color: #c9d1d9 !important; }
   <meta charset="UTF-8" />    
   <title>All.json Configurator</title>    
   <meta name="viewport" content="width=device-width, initial-scale=1" />    
-  <script src="../common/stash-excess-detector.js"></script>    
+  <script src="../common/all-config-fresh.js?v=120s1"></script>
+<script src="../common/stash-excess-detector.js?v=120s1"></script>    
   <style>    
     :root {    
       --bg:#0b0c10; --fg:#cfd8dc; --muted:#90a4ae;    
@@ -353,7 +354,7 @@ body { color: #c9d1d9 !important; }
   // ---------- Config loading ----------    
 
   async function loadConfig() {    
-    const response = await fetch('./all.json');    
+    const response = await AllConfigFresh.fetch();    
 
     if (!response.ok) {    
       throw new Error(    

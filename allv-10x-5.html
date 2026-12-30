@@ -14,9 +14,10 @@ body { color: #c9d1d9 !important; }
 
   <!-- (Optional) Keep this include if you really need it elsewhere.
        But the code now has a safe local fallback so a 404 won't break the app. -->
-  <script src="common/random-utils.js"></script>
-  <script src="common/config-loader.js"></script>
-  <script src="common/stash-excess-detector.js"></script>
+  <script src="common/all-config-fresh.js?v=120s1"></script>
+<script src="common/random-utils.js"></script>
+  <script src="common/config-loader.js?v=120s1"></script>
+  <script src="common/stash-excess-detector.js?v=120s1"></script>
 
   <meta http-equiv="Cache-Control" content="no-store" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -167,6 +168,14 @@ const NS = 'rrx_v4_3e2f9b7a2xsdfdsd_AAA';
 const DB_NAME = `${NS}_db`;
 const DB_VERSION = 1;
 const STORE_CONFIG = `${NS}_cfg`;
+let previousRegistry, currentRegistry, currentRegistryRevision;
+async function loadFreshRegistry() {
+  previousRegistry = await idbGet(STORE_CONFIG, 'all');
+  const snapshot = await AllConfigFresh.load();
+  currentRegistry = snapshot.config; currentRegistryRevision = snapshot.revision;
+  return currentRegistry;
+}
+
 const STORE_SETTINGS = `${NS}_settings`;
 const STORE_META = `${NS}_meta`;
 
@@ -656,6 +665,7 @@ function noisePatch(weights, issues) {
 
   const key = `${NS}_noise_mem_v1`;
   let mem = JSON.parse(localStorage.getItem(key) || "{}");
+  mem = AllConfigFresh.remapMemory(mem, previousRegistry?.repositories10x, issues);
   let history = mem.history || new Array(weights.length).fill(0);
   let lastSeen = mem.lastSeen || {};
   let lastTs = mem.lastTs || Date.now();
@@ -769,13 +779,7 @@ function noisePatch(weights, issues) {
     /* --- safer relative fetch under GH Pages subpaths --- */
     const configUrl = new URL('./config/all.json', window.location.href).toString();
 
-    let cfg = await idbGet(STORE_CONFIG, 'all');
-    if (!cfg) {
-      const res = await fetch(configUrl, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Failed to load config (${res.status})`);
-      cfg = await res.json();
-      await idbSet(STORE_CONFIG, 'all', cfg);
-    }
+    let cfg = await loadFreshRegistry();
 
     const repos = cfg.repositories10x || {};
     const issues = [];
@@ -829,7 +833,7 @@ async function proceedAfterMixSaved() {
     await idbSet(STORE_SETTINGS, 'formulaMix', currentMix);
   }
 
-  const cfg = await idbGet(STORE_CONFIG, 'all');
+  const cfg = await loadFreshRegistry();
   const repos = cfg.repositories10x || {};
   const issues = [];
   for (const [repo, info] of Object.entries(repos)) {
@@ -846,8 +850,10 @@ async function proceedAfterMixSaved() {
 }
 
 async function proceedWithFormula(formulaParam, n, issues) {
+  try { if ((await AllConfigFresh.load()).revision !== currentRegistryRevision) { location.reload(); return; } } catch (e) { document.body.textContent = e.message; return; }
   const weights = applyFormulaWeights(formulaParam, n);
   const noisy = noisePatch(weights, issues);
+  await idbSet(STORE_CONFIG, 'all', currentRegistry);
   const chosen = issues[noisy.index];
 
   location.href = chosen;
