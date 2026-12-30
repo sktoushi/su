@@ -79,10 +79,10 @@ code { background-color: #161b22 !important; color: #e6edf3; }
 
     /* Mix controls */
     .mixwrap{border-top:1px solid rgba(255,255,255,.08); padding-top:.75rem; margin-top:.5rem;}
-    .mixrow{display:flex; align-items:center; gap:.5rem; margin:.35rem 0;}
-    .mixrow label{flex:1; color:var(--fg); font-size:.95rem;}
-    .mixvalue{min-width:6ch; text-align:right; font-variant-numeric:tabular-nums;}
-    .mixgrid{display:grid; grid-template-columns:1fr auto auto auto; gap:.5rem; align-items:center;}
+    .mixrow{display:grid; grid-template-columns:minmax(0,1fr) 2.75rem 4.25rem 2.75rem; align-items:center; gap:.5rem; margin:.35rem 0;}
+    .mixrow label{min-width:0; color:var(--fg); font-size:.95rem; overflow-wrap:normal;}
+    .mixvalue{min-width:0; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+    .mixgrid{display:grid; grid-template-columns:minmax(0,1fr); gap:.125rem; align-items:center;}
     .countdown{font-variant-numeric:tabular-nums;}
   </style>
 
@@ -99,10 +99,21 @@ code { background-color: #161b22 !important; color: #e6edf3; }
   dialog .grid-5 { gap: .25rem; }
   dialog .grid-5 > button { min-width: 0; padding-inline: .25rem; }
   dialog :where(.mixrow, .mix-row, .mixgrid) > * { min-width: 0; }
-  dialog :where(.mix-row, .mixgrid) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  dialog .mixgrid { grid-template-columns: minmax(0, 1fr); }
+  dialog .mixrow { grid-template-columns: minmax(0, 1fr) 2.5rem 3.75rem 2.5rem; gap: .375rem; }
+  dialog .mixrow .btn { width: 100%; padding-inline: .25rem; }
+  dialog .mixrow label { overflow-wrap: normal; }
+  dialog .mixwrap > .hint { margin-top: .5rem; }
   dialog :where(.mixrow, .mix-row, .mixgrid, p, code, a) { overflow-wrap: anywhere; }
   dialog :where(input, select, textarea) { box-sizing: border-box; max-width: 100%; font-size: 1rem; }
-  @media (max-width: 420px) { dialog .field { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
+  }
+@media screen and (max-width: 420px) {
+  dialog .field { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  dialog .mixrow { grid-template-columns: minmax(0, 1fr) 2.5rem 3.25rem 2.5rem; gap: .25rem; }
+  dialog .toolbar > div { display: none; }
+  dialog .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  dialog #saveEndBtn { grid-column: 1 / -1; }
+  dialog .numinput { width: 100%; }
 }
 </style>
 </head>
