@@ -14,9 +14,10 @@ code { background-color: #161b22 !important; color: #e6edf3; }
   <meta charset="UTF-8">
   <link rel="preconnect" href="https://github.com">
   <title>Repository Issue Randomizer (IndexedDB + Time-Aware Deja Vu)</title>
-  <script src="common/random-utils.js"></script>
-  <script src="common/config-loader.js"></script>
-  <script src="common/stash-excess-detector.js"></script>
+  <script src="common/all-config-fresh.js?v=120s1"></script>
+<script src="common/random-utils.js"></script>
+  <script src="common/config-loader.js?v=120s1"></script>
+  <script src="common/stash-excess-detector.js?v=120s1"></script>
   <meta http-equiv="Cache-Control" content="no-store" />
   <style>
     body {
@@ -53,7 +54,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
   StashExcessDetector.checkAndAlert().catch(e => console.error('Stash check failed:', e));
 
   try {
-    const res = await fetch('config/all.json', { cache: 'no-store' });
+    const res = await AllConfigFresh.fetch();
     if (!res.ok) throw new Error('Failed to load config');
     const cfg = await res.json();
     const repos = cfg.repositories3x || {};
