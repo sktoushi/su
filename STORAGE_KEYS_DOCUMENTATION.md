@@ -91,4 +91,18 @@ If storage keys need to be changed:
 ## Verification
 Last verified: 2026-06-19
 
-All storage keys have been verified to be unique across the three series with no collisions.
+The historical three-series conventions above were expanded by the storage audit below. Shared origin storage is not isolated by HTML filename automatically.
+
+## Collision audit (2026-12-30)
+
+- The four allv repository presets have independent cognition and fallback state. Base v13–24 retain their original keys; the 2x and 3x pairs use the matching `_2x` and `_3x` suffixes. 10x v21 uses its existing 10x partner v15 key (`noveltySeeking_v15_AAA`). Pair sharing within the same preset remains deliberate. The same-family v1/v2 or v3/v11 schemas may retain compatible history.
+- v6 2x and 3x use separate namespace suffixes `_2x` and `_3x` for config, settings, meta, SRS and fairness memory. 10x v8 and v11 have independent override/history databases. Recent100 and allx10 have independent modal/override databases. Existing per-repository/config-revision override identities are unchanged.
+- Legacy cross-series state that cannot be attributed safely is retained at its original key; it is not copied wholesale to multiple new namespaces, cleared or deleted. This may mean an isolated variant begins its own tracking from a clean state while the original historical state remains available. Do not guess attribution from a positional array or global counter.
+- Deliberate v7 explicit `?ns=` sharing is retained; default namespace is path-scoped. The 120-second validated config snapshot remains shared by the actual config path. Same-family modal/review histories and identical all503020v4–6 implementations remain unchanged.
+- Skyway silent SM-2 and manual SRSv2 have distinct pending review keys; their card/history databases remain unchanged. A legacy ambiguous pending item remains untouched.
+- Inline bucket2 state keys contain the exact ordered normalized URL list, so independent lists cannot reset or map each other's positional history. Old unidentifiable bucket2 state is left intact.
+- Drive inventory cache names identify the embedded list's actual page; an unidentifiable old cache is not reused. Ralloc physical storage keys are scoped to the app source while exported logical keys remain unchanged. Legacy Ralloc records migrate only when source prefix matches. The Recent JSON editor has a separate draft key; the all.json editor versions retain their intentional shared draft.
+- Both configurator wrappers use the ordered owner/repository family identity for pending counters; shared counters for the same verified family are intentional. Existing stable migration is preserved.
+- Game leaderboard databases were already independent. Shared URL-keyed review history, caches serving identical source URLs and explicit global preferences were not renamed indiscriminately.
+
+Changing storage names does not alter selection formulas, repository ranges, or randomization routines. No legacy browser storage is deleted by these fixes.

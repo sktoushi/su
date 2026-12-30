@@ -254,6 +254,30 @@
             let maxRecordsShown = defaultMaxRecordsShown;
             let jsonPrefix = defaultJsonPrefix;
 
+            // Keep exported/imported logical keys unchanged; isolate physical app state.
+            function scopedStorageKey(key) {
+                return 'ralloc:' + defaultJsonPrefix + ':' + key;
+            }
+            function migrateLegacyStorage() {
+                const marker = 'su:ralloc:legacy-migrated:v1:' + defaultJsonPrefix;
+                if (localStorage.getItem(marker)) return;
+                if (!localStorage.getItem(scopedStorageKey(defaultLocalStorageKey))) {
+                    for (const oldKey of ['projectManagementRalloc', defaultLocalStorageKey]) {
+                        try {
+                            const raw = localStorage.getItem(oldKey);
+                            const legacy = JSON.parse(raw || 'null');
+                            if (legacy && legacy.jsonPrefix === defaultJsonPrefix) {
+                                localStorage.setItem(scopedStorageKey(defaultLocalStorageKey), raw);
+                                if (legacy.localStorageKey) localStorage.setItem(scopedStorageKey(legacy.localStorageKey), raw);
+                                break;
+                            }
+                        } catch (error) { console.warn('Legacy state not migrated:', error); }
+                    }
+                }
+                localStorage.setItem(marker, '1');
+            }
+
+
             // Update slider value display
             $('#typeSlider').on('input change', function() {
                 let reviewPercent = $(this).val();
@@ -261,12 +285,13 @@
                 $('#sliderValue').text(reviewPercent + '% Review / ' + generatorPercent + '% Generator');
                 // Save to LocalStorage
                 let data = getCurrentData();
-                localStorage.setItem(localStorageKey, JSON.stringify(data));
+                localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
             });
 
             // Load data from LocalStorage or prefixed ralloc-state.json
             function loadData() {
-                let data = localStorage.getItem(localStorageKey);
+                migrateLegacyStorage();
+                let data = localStorage.getItem(scopedStorageKey(localStorageKey));
                 if (data) {
                     data = JSON.parse(data);
                     totalRolls = data.totalRolls || 0;
@@ -293,7 +318,7 @@
                         dataType: 'json',
                         success: function(jsonData) {
                             // Store in LocalStorage
-                            localStorage.setItem(localStorageKey, JSON.stringify(jsonData));
+                            localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(jsonData));
                             totalRolls = jsonData.totalRolls || 0;
                             totalReviewRolls = jsonData.totalReviewRolls || 0;
                             totalGeneratorRolls = jsonData.totalGeneratorRolls || 0;
@@ -325,7 +350,7 @@
                                 maxRecordsShown: defaultMaxRecordsShown,
                                 jsonPrefix: defaultJsonPrefix
                             };
-                            localStorage.setItem(localStorageKey, JSON.stringify(initialData));
+                            localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(initialData));
                             $('#storageDestination').val(defaultStorageDestination);
                             $('#localStorageKey').val(defaultLocalStorageKey);
                             $('#maxRecordsShown').val(defaultMaxRecordsShown);
@@ -493,10 +518,10 @@
                     data.records.push(record);
                 });
                 // Include records not shown due to maxRecordsShown
-                let allRecords = JSON.parse(localStorage.getItem(localStorageKey) || '{}').records || [];
+                let allRecords = JSON.parse(localStorage.getItem(scopedStorageKey(localStorageKey)) || '{}').records || [];
                 let unseenRecords = allRecords.filter(r => !data.records.find(dr => dr.id === r.id));
                 data.records = data.records.concat(unseenRecords);
-                data.topRecords = JSON.parse(localStorage.getItem(localStorageKey) || '{}').topRecords || [];
+                data.topRecords = JSON.parse(localStorage.getItem(scopedStorageKey(localStorageKey)) || '{}').topRecords || [];
                 data.totalRolls = totalRolls;
                 data.totalReviewRolls = totalReviewRolls;
                 data.totalGeneratorRolls = totalGeneratorRolls;
@@ -514,13 +539,13 @@
 
             function saveData() {
                 let data = getCurrentData();
-                localStorage.setItem(localStorageKey, JSON.stringify(data));
+                localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
             }
 
             // Get record by ID
             function getRecordById(id) {
                 let records = [];
-                let allRecords = JSON.parse(localStorage.getItem(localStorageKey) || '{}').records || [];
+                let allRecords = JSON.parse(localStorage.getItem(scopedStorageKey(localStorageKey)) || '{}').records || [];
                 let record = allRecords.find(r => r.id === id);
                 return record;
             }
@@ -538,7 +563,7 @@
                 };
                 let data = getCurrentData();
                 data.records.unshift(newRecord);
-                localStorage.setItem(localStorageKey, JSON.stringify(data));
+                localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
                 populateRecords(data.records);
                 updateTotalRecordsDisplay();
             });
@@ -627,7 +652,7 @@
                     data.totalRolls = totalRolls;
                     data.totalReviewRolls = totalReviewRolls;
                     data.totalGeneratorRolls = totalGeneratorRolls;
-                    localStorage.setItem(localStorageKey, JSON.stringify(data));
+                    localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
 
                     // Update the records table and top records
                     populateRecords(data.records);
@@ -695,7 +720,7 @@
                         // Update localStorageKey if different
                         localStorageKey = data.localStorageKey || defaultLocalStorageKey;
                         // Save to LocalStorage
-                        localStorage.setItem(localStorageKey, JSON.stringify(data));
+                        localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
                         // Reload the page
                         location.reload();
                     } catch (error) {
@@ -708,7 +733,7 @@
             // Reset State button handler
             $('#resetStateBtn').click(function() {
                 if (confirm('Are you sure you want to reset the state? This action cannot be undone.')) {
-                    localStorage.removeItem(localStorageKey);
+                    localStorage.removeItem(scopedStorageKey(localStorageKey));
                     location.reload();
                 }
             });
@@ -741,7 +766,7 @@
                         };
                         data.records.unshift(newRecord);
                     });
-                    localStorage.setItem(localStorageKey, JSON.stringify(data));
+                    localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
                     populateRecords(data.records);
                     updateTotalRecordsDisplay();
                     alert('Imported ' + links.length + ' links.');
@@ -887,7 +912,7 @@
                 $('#editDestinationBtn').show();
                 $('#saveDestinationBtn, #cancelDestinationBtn').hide();
                 // Reload the value from localStorage
-                let data = JSON.parse(localStorage.getItem(localStorageKey) || '{}');
+                let data = JSON.parse(localStorage.getItem(scopedStorageKey(localStorageKey)) || '{}');
                 $('#storageDestination').val(data.storageDestination || defaultStorageDestination);
             });
 
@@ -903,10 +928,10 @@
                 if (newKey) {
                     // Migrate data to new key
                     let data = getCurrentData();
-                    localStorage.removeItem(localStorageKey);
+                    localStorage.removeItem(scopedStorageKey(localStorageKey));
                     localStorageKey = newKey;
                     data.localStorageKey = localStorageKey;
-                    localStorage.setItem(localStorageKey, JSON.stringify(data));
+                    localStorage.setItem(scopedStorageKey(localStorageKey), JSON.stringify(data));
                     $('#localStorageKey').prop('disabled', true);
                     $('#editLocalStorageKeyBtn').show();
                     $('#saveLocalStorageKeyBtn, #cancelLocalStorageKeyBtn').hide();

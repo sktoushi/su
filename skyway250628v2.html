@@ -68,7 +68,7 @@ html:root { --bs-body-bg: #0d1117 !important; --bs-body-color: #c9d1d9 !importan
 const SRS_DB_NAME="skywaySRSv2";
 const SRS_STORE="cards";
 const SRS_DB_VERSION=1;
-const LS_PENDING="skywaySrsPending";
+const LS_PENDING="skywaySRSv2:pending:v1";
 const LS_HISTORY="skywaySrsHistory";
 const LS_COUNT="skywaySrsCount";
 function openSrsDB(){return new Promise((res,rej)=>{const r=indexedDB.open(SRS_DB_NAME,SRS_DB_VERSION);r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains(SRS_STORE))db.createObjectStore(SRS_STORE,{keyPath:'id'});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
