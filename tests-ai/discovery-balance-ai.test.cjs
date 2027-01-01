@@ -1,0 +1,8 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../common/srs-engine-ai.js'),T=1700000000000;
+const key=(i,n)=>'https://github.com/example/stash'+i+'/issues/'+n;
+const cfg={repositories:Object.fromEntries([1,2,3].map(i=>['stash'+i,{username:'example',issueEndNumber:100}]))};
+function fixture(n=20,recentFamily=1){const s=C.newState();for(let i=1;i<=n;i++)C.notePresented(s,C.identify(key(recentFamily,i)),T-i*C.MINUTE);return s}
+const ranges=C.rangeList(cfg).map(r=>({...r,available:r.count}));
+test('bounded breadth balance favors families not represented in recent scoped browsing',()=>{const s=fixture(),m=C.discoveryFamilyBalance(ranges,s);assert(m.get('example/stash1')<1);assert(m.get('example/stash2')>1);for(const v of m.values())assert(v>=.60&&v<=1.35);assert.equal(s.stats.graded,0)});
+test('insufficient, duplicate, out-of-scope, and single-family presentation evidence are neutral',()=>{assert.equal(C.discoveryFamilyBalance(ranges,fixture(7)).size,0);assert.equal(C.discoveryFamilyBalance(ranges,fixture(20,9)).size,0);assert.equal(C.discoveryFamilyBalance(ranges.slice(0,1),fixture()).size,0);const s=C.newState();for(let i=0;i<12;i++)s.recentPresented.push(key(1,1)+'#issuecomment-'+i);assert.equal(C.discoveryFamilyBalance(ranges,s).size,0)});
+test('ordinary or forced discovery remains unchanged, and automatic reserve respects scope and state',()=>{const s=fixture(),before=JSON.stringify(s),p=C.pickRegistry(cfg,'repositories',s,{association:true},()=>0,T);assert(p&&p.key.startsWith('https://github.com/example/'));assert.equal(JSON.stringify(s),before);const q=C.pickRegistry(cfg,'repositories',s,{association:true,lastN:1,activeOnly:true},()=>0,T);assert.equal(q.key,key(3,100))});

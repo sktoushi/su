@@ -1,0 +1,53 @@
+{
+  "kind": "synthetic passive browsing distribution, not measured cognition",
+  "results": [
+    {
+      "scenario": "automatic-cold",
+      "seeds": 50,
+      "drawsPerSeed": 160,
+      "before": {
+        "windowFamilies": 3.47,
+        "leastSeenFamily": 3.08,
+        "earlyDominant": 12.5
+      },
+      "after": {
+        "windowFamilies": 3.56,
+        "leastSeenFamily": 3.4,
+        "earlyDominant": 12.34
+      },
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "automatic-concentrated",
+      "seeds": 50,
+      "drawsPerSeed": 160,
+      "before": {
+        "windowFamilies": 3.47,
+        "leastSeenFamily": 3.12,
+        "earlyDominant": 12.34
+      },
+      "after": {
+        "windowFamilies": 3.56,
+        "leastSeenFamily": 3.44,
+        "earlyDominant": 11.86
+      },
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "forced-control",
+      "seeds": 50,
+      "drawsPerSeed": 160,
+      "before": {
+        "windowFamilies": 3.03,
+        "leastSeenFamily": 1.04,
+        "earlyDominant": 13.62
+      },
+      "after": {
+        "windowFamilies": 3.03,
+        "leastSeenFamily": 1.04,
+        "earlyDominant": 13.62
+      },
+      "exactUnchanged": true
+    }
+  ]
+}
