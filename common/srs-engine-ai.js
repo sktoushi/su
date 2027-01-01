@@ -496,6 +496,15 @@ function recentAssociationAnchor(state,now){
  const e=events[0],r=e&&state.records[e.key],source=r&&identify(r.key);
  return r?.reviews>0&&source?.gradable&&source.key===r.key&&r.blockedUntil<=now?r:null;
 }
+// Do not juxtapose an uncertain anchor. The record and its latest exact
+// nonforced successful receipt must agree; a failed or ambiguous recall
+// remains ordinary repair, not a basis for a connection.
+function successfulAssociationAnchor(state,anchor,now=Date.now()){
+ if(!anchor||!['good','easy'].includes(anchor.lastGrade)||anchor.blockedUntil>now)return false;
+ const matches=(state.events||[]).filter(e=>e.key===anchor.key&&e.at===anchor.lastGradeAt&&e.at<=now&&e.at>=now-45*MINUTE);
+ if(matches.length!==1||matches[0].routeForced||matches[0].grade!==anchor.lastGrade)return false;
+ return !(state.skipTimes||[]).some(e=>e.key===anchor.key&&e.at<=now&&now-e.at<SKIP_DELAY);
+}
 function associationContext(anchor,target){
  if(!anchor||!target||anchor.key===target.key)return null;
  const a=identify(anchor.key),b=identify(target.key);if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==target.key)return null;
@@ -519,11 +528,10 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  const current=state.records[source?.key];
  if(!source?.gradable||current?.reviews>0||current?.exposures>0||current?.blockedUntil>now)return null;
  const anchor=recentAssociationAnchor(state,now);
- const event=(state.events||[]).find(e=>e.key===anchor?.key&&e.at===anchor?.lastGradeAt&&!e.routeForced&&['good','easy'].includes(e.grade));
  // A recent failed or superseded observation should not trigger unrelated
  // synthesis. If the recent comparison is eligible, keep the original budget.
  if(anchor){
-  if(!event||event.at>now||event.at<now-45*MINUTE)return null;
+  if(!successfulAssociationAnchor(state,anchor,now))return null;
   const hint=discoveryAssociationContext(anchor,source,current);
   if(hint)return rng()<.18?hint:null;
  }
@@ -540,7 +548,7 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
 }
 function pickAssociationDue(due,state,rng,now){
  if(due.length<3||due.some(r=>recoveryWindow(r,now)))return null;
- const anchor=recentAssociationAnchor(state,now);if(!anchor)return null;
+ const anchor=recentAssociationAnchor(state,now);if(!successfulAssociationAnchor(state,anchor,now))return null;
  const prior=(state.events||[]).slice(-24).map(e=>e.key),pairs=new Set();
  for(let i=1;i<prior.length;i++)if(prior[i]!==prior[i-1])pairs.add(JSON.stringify([prior[i],prior[i-1]].sort()));
  const rows=due.map(record=>({record,association:associationContext(anchor,record)})).filter(x=>x.association);
@@ -688,5 +696,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
