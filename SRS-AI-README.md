@@ -120,3 +120,7 @@ The AI copies of the wisdom, subliminal psychology and twenty-item reading rando
 ## Assisted-study forecast integrity (wave 22)
 
 A successful early assisted check preserves both the scheduled due date and its model anchor. The actual latest grade timestamp is still recorded for recent-exposure safeguards and review history. The next independently attempted answer still contributes to self-reported delayed attempts and successes, but if it follows an intervening early assisted check it is excluded from fitting or evaluating the unchanged schedule's forgetting curve. That distinction avoids attributing refreshed memory solely to the schedule. Older snapshots without the new anchor retain their existing timestamp as a conservative compatibility fallback. The local study lab also preserves the stored interval across multiple early study checks. No personal learner data was used to test these changes.
+
+## Capacity-safe exposure and unavailable behavior (wave 23)
+
+A full store of explicitly graded sources is never expanded or pruned to make room for an ungraded exposure. Opening a new source remains possible and counts as an exposure, but no new source record is allocated until there is room. If an unavailable marker cannot be saved, the interface explicitly says so and permits an ordinary skip or opt-in storage expansion. At mixed capacity, only the oldest ungraded records are evicted; existing graded records remain intact. Tests use invented source URLs and include the complete simulated review receipt flow.
