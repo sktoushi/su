@@ -38,7 +38,7 @@ function randomUnit(crypto=globalThis.crypto){const w=new Uint32Array(2);crypto.
 function randomInt(bound,crypto=globalThis.crypto){if(!Number.isSafeInteger(bound)||bound<1||bound>0x100000000)throw RangeError('Invalid random bound');let w=new Uint32Array(1),limit=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(w)}while(w[0]>=limit);return w[0]%bound}
 function weightedPick(items,rng=randomUnit){const a=items.filter(x=>finite(x.weight)>0),total=a.reduce((sum,x)=>sum+finite(x.weight),0);if(!a.length||!Number.isFinite(total)||total<=0)return null;let p=clamp(rng(),0,1-Number.EPSILON)*total;for(const x of a){p-=finite(x.weight);if(p<0)return x.value}return a[a.length-1].value}
 function stateCapacity(state){return state?.capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS}
-function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],routeDraws:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
+function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],skipTimes:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],routeDraws:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
 function cleanPresentationTimes(rows){
  const newest=new Map();if(Array.isArray(rows))for(const row of rows.slice(-256)){if(!row||typeof row.key!=='string'||row.key.length>1500||identify(row.key)?.key!==row.key||!Number.isFinite(row.at)||row.at<0)continue;newest.set(row.key,Math.max(newest.get(row.key)||0,row.at))}
  return [...newest].map(([key,at])=>({key,at})).sort((a,b)=>a.at-b.at).slice(-RECENT_LIMIT);
@@ -61,6 +61,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
  s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
+ s.skipTimes=cleanPresentationTimes(raw.skipTimes).filter(x=>identify(x.key)?.gradable);
  s.recentVersions=Array.isArray(raw.recentVersions)?raw.recentVersions.filter(x=>Number.isInteger(x)&&x>=1&&x<=11).slice(-8):[];
  s.routeDraws=cleanRouteDraws(raw.routeDraws);
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(validReceipt).slice(-400):[];
@@ -75,6 +76,8 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
 }
 function backupState(state,includePersonal=false,now=Date.now()){
  const s=sanitizeState(state,stateCapacity(state));
+ // Transient postponements are device-local, not portable learning evidence.
+ s.skipTimes=[];
  if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';r.personalEditedAt={};}
  return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
 }
@@ -91,7 +94,7 @@ function mergeBackup(current,backup){
  }
  if(Object.values(merged.records).filter(r=>r.reviews>0).length>capacity)throw Error('Merged backup would exceed the graded-record limit. No records were discarded or merged.');
  merged.events=[...new Map([...(a.events||[]),...(b.events||[])].sort((x,y)=>x.at-y.at).map(e=>[e.id,e])).values()].slice(-512);
- merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);
+ merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
  merged.recentVersions=[...b.recentVersions,...a.recentVersions].slice(-8);
@@ -130,6 +133,11 @@ function recordFor(state,source,now){let r=state.records[source.key];if(!r){
  if(size>=capacity){const needed=size-capacity+1,evictable=Object.values(state.records).filter(x=>!x.reviews).sort((a,b)=>a.last-b.last||a.key.localeCompare(b.key));if(evictable.length<needed)return null;for(const x of evictable.slice(0,needed)){delete state.records[x.key];(state._pruned||(state._pruned=[])).push(x.key)}}
  r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,lastScheduleAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,lastGrade:null,lastScheduledGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',answerKey:'',topic:'',personalEditedAt:{},lastPractice:'',lastConfidence:null,lastRubric:null,lastDelayedRubric:null,lastDelayedRubricAt:0,calibrationGap:0,rateScale:1};state.records[source.key]=r}
  return r}
+const SKIP_DELAY=30*MINUTE;
+function noteSkip(state,source,now=Date.now()){
+ if(!source?.gradable||!identify(source.key)?.gradable||identify(source.key)?.key!==source.key||!Number.isFinite(now)||now<0)return false;
+ state.skipTimes=cleanPresentationTimes([...(state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY),{key:source.key,at:now}]);return true;
+}
 function notePresented(state,source,now=Date.now()){if(!source)return;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT);state.presentationTimes=cleanPresentationTimes([...(state.presentationTimes||[]),{key:source.key,at:now}])}
 function noteOpen(state,source,now=Date.now()){if(!source)return;let r=source.gradable===false?null:recordFor(state,source,now);if(r){r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
 // A transparent local stability heuristic, not an externally trained memory model.
@@ -255,7 +263,7 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
  if(isStudy){r.interval=Math.min(r.interval,value==='easy'?DAY:value==='good'?12*60*MINUTE:6*60*MINUTE);if(value==='good'||value==='easy')r.ease=priorEase;}
  if(keepSchedule){r.interval=previous;r.stability=priorStability;r.ease=priorEase;}
 
- r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;r.blockedUntil=0;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,lagRatio:isDelayed&&cleanCalibration?lagRatio:null}).slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
+ state.skipTimes=(state.skipTimes||[]).filter(x=>x.key!==source.key);r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;r.blockedUntil=0;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,lagRatio:isDelayed&&cleanCalibration?lagRatio:null}).slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
 function markUnavailable(state,source,now=Date.now()){if(!source||source.gradable===false)return false;let r=recordFor(state,source,now);if(!r)return false;r.blockedUntil=now+7*DAY;r.last=now;state.stats.unavailable++;return true;}
 function recallRisk(r,now=Date.now()){const p=prediction(r,now);return p==null?null:1-p}
 function reviewPriority(r,now=Date.now()){if(!r||r.blockedUntil>now||r.reviews<1||r.due>now)return 0;const overdue=clamp((now-r.due)/Math.max(r.interval,10*MINUTE),0,5),difficulty=1+Math.min(2,r.lapses*.30)+((r.lastScheduledGrade||r.lastGrade)==='again'?.8:(r.lastScheduledGrade||r.lastGrade)==='hard'?.4:0);const risk=recallRisk(r,now)||0;return (1+overdue)*difficulty*(1+risk*.8)*(1+.3*clamp(finite(r.calibrationGap),0,1));}
@@ -365,10 +373,11 @@ function chooseEligible(choices,profile,recent,rng,breadth=false){
 // Recent presentation alone is not mastery, but it should prevent the same
 // old due card immediately monopolizing another draw. Keep due dates untouched.
 function repeatContext(state,now){
- const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),cooling=new Set();
+ const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),cooling=new Set(),deferred=new Set();
+ for(const {key,at} of state.skipTimes||[])if(at<=now&&now-at<SKIP_DELAY){deferred.add(key);cooling.add(key);recent.add(key);}
  for(const {key,at} of state.presentationTimes||[])if(at<=now&&now-at<10*MINUTE){cooling.add(key);recent.add(key)}
  const mayReview=r=>!cooling.has(r.key)&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
- return {recent,mayReview};
+ return {recent,mayReview,deferred};
 }
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
  const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now),eligible=ranges.reduce((a,x)=>a+x.count,0);
@@ -397,7 +406,7 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const map=new Map();
  for(const raw of entries){const source=identify(typeof raw==='string'?raw:raw?.url);const weight=typeof raw==='string'?1:finite(raw?.weight,1);if(!source||weight<=0)continue;const prior=map.get(source.key);if(prior)prior.weight+=clamp(weight,.001,10000);else map.set(source.key,{source,weight:clamp(weight,.001,10000)});}
  if(!map.size)return null;
- const {recent,mayReview}=repeatContext(state,now);
+ const {recent,mayReview,deferred}=repeatContext(state,now);
  const candidates=[...map.values()].filter(x=>!(state.records[x.source.key]?.blockedUntil>now));
  if(!candidates.length)return null;
  const due=candidates.filter(x=>x.source.gradable!==false).map(x=>state.records[x.source.key]).filter(r=>reviewPriority(r,now)>0&&mayReview(r));
@@ -412,7 +421,8 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const unopened=options.association===true&&rng()<.25?draw(fresh.filter(x=>x.source.gradable!==false&&!(state.records[x.source.key]?.exposures>0))):null;
  const exploration=unopened||draw(fresh);if(exploration)return result(exploration,exploration.source.gradable===false?'explicit discovery':'new-or-ungraded');
  if(due.length){const x=chooseDue();if(x)return x}
- const unused=candidates.filter(x=>!recent.has(x.source.key)),fallback=draw(unused.length?unused:candidates);
+ const unpostponed=candidates.filter(x=>!deferred.has(x.source.key)),fallbackPool=unpostponed.length?unpostponed:candidates;
+ const unused=fallbackPool.filter(x=>!recent.has(x.source.key)),fallback=draw(unused.length?unused:fallbackPool);
  return fallback?result(fallback,state.records[fallback.source.key]?.reviews>0?'early-practice':'explicit discovery'):null;
 }
 // A small share of the existing due-review budget can create deliberate
@@ -599,5 +609,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
