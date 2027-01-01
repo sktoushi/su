@@ -107,7 +107,10 @@ function deliver(raw,options={}){
  const source=CORE.identify(raw,location.href);if(!source)return showError('This destination cannot be retained safely. No learning record was created.',raw);
  navigationQueued=true;
  const commit=(state,revision=null)=>{
-  const run=appendTrace('terminal: '+source.kind);const receipt={id:runId(),source,reason:options.reason||'legacy-derived candidate',profile:options.profile||null,reviewMode:options.reviewMode||null,eligible:options.eligible??null,due:options.due??null,run,created:Date.now(),opened:false,graded:false};
+  const run=appendTrace('terminal: '+source.kind),hint=preview?null:options.association;
+  const anchor=hint&&state.records[hint.anchorKey],candidate=state.records[source.key];
+  const association=hint&&CORE.associationContext&&CORE.reviewPriority(candidate)>0?CORE.associationContext(anchor,candidate):null,verifiedAssociation=association&&association.kind===hint?.kind?association:null;
+  const receipt={id:runId(),source,association:verifiedAssociation,reason:options.reason==='association-review'&&!verifiedAssociation?'due-review':options.reason||'legacy-derived candidate',profile:options.profile||null,reviewMode:options.reviewMode||null,eligible:options.eligible??null,due:options.due??null,run,created:Date.now(),opened:false,graded:false};
   if(!rememberReceipt(receipt)){navigationQueued=false;return showError('Session storage is unavailable; no source URL was saved or sent.',raw)}
   const finish=()=>{const next=new URL('srs-review-ai.html',ROOT);next.searchParams.set('receipt',receipt.id);if(preview)next.searchParams.set('preview','1');return hardNavigate(next.href,true)};
   if(!preview){if(typeof CORE.notePresented==='function')CORE.notePresented(state,source);else state.stats.presented++;if(revision!==null)return expandedWrite(state,revision,[]).then(finish);if(!saveState(state)){navigationQueued=false;return showError(stateError||'Learning state could not be saved; open the source manually.',raw)}}

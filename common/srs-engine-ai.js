@@ -394,6 +394,36 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const unused=candidates.filter(x=>!recent.has(x.source.key)),fallback=draw(unused.length?unused:candidates);
  return fallback?result(fallback,state.records[fallback.source.key]?.reviews>0?'early-practice':'explicit discovery'):null;
 }
+// A small share of the existing due-review budget can create deliberate
+// juxtaposition after a genuine recent grade. No content is inferred from a
+// URL, and no associative choice adds a review or changes its due date.
+function recentAssociationAnchor(state,now){
+ const events=(state.events||[]).filter(e=>!e.routeForced&&e.at<=now&&e.at>=now-45*MINUTE&&GRADES.includes(e.grade)).sort((a,b)=>b.at-a.at);
+ const e=events[0],r=e&&state.records[e.key],source=r&&identify(r.key);
+ return r?.reviews>0&&source?.gradable&&source.key===r.key&&r.blockedUntil<=now?r:null;
+}
+function associationContext(anchor,target){
+ if(!anchor||!target||anchor.key===target.key)return null;
+ const a=identify(anchor.key),b=identify(target.key);if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==target.key)return null;
+ const at=String(anchor.topic||'').normalize('NFKC').trim().toLocaleLowerCase(),bt=String(target.topic||'').normalize('NFKC').trim().toLocaleLowerCase();
+ if(at&&bt&&at!==bt)return {anchorKey:anchor.key,kind:'transfer'};
+ if(at&&bt&&at===bt&&a.family!==b.family)return {anchorKey:anchor.key,kind:'contrast'};
+ if((!at||!bt)&&a.family!==b.family)return {anchorKey:anchor.key,kind:'variety'};
+ return null;
+}
+function pickAssociationDue(due,state,rng,now){
+ if(due.length<3||due.some(r=>(r.lastScheduledGrade||r.lastGrade)==='again'&&now-(r.lastGradeAt||r.last)<=4*60*MINUTE))return null;
+ const anchor=recentAssociationAnchor(state,now);if(!anchor)return null;
+ const prior=(state.events||[]).slice(-24).map(e=>e.key),pairs=new Set();
+ for(let i=1;i<prior.length;i++)if(prior[i]!==prior[i-1])pairs.add(JSON.stringify([prior[i],prior[i-1]].sort()));
+ const rows=due.map(record=>({record,association:associationContext(anchor,record)})).filter(x=>x.association);
+ const fresh=rows.filter(x=>!pairs.has(JSON.stringify([anchor.key,x.record.key].sort())));
+ if(!fresh.length||rng()>=.25)return null;
+ // Prefer explicit user labels, then diverse source families. The
+ // comparison itself is a mental prompt, never a relationship assertion.
+ const picked=weightedPick(fresh.map(x=>({value:x,weight:(x.association.kind==='variety'?.55:1.4)*Math.min(5,Math.max(1,reviewPriority(x.record,now)))})),rng);
+ return picked;
+}
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
@@ -403,6 +433,7 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  // forced per-version testing is completely unaffected.
  const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare,now)*.8);
  if(!due.length||rng()>=share)return null;
+ const bridge=pickAssociationDue(due,state,rng,now);if(bridge)return {url:bridge.record.key,key:bridge.record.key,reason:'association-review',reviewMode:'association',association:bridge.association,group:'registry-union',due:due.length};
  const selection=selectDue(due,state,now,rng);if(!selection)return null;
  return {url:selection.record.key,key:selection.record.key,reason:'due-review',reviewMode:selection.mode,group:'registry-union',due:due.length};
 }
@@ -520,5 +551,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
