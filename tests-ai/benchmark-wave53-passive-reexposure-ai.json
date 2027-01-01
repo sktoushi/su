@@ -1,0 +1,41 @@
+{
+  "kind": "synthetic passive exposure spacing and breadth, not measured retention",
+  "results": [
+    {
+      "automatic": true,
+      "seeds": 40,
+      "drawsPerSeed": 360,
+      "baseline": {
+        "distinct": 352.28,
+        "revisits": 7.73,
+        "spaced": 7.5,
+        "dedicated": 0
+      },
+      "candidate": {
+        "distinct": 314.55,
+        "revisits": 45.45,
+        "spaced": 45.33,
+        "dedicated": 39.33
+      },
+      "exactUnchanged": false
+    },
+    {
+      "automatic": false,
+      "seeds": 40,
+      "drawsPerSeed": 360,
+      "baseline": {
+        "distinct": 350.15,
+        "revisits": 9.85,
+        "spaced": 9.68,
+        "dedicated": 0
+      },
+      "candidate": {
+        "distinct": 350.15,
+        "revisits": 9.85,
+        "spaced": 9.68,
+        "dedicated": 0
+      },
+      "exactUnchanged": true
+    }
+  ]
+}
