@@ -167,3 +167,6 @@ The bounded associative due-choice budget also operates within ordinary automati
 
 ## Breadth reserve for ordinary discovery (wave 36)
 One quarter of existing automatic discovery draws may prefer stable sources with no locally recorded opening. In issue registries the reserve uses square-root eligible collection size and retains configured boosters, rather than letting the largest collection dominate every draw. Explicit pools honor existing individual weights. When no unrecorded opening remains, ordinary selection continues. Due-review gates, urgent eligibility, forced routes and previews remain unchanged; an opening is not recall or mastery. No extra personal information is retained.
+
+## Optional new-source mental bridge (wave 37)
+A small share (18% of eligible ordinary new or ungraded discoveries) may display a silent comparison cue referencing the most recent successful, non-forced self-graded source from a different collection. The new destination is already chosen; the cue changes no routing probability or learning count and makes no claim of semantic relevance. If no recently qualified source exists, the new source opens as usual. Preview, forced and nonmixed focused reviews do not enable this hint. The previous source link is local and optional; there is no writing requirement.
