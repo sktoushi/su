@@ -329,22 +329,22 @@ function containsIndexed(idx,key){const p=canonicalIssue(key);if(!p)return false
 function contains(ranges,key){return containsIndexed(rangeIndex(ranges),key)}
 // Explicit graded recall competes with a healthy, nonzero exploration lane. Selection is bounded by live ranges; no content/proficiency inferred from issue numbers.
 function issueParts(key){try{const u=new URL(key),p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);if(u.hostname!=='github.com'||!p||u.hash)return null;return {family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue:Number(p[3])}}catch{return null}}
-function availableRanges(ranges,state,recent,now,excludeGraded){
+function availableRanges(ranges,state,recent,now,excludeGraded,excludeOpened=false){
  const blockedByFamily=new Map();
  function add(key){const p=issueParts(key);if(!p)return;let set=blockedByFamily.get(p.family);if(!set){set=new Set();blockedByFamily.set(p.family,set)}set.add(p.issue)}
  for(const k of recent)add(k);
- for(const r of Object.values(state.records))if(r.blockedUntil>now||(excludeGraded&&r.reviews>0))add(r.key);
+ for(const r of Object.values(state.records))if(r.blockedUntil>now||(excludeGraded&&r.reviews>0)||(excludeOpened&&(r.exposures>0||r.reviews>0)))add(r.key);
  const choices=[];
  for(const range of ranges){const excluded=[...(blockedByFamily.get(range.family)||[])].filter(i=>i>=range.start&&i<=range.end).sort((a,b)=>a-b);const count=range.count-excluded.length;if(count>0)choices.push({...range,excluded,available:count})}
  return choices;
 }
-function chooseEligible(choices,profile,recent,rng){
+function chooseEligible(choices,profile,recent,rng,breadth=false){
  if(!choices.length)return null;
  const recentFamilies=new Map();for(const k of recent){const p=issueParts(k);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
  // Interleaving mixes configured size/probability with a smaller stratified
  // family opportunity component. The stationary configured weight remains dominant.
- const useStratified=profile==='interleave'&&rng()<.20;
- const weights=choices.map(r=>{const factor=profile==='interleave'?Math.max(.45,1/(1+.18*(recentFamilies.get(r.family)||0))):1;return {value:r,weight:(useStratified?Math.sqrt(r.available):r.available)*r.weight*factor}});
+ const useStratified=breadth||(profile==='interleave'&&rng()<.20);
+ const weights=choices.map(r=>{const factor=profile==='interleave'||breadth?Math.max(.45,1/(1+.18*(recentFamilies.get(r.family)||0))):1;return {value:r,weight:(useStratified?Math.sqrt(r.available):r.available)*r.weight*factor}});
  const range=weightedPick(weights,rng);if(!range)return null;
  let issue=range.start+Math.min(range.available-1,Math.floor(clamp(rng(),0,1-Number.EPSILON)*range.available));
  for(const excluded of range.excluded){if(excluded<=issue)issue++;else break}
@@ -365,7 +365,13 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const p=chooseDue();if(p)return p}
  const profile=options.profile||'balanced';
- let chosen=chooseEligible(availableRanges(ranges,state,recent,now,true),profile,recent,rng);
+ // Reserve part of discovery, not additional exposure or mastery. Ordinary
+ // automatic routes already enable bounded association; forced/focused/
+ // preview routes leave this flag off. Never change the existing due gate.
+ // An opened but ungraded source is exposure, not successful recall.
+ const breadth=options.association===true&&rng()<.25;
+ let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true),profile,recent,rng,true):null;
+ if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
  // All non-recent sources may already have a grade. Give due work priority
  // before allowing early practice; don't silently call reviewed items novel.
@@ -389,7 +395,10 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const x=chooseDue();if(x)return x}
  const draw=pool=>weightedPick(pool.map(x=>({value:x,weight:x.weight})),rng);
  const fresh=candidates.filter(x=>!recent.has(x.source.key)&&!(state.records[x.source.key]?.reviews>0));
- const exploration=draw(fresh);if(exploration)return result(exploration,exploration.source.gradable===false?'explicit discovery':'new-or-ungraded');
+ // Use the same bounded discovery reserve, within exactly this explicit
+ // pool. Honor individual source weights rather than infer semantics from URLs.
+ const unopened=options.association===true&&rng()<.25?draw(fresh.filter(x=>x.source.gradable!==false&&!(state.records[x.source.key]?.exposures>0))):null;
+ const exploration=unopened||draw(fresh);if(exploration)return result(exploration,exploration.source.gradable===false?'explicit discovery':'new-or-ungraded');
  if(due.length){const x=chooseDue();if(x)return x}
  const unused=candidates.filter(x=>!recent.has(x.source.key)),fallback=draw(unused.length?unused:candidates);
  return fallback?result(fallback,state.records[fallback.source.key]?.reviews>0?'early-practice':'explicit discovery'):null;
