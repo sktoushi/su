@@ -257,3 +257,6 @@ The bounded 512-event evidence window retains the newest validated timestamps ra
 
 ### Same-page recall separation
 Separate GitHub issue-body and comment-anchor cards retain their exact IDs and histories. A witnessed open or grade on another identity sharing that issue page within ten minutes before recall is treated as potential answer exposure, so the new grade is assisted study rather than independent delayed recall. Ordinary automatic due selection also defers related page identities for this short interval. Mere link presentations, other issue pages, and later exposures do not taint the observation. Explicit/focused routing remains available and evidence classification stays honest.
+
+### Diverse optional comparison anchors
+For passive and older-memory comparison prompts, repeated actual offered endpoints in the existing seven-day local pair history reduce an anchor's weight, with a positive minimum. This makes a familiar memory less dominant across different pairs while preserving sole eligible anchors, exact pair cooldown, original comparison opportunity rate, and all destination/review scheduling. No new learner data is collected; no semantic relation, recall or retention is inferred from the prompt.
