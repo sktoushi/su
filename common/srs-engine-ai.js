@@ -80,7 +80,7 @@ function noteRouteDraw(state,max,version,id,now=Date.now()){
 function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
  // Validate persisted records individually; corrupted storage cannot poison probabilities.
  const entries=Object.entries(raw.records).filter(([k,v])=>typeof k==='string'&&k.length<=1500&&identify(k)?.key===k&&v&&typeof v==='object'&&Number.isFinite(v.due)&&Number.isFinite(v.last)&&v.due>=0&&v.last>=0).sort((a,b)=>Number(b[1].reviews>0)-Number(a[1].reviews>0)||b[1].last-a[1].last).slice(0,s.capacity);
- for(const [k,v] of entries){s.records[k]={key:k,url:k,last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),lastScheduleAt:Math.max(0,Math.min(finite(v.lastScheduleAt,v.lastGradeAt??(v.reviews>0?v.last:0)),finite(v.lastGradeAt,v.last))),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),passiveSpacedOpens:passiveSpacedOpenCount(v),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,lastScheduledGrade:GRADES.includes(v.lastScheduledGrade)?v.lastScheduledGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',answerKey:typeof v.answerKey==='string'?v.answerKey.slice(0,600):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',personalEditedAt:cleanPersonalEdits(v.personalEditedAt,Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0))),lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',lastConfidence:validConfidence(v.lastConfidence),lastRubric:validRubric(v.lastRubric),lastDelayedRubric:validDelayedAssessment(v)?v.lastDelayedRubric:null,lastDelayedRubricAt:validDelayedAssessment(v)?v.lastDelayedRubricAt:0,calibrationGap:clamp(finite(v.calibrationGap),0,1),rateScale:clamp(finite(v.rateScale,1),.80,1.25),family:typeof v.family==='string'?v.family.slice(0,120):''}}
+ for(const [k,v] of entries){s.records[k]={key:k,url:k,...(identify(k)?.gradable===false?{excludedDynamic:true}:{}),last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),lastScheduleAt:Math.max(0,Math.min(finite(v.lastScheduleAt,v.lastGradeAt??(v.reviews>0?v.last:0)),finite(v.lastGradeAt,v.last))),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),passiveSpacedOpens:passiveSpacedOpenCount(v),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,lastScheduledGrade:GRADES.includes(v.lastScheduledGrade)?v.lastScheduledGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',answerKey:typeof v.answerKey==='string'?v.answerKey.slice(0,600):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',personalEditedAt:cleanPersonalEdits(v.personalEditedAt,Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0))),lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',lastConfidence:validConfidence(v.lastConfidence),lastRubric:validRubric(v.lastRubric),lastDelayedRubric:validDelayedAssessment(v)?v.lastDelayedRubric:null,lastDelayedRubricAt:validDelayedAssessment(v)?v.lastDelayedRubricAt:0,calibrationGap:clamp(finite(v.calibrationGap),0,1),rateScale:clamp(finite(v.rateScale,1),.80,1.25),family:typeof v.family==='string'?v.family.slice(0,120):''}}
  s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
@@ -90,10 +90,10 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
  s.routeDraws=cleanRouteDraws(raw.routeDraws);
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(validReceipt).slice(-400):[];
  s.openedReceipts=Array.isArray(raw.openedReceipts)?raw.openedReceipts.filter(validReceipt).slice(-400):[];
- if(Array.isArray(raw.events)){const ids=new Set();s.events=raw.events.filter(e=>e&&validReceipt(e.id)&&identify(e.key)?.key===e.key&&Number.isFinite(e.at)&&e.at>=0&&GRADES.includes(e.grade)&&['delayed','study','legacy-explicit'].includes(e.evidence)&&!ids.has(e.id)&&(ids.add(e.id),true)).slice(-512).map(e=>({id:e.id,key:e.key,at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,lagRatio:typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
+ if(Array.isArray(raw.events)){const ids=new Set();s.events=raw.events.filter(e=>e&&validReceipt(e.id)&&identify(e.key)?.key===e.key&&Number.isFinite(e.at)&&e.at>=0&&GRADES.includes(e.grade)&&['delayed','study','legacy-explicit'].includes(e.evidence)&&!ids.has(e.id)&&(ids.add(e.id),true)).slice(-512).map(e=>({id:e.id,key:e.key,...(identify(e.key)?.gradable===false?{excludedDynamic:true}:{}),at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,lagRatio:typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
  // Backfill old snapshots only from retained exact delayed events, never
  // from a latest rubric whose independent/assisted origin is unknown.
- for(const e of s.events){const r=s.records[e.key];if(r&&e.evidence==='delayed'&&validRubric(e.rubric)!==null&&e.at<=r.lastGradeAt&&e.at>=(r.lastDelayedRubricAt||0)){r.lastDelayedRubric=e.rubric;r.lastDelayedRubricAt=e.at}}
+ for(const e of s.events){const r=s.records[e.key];if(r&&!e.excludedDynamic&&e.evidence==='delayed'&&validRubric(e.rubric)!==null&&e.at<=r.lastGradeAt&&e.at>=(r.lastDelayedRubricAt||0)){r.lastDelayedRubric=e.rubric;r.lastDelayedRubricAt=e.at}}
  for(const key of ['versionPicks','familyPicks']){if(raw[key]&&typeof raw[key]==='object')for(const [k,v] of Object.entries(raw[key]).slice(0,200)){if(k!=='__proto__'&&k!=='constructor')s[key][k]=Math.max(0,Math.floor(finite(v)))}}
  if(raw.prefs&&typeof raw.prefs==='object'){s.prefs.reviewShare=clamp(finite(raw.prefs.reviewShare,.55),.25,.75);s.prefs.fast=raw.prefs.fast===true;s.prefs.targetRetention=clamp(finite(raw.prefs.targetRetention,.9),.85,.95);s.prefs.practice=['adaptive','discover','reconstruct','contrast','transfer','boundary','teach'].includes(raw.prefs.practice)?raw.prefs.practice:'adaptive';}
  for(const k of Object.keys(s.stats))s.stats[k]=Math.max(0,Math.floor(finite(raw.stats?.[k])));return s;
@@ -134,8 +134,8 @@ function mergeBackup(current,backup){
  merged.prefs=a.prefs;return sanitizeState(merged,capacity);
 }
 function recentEvidence(state,now=Date.now(),days=7){
- const window=clamp(finite(days,7),1,60)*DAY,events=(state.events||[]).filter(e=>e.at<=now&&e.at>=now-window),delayed=events.filter(e=>e.evidence==='delayed');
- return {days,grades:events.length,study:events.filter(e=>e.evidence==='study').length,delayed:delayed.length,delayedGood:delayed.filter(e=>['good','easy'].includes(e.grade)).length,unique:new Set(events.map(e=>e.key)).size,historyFull:events.length===512};
+ const window=clamp(finite(days,7),1,60)*DAY,all=(state.events||[]).filter(e=>e.at<=now&&e.at>=now-window),events=all.filter(e=>!e.excludedDynamic),delayed=events.filter(e=>e.evidence==='delayed');
+ return {days,grades:events.length,study:events.filter(e=>e.evidence==='study').length,delayed:delayed.length,delayedGood:delayed.filter(e=>['good','easy'].includes(e.grade)).length,unique:new Set(events.map(e=>e.key)).size,historyFull:all.length===512,...(all.length>events.length?{excludedDynamic:all.length-events.length}:{})};
 }
 // Full destination is not uploaded. Refuse to retain signed or credential-like URLs.
 function identify(raw,base='https://sktoushi.github.io/su/'){let u;try{u=new URL(String(raw),base)}catch{return null}if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.href.length>1500)return null;
@@ -148,7 +148,7 @@ function identify(raw,base='https://sktoushi.github.io/su/'){let u;try{u=new URL
  else if(/(?:^|\.)(?:youtube\.com|youtu\.be)$/i.test(u.hostname)){family='media';kind='media'}else if(/\.pdf(?:$|&)/i.test(u.pathname+u.search)){kind='reading';family='reading/'+u.hostname}else if(/\.(?:jpg|jpeg|png|webp|gif|mp3|mp4)$/i.test(u.pathname)||/image|img/i.test(u.pathname)){kind='visual';family='visual/'+u.hostname}else if(u.hostname==='tatoeba.org'){kind='language';family='language'}
  if(/(^|\.)google\.[a-z.]+$/i.test(u.hostname)&&/search/.test(u.pathname)&&(u.searchParams.get('tbm')==='isch'||u.searchParams.get('udm')==='2')){kind='visual';family='visual/'+u.hostname}
  const playlistContainer=(/(?:^|\.)(?:youtube\.com|youtu\.be)$/i.test(u.hostname)&&(/\/playlist\/?$/.test(u.pathname)||u.searchParams.has('list')&&!u.searchParams.has('v')&&u.hostname!=='youtu.be'&&!/\/(?:shorts|live)\//.test(u.pathname)))||u.hostname==='open.spotify.com'&&u.pathname.startsWith('/playlist/');
- const stableLanguage=u.hostname==='tatoeba.org'&&/\/sentences\/show\/\d+\/?$/.test(u.pathname);const searchEngine=/(^|\.)(?:google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(u.hostname)&&/search/.test(u.pathname);const randomRoute=/(?:^|[\/_-])(?:all(?:\.html|v\d+)|random(?:izer)?|picker|piker|roll|scheduler)(?:[\/_.-]|$)/i.test(u.pathname)||/randomizer|scheduler/i.test(u.pathname)||u.searchParams.get('roll')==='1';const viewerUnpaged=kind==='reading'&&/viewer|view-now/i.test(u.pathname)&&!u.searchParams.has('page')&&!u.hash.startsWith('#page=');const dynamic=playlistContainer||kind==='visual'||kind==='language'&&!stableLanguage||searchEngine||kind!=='issue'&&(randomRoute||viewerUnpaged);return {key:u.href,url:originalUrl,family,kind,gradable:!dynamic};
+ const stableLanguage=u.hostname==='tatoeba.org'&&/\/sentences\/show\/\d+\/?$/.test(u.pathname);const searchEngine=/(^|\.)(?:google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(u.hostname)&&/search/.test(u.pathname);const randomRoute=/(?:^|[\/_-])(?:all(?:\.html|v\d+)|random(?:izer)?|picker|piker|roll|scheduler)(?:[\/_.-]|$)/i.test(u.pathname)||/randomizer|scheduler/i.test(u.pathname)||u.searchParams.get('roll')==='1';const viewerUnpaged=kind==='reading'&&/viewer|view-now/i.test(u.pathname)&&!u.searchParams.has('page')&&!u.hash.startsWith('#page=');const fixedReading=kind==='reading'&&(u.searchParams.has('page')||u.hash.startsWith('#page='));const stableAdapter=u.hostname==='sktoushi.github.io'&&!u.search&&((u.pathname==='/su/flashcards-ai.html'&&/^#card-[a-f0-9]{64}$/.test(u.hash))||(u.pathname==='/su/political_capital_study_lab-ai.html'&&u.hash==='#card-adapter'));const localNavigation=!stableAdapter&&u.hostname==='sktoushi.github.io'&&u.pathname.startsWith('/su/')&&/\.(?:html?|js)$/i.test(u.pathname)&&!fixedReading;const dynamic=playlistContainer||localNavigation||kind==='visual'||kind==='language'&&!stableLanguage||searchEngine||kind!=='issue'&&(randomRoute||viewerUnpaged);return {key:u.href,url:originalUrl,family,kind,gradable:!dynamic};
 }
 function recordFor(state,source,now){let r=state.records[source.key];if(!r){
  // A full store is not a reason to delete a graded memory. A new exposure can
@@ -163,17 +163,17 @@ function noteSkip(state,source,now=Date.now()){
  state.skipTimes=cleanPresentationTimes([...(state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY),{key:source.key,at:now}]);return true;
 }
 function notePresented(state,source,now=Date.now()){if(!source||!Number.isFinite(now)||now<0||identify(source.key)?.key!==source.key)return false;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT);state.presentationTimes=cleanPresentationTimes([...(state.presentationTimes||[]),{key:source.key,at:now}])}
-function noteOpen(state,source,now=Date.now()){if(!source||!Number.isFinite(now)||now<0||identify(source.key)?.key!==source.key)return null;const existing=state.records[source.key];if(existing&&now<Math.max(existing.last||0,existing.lastGradeAt||0))return null;let r=source.gradable===false?null:recordFor(state,source,now);if(r){if(!r.reviews){const prior=passiveSpacedOpenCount(r);r.passiveSpacedOpens=prior===0?1:Math.min(5,prior+Number(now>=r.last&&now-r.last>=passiveRevisitGap(prior)))}r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
+function noteOpen(state,source,now=Date.now()){if(!source||!Number.isFinite(now)||now<0||identify(source.key)?.key!==source.key)return null;const existing=state.records[source.key];if(existing&&now<Math.max(existing.last||0,existing.lastGradeAt||0))return null;let r=source.gradable===false||identify(source.key)?.gradable===false?null:recordFor(state,source,now);if(r){if(!r.reviews){const prior=passiveSpacedOpenCount(r);r.passiveSpacedOpens=prior===0?1:Math.min(5,prior+Number(now>=r.last&&now-r.last>=passiveRevisitGap(prior)))}r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
 // A transparent local stability heuristic, not an externally trained memory model.
 // Stability is the interval at which the model predicts 90% recall.
 function prediction(r,now=Date.now()){
- if(!r||r.reviews<1)return null;
+ if(!r||r.excludedDynamic||r.reviews<1)return null;
  const S=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY);
  const elapsed=Math.max(0,now-(r.lastScheduleAt||r.lastGradeAt||r.last));
  return clamp(Math.exp(Math.log(.9)*elapsed/S*clamp(finite(r.rateScale,1),.80,1.25)),.001,1);
 }
 function calibration(state,now=Date.now()){
- const observations=(state.events||[]).filter(x=>x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY);
+ const observations=(state.events||[]).filter(x=>!x.excludedDynamic&&x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY);
  // Forced routes still grade the individual item, but cannot bias the
  // archive-wide model. Cap each distinct source at four observations.
  const forcedExcluded=observations.filter(x=>x.routeForced).length;
@@ -191,7 +191,7 @@ function calibration(state,now=Date.now()){
  return {n:e.length,sources:counts.size,effective,forcedExcluded,actual,predicted,brier,factor};
 }
 function selfCalibration(state,now=Date.now()){
- const events=(state.events||[]).filter(e=>e.evidence==='delayed'&&validConfidence(e.confidence)!==null&&e.at<=now&&e.at>=now-60*DAY);
+ const events=(state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&validConfidence(e.confidence)!==null&&e.at<=now&&e.at>=now-60*DAY);
  const n=events.length;if(!n)return {n,actual:null,predicted:null,brier:null,overconfidentMisses:0};
  let success=0,predicted=0,sq=0,overconfidentMisses=0;
  for(const e of events){const y=['good','easy'].includes(e.grade)?1:0;success+=y;predicted+=e.confidence;sq+=(e.confidence-y)**2;if(!y&&e.confidence>=.75)overconfidentMisses++}
@@ -199,7 +199,7 @@ function selfCalibration(state,now=Date.now()){
 }
 function comprehensionEvidence(state,now=Date.now()){
  const empty=()=>({n:0,core:0,transfer:0,boundary:0}),all=empty(),delayed=empty(),study=empty(),legacy=empty();
- for(const e of state.events||[]){if(e.at>now||e.at<now-30*DAY||validRubric(e.rubric)===null)continue;
+ for(const e of state.events||[]){if(e.excludedDynamic||e.at>now||e.at<now-30*DAY||validRubric(e.rubric)===null)continue;
   for(const bucket of [all,e.evidence==='delayed'?delayed:e.evidence==='study'?study:legacy]){bucket.n++;bucket.core+=Number(!!(e.rubric&1));bucket.transfer+=Number(!!(e.rubric&2));bucket.boundary+=Number(!!(e.rubric&4));}
  }return {...all,delayed,study,legacy};
 }
@@ -229,7 +229,7 @@ function curveFit(rows,prior=1,{minSample=36,scope='global',maxAdjustment=.25}={
  return {...base,...support,holdoutN:test.length,baselineBrier:baseline,validatedBrier:valid,accepted,scale:accepted?candidate:prior};
 }
 function forgettingCurve(state,now=Date.now(),family=null){
- const rows=(state.events||[]).filter(e=>e.evidence==='delayed'&&!e.routeForced&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
+ const rows=(state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&!e.routeForced&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
  const globalFit=curveFit(rows,1);
  if(!family)return globalFit;
  const local=rows.filter(e=>state.records[e.key]?.family===family);
@@ -312,7 +312,7 @@ function recallRisk(r,now=Date.now()){const p=prediction(r,now);return p==null?n
 function recentRecoveryEvidence(state,now=Date.now()){
  const rows=new Map();
  const observed=e=>Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:e.at;
- for(const e of (state.events||[]).filter(e=>e.evidence==='delayed'&&e.at<=now&&observed(e)>=now-60*DAY).sort((a,b)=>observed(b)-observed(a)||Number(b.routeForced||!['good','easy'].includes(b.grade))-Number(a.routeForced||!['good','easy'].includes(a.grade)))){
+ for(const e of (state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&e.at<=now&&observed(e)>=now-60*DAY).sort((a,b)=>observed(b)-observed(a)||Number(b.routeForced||!['good','easy'].includes(b.grade))-Number(a.routeForced||!['good','easy'].includes(a.grade)))){
   if(rows.get(e.key)?.closed)continue;
   const entry=rows.get(e.key)||{success:0,closed:false,lastAccepted:null};
   if(e.routeForced||!['good','easy'].includes(e.grade))entry.closed=true;
@@ -326,7 +326,7 @@ function recentRecoveryEvidence(state,now=Date.now()){
 // metadata, opens, forced tests, or an assisted reading session.
 function independentComprehensionGaps(state,now=Date.now()){
  const out=new Map(),seen=new Map();
- for(const e of (state.events||[]).filter(e=>e.at<=now&&e.at>=now-30*DAY).sort((a,b)=>b.at-a.at)){
+ for(const e of (state.events||[]).filter(e=>!e.excludedDynamic&&e.at<=now&&e.at>=now-30*DAY).sort((a,b)=>b.at-a.at)){
   if(seen.has(e.key)){if(seen.get(e.key)===e.at)out.delete(e.key);continue}
   seen.set(e.key,e.at);
   const r=state.records[e.key];
@@ -342,7 +342,7 @@ function historicalLapseWeight(r,recovered){
  // Retain 35% of the historical penalty and preserve all other risk terms.
  return ['good','easy'].includes(r.lastScheduledGrade||r.lastGrade)&&recovered?.success>=3?.35:1;
 }
-function reviewPriority(r,now=Date.now(),lapseWeight=1){if(!r||r.blockedUntil>now||r.reviews<1||r.due>now)return 0;const overdue=clamp((now-r.due)/Math.max(r.interval,10*MINUTE),0,5),difficulty=1+Math.min(2,r.lapses*.30)*lapseWeight+((r.lastScheduledGrade||r.lastGrade)==='again'?.8:(r.lastScheduledGrade||r.lastGrade)==='hard'?.4:0);const risk=recallRisk(r,now)||0;return (1+overdue)*difficulty*(1+risk*.8)*(1+.3*clamp(finite(r.calibrationGap),0,1));}
+function reviewPriority(r,now=Date.now(),lapseWeight=1){if(!r||r.excludedDynamic||r.blockedUntil>now||r.reviews<1||r.due>now)return 0;const overdue=clamp((now-r.due)/Math.max(r.interval,10*MINUTE),0,5),difficulty=1+Math.min(2,r.lapses*.30)*lapseWeight+((r.lastScheduledGrade||r.lastGrade)==='again'?.8:(r.lastScheduledGrade||r.lastGrade)==='hard'?.4:0);const risk=recallRisk(r,now)||0;return (1+overdue)*difficulty*(1+risk*.8)*(1+.3*clamp(finite(r.calibrationGap),0,1));}
 // Separate recovery work, time-sensitive reviews, and older debt. A long-overdue
 // item must never dominate every draw simply because it has been neglected.
 const PRACTICE={
@@ -401,7 +401,7 @@ function dueShare(state,dueCount,requested,now=Date.now()){
  const baseline=target+.15*(1-Math.exp(-Math.max(0,dueCount-12)/45));
  // Once explicit review activity provides a throughput sample, estimate how many
  // study-days are represented by today's backlog. Opens are never used as capacity.
- const events=(state.events||[]).filter(e=>e.at<=now&&e.at>=now-7*DAY&&['delayed','study'].includes(e.evidence));
+ const events=(state.events||[]).filter(e=>!e.excludedDynamic&&e.at<=now&&e.at>=now-7*DAY&&['delayed','study'].includes(e.evidence));
  if(events.length<12)return clamp(baseline,.25,.85);
  const activeSpan=Math.max(1,Math.min(7,1+(now-Math.min(...events.map(e=>e.at)))/DAY));
  const completedPerDay=events.length/activeSpan,daysDebt=dueCount/Math.max(1,completedPerDay);
@@ -609,7 +609,7 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
 // juxtaposition after a genuine recent grade. No content is inferred from a
 // URL, and no associative choice adds a review or changes its due date.
 function recentAssociationAnchor(state,now){
- const events=(state.events||[]).filter(e=>!e.routeForced&&e.at<=now&&e.at>=now-45*MINUTE&&GRADES.includes(e.grade)).sort((a,b)=>b.at-a.at);
+ const events=(state.events||[]).filter(e=>!e.excludedDynamic&&!e.routeForced&&e.at<=now&&e.at>=now-45*MINUTE&&GRADES.includes(e.grade)).sort((a,b)=>b.at-a.at);
  const e=events[0],r=e&&state.records[e.key],source=r&&identify(r.key);
  return r?.reviews>0&&source?.gradable&&source.key===r.key&&r.blockedUntil<=now?r:null;
 }
@@ -656,7 +656,7 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  // to revisit an independently successful older source without a new grade.
  const shown=recentAssociationPairSet(state,now),seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
  for(const e of (state.events||[])){
-  const age=now-e.at;if(e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
+  const age=now-e.at;if(e.excludedDynamic||e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
   const r=state.records[e.key];if(!r||r.lastGradeAt!==e.at||r.last>now-DAY||r.blockedUntil>now||postponed.has(r.key))continue;
   const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint||shown.has(comparisonPairId(hint.anchorKey,source.key)))continue;
   seen.add(e.key);older.push({value:hint,weight:1+Math.min(2,age/(7*DAY))});
@@ -743,7 +743,7 @@ function routeEvidence(state,now=Date.now()){
  const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0,distinctDelayed:0,effectiveDelayed:0,effectiveSuccess:0}));
  const samples=Array.from({length:11},()=>new Map());
  for(const e of cleanRouteDraws(state.routeDraws))if(e.at<=now){rows[e.version-1].recentDraws++;for(let i=0;i<e.max;i++){rows[i].eligibleDraws++;rows[i].expectedDraws+=1/e.max}}
- for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.evidence==='delayed'){row.delayed++;const ok=['good','easy'].includes(event.grade);if(ok)row.success++;
+ for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.excludedDynamic||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.evidence==='delayed'){row.delayed++;const ok=['good','easy'].includes(event.grade);if(ok)row.success++;
    if(typeof event.key==='string'&&identify(event.key)?.key===event.key){const map=samples[version-1],entry=map.get(event.key)||{n:0,success:0};entry.n++;entry.success+=Number(ok);map.set(event.key,entry);}
   }else if(event.evidence==='study')row.study++}
  // A repeated outcome from the same source is not independent evidence of
@@ -842,7 +842,7 @@ function reviewWorkload(state,now=Date.now()){
   if(r.due<=now){dueNow++;if(r.due<=now-7*DAY)olderDebt++;continue}
   const day=Math.ceil((r.due-now)/DAY);if(day<=7)buckets[day-1].count++;else later++;
  }
- const events=(state.events||[]).filter(e=>e.at>=now-7*DAY&&e.at<=now&&['study','delayed'].includes(e.evidence));
+ const events=(state.events||[]).filter(e=>!e.excludedDynamic&&e.at>=now-7*DAY&&e.at<=now&&['study','delayed'].includes(e.evidence));
  const limited=(state.events||[]).length>=512&&state.events[0]?.at>=now-7*DAY;
  return {graded,dueNow,blocked,later,olderDebt,buckets,recentGrades:events.length,pace:events.length/7,limited};
 }
