@@ -218,3 +218,6 @@ Within at most 15% of ordinary automatic discovery (after reserving the existing
 
 ### Spacing integrity for passive encounters
 Only witnessed time-separated ungraded openings increase the bounded 1–5 passive spacing stage. Rapid reopens remain raw exposure counts but cannot inflate the gap. Legacy snapshots migrate conservatively to stage one if previously opened; backup merges use a bounded maximum, never sum competing histories. Actual graded scheduling is unchanged.
+
+### Final evidence verification at receipt publication
+Recheck current local state under the existing storage lock before labeling an automatic association or spaced re-exposure. A concurrently superseded anchor, newly graded/skipped or opened target, forced/preview/focused route, or missing evidence cannot carry a stale recommendation label. The route keeps its selected source and falls back to an accurate ordinary practice reason; no grade or due date changes.
