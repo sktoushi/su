@@ -212,3 +212,6 @@ Convert the already drawn uniform rank into its nonexcluded issue with binary se
 
 ### Passive review cooldown
 An already graded item opened without a subsequent grade is excluded from ordinary automatic due selection for 60 minutes, where alternatives exist. This uses existing local opening timestamps, not a grade or a change to the due date, and does not apply to forced or focused review. A grade can immediately restore ordinary scheduling. The synthetic multi-session benchmark is deliberately reported by scenario because modeled results vary; these are not measured learner outcomes.
+
+### Passive spaced re-exposure
+Within at most 15% of ordinary automatic discovery (after reserving the existing novelty lane), revisit an eligible stable ungraded source previously opened after 1/3/7/14/30 days according to actual opening count. This is not self-rated or independent recall, does not alter durable grades/due schedules, and respects scope, presentation cooldown, skips, unavailable sources and forced modes. The tradeoff is fewer novel sources in exchange for spaced re-exposure. The review prompt is optional and requires no rating. Results were checked in two synthetic learner sensitivity sets; no actual comprehension claim.
