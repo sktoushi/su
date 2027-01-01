@@ -108,6 +108,11 @@ function deliver(raw,options={}){
  const result=withStateLock(work);if(result&&typeof result.then==='function')return result.then(value=>{if(!value&&!navigationCommitted){navigationQueued=false;if(!errorShown)return showError(stateError||'Review state is busy or unavailable; please choose another route.',raw)}return value});
  if(result===null&&!navigationCommitted){navigationQueued=false;if(!errorShown)return showError(stateError||'Review state is busy or unavailable; please choose another route.',raw)}return result;
 }
+function reviewIndependently(raw,options={}){
+ if(navigationCommitted||navigationQueued)return null;
+ newRun({max:options.max??getRun().max??11,preview,forced:null,studyId:null});
+ return deliver(raw,options);
+}
 function navigate(raw,replace=true){if(navigationCommitted||navigationQueued)return null;const r=mapURL(raw);if(r.kind==='explicit-legacy')return hardNavigate(r.url,replace);if(r.kind==='invalid')return showError('Unsafe or invalid destination was not opened.',null);if(r.kind==='unknown-local')return showError('A legacy-derived local path is outside the audited AI graph. It was not opened automatically.',r.url);
  if(r.kind==='ai'){const path=thatPath(r.url);let run=appendTrace(path);let repeated=run.trace.filter(v=>v===path).length;if(run.trace.length>=20||repeated>2)return showError('A recursive route hit the AI safety hop limit. Choose a fresh route.',null);return hardNavigate(carry(r.url),replace)}
  if(preview)return deliver(r.url,{reason:'dry-run destination'});
@@ -144,7 +149,7 @@ function skipChange(s,unavailable=false){const p=readPending();if(!p||preview||p
 function finishSkip(p){p.graded=true;savePending(p);settleStudy(p,'skip');return true}
 function skipPending(...args){if(expandedActive())return false;const s=loadState(),p=skipChange(s,...args);if(!p||!saveState(s))return false;return finishSkip(p)}
 function skipPendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return skipPending(...args);return expandedRead().then(async ({state,revision})=>{const p=skipChange(state,...args);if(!p)return false;await expandedWrite(state,revision,args[0]&&p.source.gradable!==false?[p.source.key]:[]);return finishSkip(p)})})}
-window.AISRS=Object.freeze({localStorage:local,sessionStorage:session,indexedDB:db,routeURL:raw=>mapURL(raw).url,replace:raw=>navigate(raw,true),assign:raw=>navigate(raw,false),open,deliver,registryPick,choosePath,choosePathLocked,newRun,getRun,getStudySession,activeStudySession,startStudySession,resumeRoute,readPending,savePending,loadState,loadStateAsync,saveState,updateState,withStateLock,storageMode,enableExpanded,lastStateError,recoverySnapshot,gradePending,gradePendingLocked,openPending,openPendingLocked,skipPending,skipPendingLocked,showError,preview,root:ROOT.href,version:1});
+window.AISRS=Object.freeze({localStorage:local,sessionStorage:session,indexedDB:db,routeURL:raw=>mapURL(raw).url,replace:raw=>navigate(raw,true),assign:raw=>navigate(raw,false),open,deliver,reviewIndependently,registryPick,choosePath,choosePathLocked,newRun,getRun,getStudySession,activeStudySession,startStudySession,resumeRoute,readPending,savePending,loadState,loadStateAsync,saveState,updateState,withStateLock,storageMode,enableExpanded,lastStateError,recoverySnapshot,gradePending,gradePendingLocked,openPending,openPendingLocked,skipPending,skipPendingLocked,showError,preview,root:ROOT.href,version:1});
 // All anchors generated after startup are normalized when clicked. No hidden navigation or network collection.
 document.addEventListener('click',e=>{const a=e.target?.closest?.('a[href]');if(!a||a.hasAttribute('download')||a.getAttribute('href')?.startsWith('#'))return;const r=mapURL(a.href);if(r.kind==='ai'){a.href=carry(r.url)}else if(r.kind==='unknown-local'){e.preventDefault();showError('That local path was not audited for AI routing.',r.url)}},true);
 })();

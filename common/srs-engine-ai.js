@@ -325,6 +325,31 @@ function pickKnownDue(state,rng=randomUnit,now=Date.now(),topic='',gapBit=null){
  const due=Object.values(state.records).filter(r=>reviewPriority(r,now)>0&&(!label||String(r.topic||'').trim().toLocaleLowerCase()===label)&&(gapBit===null||hasGap(r,gapBit))&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE)&&identify(r.key)?.gradable);
  const picked=selectDue(due,state,now,rng);return picked?{url:picked.record.key,key:picked.record.key,reason:'due-review',reviewMode:picked.mode,group:'known-records',due:due.length}:null;
 }
+const normalizeSearch=x=>String(x||'').normalize('NFKC').trim().toLocaleLowerCase();
+function learnedSearchIndex(state){
+ const index=[];
+ for(const r of Object.values(state.records||{})){
+  if(!(r.reviews>0)||!identify(r.key)?.gradable)continue;
+  const key=normalizeSearch(r.key),cue=normalizeSearch(r.cue),topic=normalizeSearch(r.topic),family=normalizeSearch(r.family);
+  // Only cue, topic and canonical URL are indexed. The reference answer is not a searchable field.
+  index.push({key:r.key,family:r.family,cue:r.cue||'',topic:r.topic||'',lastGrade:r.lastGrade||null,lastGradeAt:r.lastGradeAt||0,reviews:r.reviews,dueAt:r.due,blockedUntil:r.blockedUntil||0,searchKey:key,searchCue:cue,searchTopic:topic,searchHay:[key,cue,topic,family].join(' ')});
+ }
+ return index;
+}
+function searchLearnedIndex(index,query='',options={},now=Date.now()){
+ const q=normalizeSearch(String(query||'').slice(0,200)),tokens=q.split(/\s+/u).filter(Boolean).slice(0,12),rows=[];
+ const dueOnly=options.dueOnly===true;
+ for(const r of index){
+  const blocked=r.blockedUntil>now,due=!blocked&&r.dueAt<=now;if(dueOnly&&!due)continue;
+  if(tokens.some(t=>!r.searchHay.includes(t)))continue;
+  let score=0;if(q){score=(r.searchKey===q?10:0)+(r.searchTopic===q?6:0)+(r.searchCue.includes(q)?4:0)+(r.searchTopic.includes(q)?3:0)+(r.searchKey.includes(q)?2:0)+tokens.reduce((n,t)=>n+Number(r.searchCue.includes(t))+Number(r.searchTopic.includes(t)),0);}
+  rows.push({r,due,blocked,score});
+ }
+ rows.sort((a,b)=>b.score-a.score||b.r.lastGradeAt-a.r.lastGradeAt||a.r.key.localeCompare(b.r.key));
+ const limit=clamp(Math.floor(finite(options.limit,20)),1,50),offset=clamp(Math.floor(finite(options.offset)),0,rows.length);
+ return {total:rows.length,offset,limit,items:rows.slice(offset,offset+limit).map(({r,due,blocked})=>({key:r.key,family:r.family,cue:r.cue,topic:r.topic,lastGrade:r.lastGrade,lastGradeAt:r.lastGradeAt,reviews:r.reviews,dueAt:r.dueAt,due,blocked}))};
+}
+function searchLearned(state,query='',options={},now=Date.now()){return searchLearnedIndex(learnedSearchIndex(state),query,options,now)}
 function gapProfile(state,now=Date.now()){
  const items=[1,2,4].map(bit=>({bit,label:gapLabel(bit),known:0,missing:0,due:0}));
  for(const r of Object.values(state.records||{})){
@@ -361,5 +386,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
