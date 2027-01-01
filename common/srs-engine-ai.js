@@ -488,13 +488,21 @@ function passiveSpacedOpenCount(r){
 function passiveRevisitGap(exposures){
  return [DAY,3*DAY,7*DAY,14*DAY,30*DAY][clamp(Math.floor(finite(exposures,1))-1,0,4)];
 }
+function passiveRevisitEligible(r,state,now=Date.now(),cooling=null){
+ if(!r||r.reviews>0||!(r.exposures>0)||r.last>now||r.blockedUntil>now||now-r.last<passiveRevisitGap(passiveSpacedOpenCount(r))||!identify(r.key)?.gradable)return false;
+ if(cooling)return !cooling.has(r.key);
+ return !(state.presentationTimes||[]).some(x=>x.key===r.key&&x.at<=now&&now-x.at<30*MINUTE)&&!(state.skipTimes||[]).some(x=>x.key===r.key&&x.at<=now&&now-x.at<SKIP_DELAY);
+}
+function ordinaryDueEligible(state,r,now=Date.now()){
+ return reviewPriority(r,now)>0&&repeatContext(state,now,true).mayReview(r);
+}
 function pickPassiveRevisit(records,state,scope,rng,now){
  const cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
  for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
  const eligible=[];let gate=false;
  for(const r of records){
   if(!r||r.reviews>0||!(r.exposures>0)||r.last>now||r.blockedUntil>now||now-r.last<passiveRevisitGap(passiveSpacedOpenCount(r))||cooling.has(r.key))continue;
-  const weight=scope(r);if(!(weight>0)||!identify(r.key)?.gradable)continue;
+  const weight=scope(r);if(!(weight>0)||!passiveRevisitEligible(r,state,now,cooling))continue;
   // Draw only when at least one valid candidate exists. Cold and out-of-scope
   // paths keep the same random stream and ordinary reserved novelty.
   if(!gate){if(rng()>=.15)return null;gate=true}
@@ -766,5 +774,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
