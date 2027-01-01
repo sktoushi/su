@@ -7,3 +7,12 @@ test('passive gaps expand by actual openings; stale presentation and explicit sk
 test('forced scope and actual graded cards never take the passive lane; explicit pool stays exact',()=>{const {s,u}=fixture();assert.equal(C.pickExplicit([u.key,source(2).key],s,{association:true},stream(.8,0,0),T).reason,'passive-revisit');assert.notEqual(C.pickExplicit([source(2).key],s,{association:true},stream(.8,0,0),T).reason,'passive-revisit');assert.notEqual(C.pickRegistry(cfg,'repositories',s,{},()=>0,T).reason,'passive-revisit');C.grade(s,u,'good','actual-grade',T-D,'study');assert.equal(C.pickPassiveRevisit(Object.values(s.records),s,()=>1,()=>0,T),null)});
 test('no eligible evidence consumes no random draw and choice gate retains the original separate novelty reserve',()=>{const s=C.newState();let n=0;assert.equal(C.pickPassiveRevisit([],s,()=>1,()=>{n++;return 0},T),null);assert.equal(n,0);const {s:x}=fixture();assert.equal(C.pickPassiveRevisit(Object.values(x.records),x,()=>0,()=>{n++;return 0},T),null);assert.equal(n,0);assert.equal(C.pickPassiveRevisit(Object.values(x.records),x,()=>1,()=>.15,T),null)});
 test('review UI explains passive re-exposure without presenting it as graded recall',()=>{const html=require('node:fs').readFileSync(require.resolve('../srs-review-ai.html'),'utf8');assert(html.includes('Spaced re-exposure · previously opened, not graded'));assert(html.includes('No rating needed.'))});
+test('passive family interleaving only softens a concentrated recent family, not ordinary or sole eligible families',()=>{
+ const s=C.newState(),now=1700000000000,one=C.identify('https://github.com/example/stash1/issues/1'),two=C.identify('https://github.com/example/stash2/issues/1');
+ C.noteOpen(s,one,now-3*C.DAY);C.noteOpen(s,two,now-3*C.DAY);s.recent=[];
+ const choose=()=>{let n=0;return C.pickPassiveRevisit([s.records[one.key],s.records[two.key]],s,()=>1,()=>n++===0?0:.45,now)};
+ for(let i=2;i<=4;i++)C.noteOpen(s,C.identify('https://github.com/example/stash1/issues/'+i),now);
+ assert.equal(choose().key,one.key);
+ for(let i=5;i<=9;i++)C.noteOpen(s,C.identify('https://github.com/example/stash1/issues/'+i),now);
+ const before=JSON.stringify(s);assert.equal(choose().key,two.key);assert.equal(C.pickPassiveRevisit([s.records[one.key]],s,()=>1,()=>0,now).key,one.key);assert.equal(JSON.stringify(s),before);
+});
