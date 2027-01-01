@@ -262,14 +262,14 @@ function reviewPriority(r,now=Date.now()){if(!r||r.blockedUntil>now||r.reviews<1
 // Separate recovery work, time-sensitive reviews, and older debt. A long-overdue
 // item must never dominate every draw simply because it has been neglected.
 const PRACTICE={
- 'discover':{label:'Orient',prompt:'Before opening, state one question you want the source to answer. Afterwards, restate the central claim in your own words.'},
- 'reconstruct':{label:'Repair the gap',prompt:'Try to reconstruct the exact point you forgot last time. After checking, explain why the wrong or missing answer was tempting.'},
- 'contrast':{label:'Discriminate',prompt:'Name a similar idea that could be confused with this one. After checking, explain the key distinction and when each applies.'},
- 'transfer':{label:'Apply',prompt:'Recall the principle before reading. Then apply it to a new situation that was not in the source. State what changes and what stays true.'},
- 'boundary':{label:'Find the limit',prompt:'State the claim and one condition under which it stops being useful. Look for a counterexample, not just supporting examples.'},
- 'teach':{label:'Teach back',prompt:'Explain the idea aloud in 30–60 seconds to an intelligent beginner, with one concrete example. Check for missing steps.'},
- 'language':{label:'Produce',prompt:'Attempt the expression or translation before looking. Construct a new original example and compare with the source.'},
- 'observation':{label:'Observe',prompt:'Identify one feature or observation worth remembering. Browse freely; this changing destination is not a stable recall item.'}
+ 'discover':{label:'Orient',prompt:'Before opening, imagine one question. After reading, mentally summarize the central claim.'},
+ 'reconstruct':{label:'Repair the gap',prompt:'Mentally reconstruct what slipped last time; after checking, notice why it was easy to confuse.'},
+ 'contrast':{label:'Discriminate',prompt:'Think of a similar idea. What is the key difference, and when would each apply?'},
+ 'transfer':{label:'Apply',prompt:'Recall the principle. Imagine a new situation: what changes, and what still holds?'},
+ 'boundary':{label:'Find the limit',prompt:'Recall the claim. Imagine a counterexample or the condition where it stops working.'},
+ 'teach':{label:'Teach back',prompt:'Imagine explaining the idea to a beginner. Which step would you need to clarify?'},
+ 'language':{label:'Produce',prompt:'Try the expression or translation in your head before looking; imagine a second example.'},
+ 'observation':{label:'Observe',prompt:'Browse freely. Notice one memorable feature, if you like; this is not a stable recall item.'}
 };
 function practicePlan(source,record,preferred='adaptive'){
  let id='discover';
@@ -361,7 +361,7 @@ function repeatContext(state,now){
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
  const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now),eligible=ranges.reduce((a,x)=>a+x.count,0);
  const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&mayReview(r));
- const chooseDue=()=>{const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
+ const chooseDue=()=>{const linked=options.association===true?pickAssociationDue(due,state,rng,now):null;if(linked)return {url:linked.record.key,key:linked.record.key,reason:'association-review',reviewMode:'association',association:linked.association,group,eligible,due:due.length};const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const p=chooseDue();if(p)return p}
  const profile=options.profile||'balanced';
@@ -384,7 +384,7 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  if(!candidates.length)return null;
  const due=candidates.filter(x=>x.source.gradable!==false).map(x=>state.records[x.source.key]).filter(r=>reviewPriority(r,now)>0&&mayReview(r));
  const result=(x,reason,mode=null)=>({url:x.source.url,key:x.source.key,reason,reviewMode:mode,eligible:candidates.length,due:due.length,group:options.group||'explicit-pool'});
- const chooseDue=()=>{const selection=selectDue(due,state,now,rng);return selection?result(map.get(selection.record.key),'due-review',selection.mode):null};
+ const chooseDue=()=>{const linked=options.association===true?pickAssociationDue(due,state,rng,now):null;if(linked)return {...result(map.get(linked.record.key),'association-review','association'),association:linked.association};const selection=selectDue(due,state,now,rng);return selection?result(map.get(selection.record.key),'due-review',selection.mode):null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const x=chooseDue();if(x)return x}
  const draw=pool=>weightedPick(pool.map(x=>({value:x,weight:x.weight})),rng);
