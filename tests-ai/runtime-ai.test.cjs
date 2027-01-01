@@ -254,3 +254,12 @@ test('forced route rejects directly supplied associative receipt hints',()=>{
  for(const [key,topic] of [[aKey,'one'],[bKey,'two']]){const r=C.grade(s,C.identify(key),'good','grade-'+topic,now-2*C.DAY,'study');r.topic=topic;r.due=now-C.MINUTE}
  a.saveState(s);a.newRun({max:11,forced:3});a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
 });
+test('ordinary new explicit selections may get discovery prompts without altering source; preview and forced cannot',async()=>{
+ const now=Date.now(),aKey='https://github.com/example/stash1/issues/1',bKey='https://github.com/example/stash2/issues/1';
+ const crypto={getRandomValues(a){a.fill(0);return a},randomUUID(){return webcrypto.randomUUID()}};
+ for(const [forced,preview] of [[null,false],[3,false],[null,true]]){
+  const p=page('allv3-ai.html'+(preview?'?preview=1':''),new Store(),new Store(),{crypto}),a=boot(p),C=p.context.SRSCore,s=C.newState();
+  C.grade(s,C.identify(aKey),'good','anchor',now-5*C.MINUTE,'study');a.saveState(s);a.newRun({max:11,forced,preview});
+  await a.explicitPick([bKey]);const r=a.readPending();assert(r);assert.equal(r.source.key,bKey);assert.equal(r.association?.kind,!forced&&!preview?'discovery':undefined);
+ }
+});

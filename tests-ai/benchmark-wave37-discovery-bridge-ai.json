@@ -1,0 +1,11 @@
+{
+  "kind": "synthetic destination invariance and prompt cadence; no demonstrated human learning gain",
+  "seeds": 40,
+  "drawsPerSeed": 120,
+  "n": 4800,
+  "eligible": 1729,
+  "hints": 283,
+  "invalid": 0,
+  "eligibleHintFraction": 0.16367842683632158,
+  "allDestinationsIdentical": true
+}
