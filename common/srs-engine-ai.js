@@ -38,10 +38,21 @@ function randomUnit(crypto=globalThis.crypto){const w=new Uint32Array(2);crypto.
 function randomInt(bound,crypto=globalThis.crypto){if(!Number.isSafeInteger(bound)||bound<1||bound>0x100000000)throw RangeError('Invalid random bound');let w=new Uint32Array(1),limit=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(w)}while(w[0]>=limit);return w[0]%bound}
 function weightedPick(items,rng=randomUnit){const a=items.filter(x=>finite(x.weight)>0),total=a.reduce((sum,x)=>sum+finite(x.weight),0);if(!a.length||!Number.isFinite(total)||total<=0)return null;let p=clamp(rng(),0,1-Number.EPSILON)*total;for(const x of a){p-=finite(x.weight);if(p<0)return x.value}return a[a.length-1].value}
 function stateCapacity(state){return state?.capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS}
-function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
+function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],routeDraws:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
 function cleanPresentationTimes(rows){
  const newest=new Map();if(Array.isArray(rows))for(const row of rows.slice(-256)){if(!row||typeof row.key!=='string'||row.key.length>1500||identify(row.key)?.key!==row.key||!Number.isFinite(row.at)||row.at<0)continue;newest.set(row.key,Math.max(newest.get(row.key)||0,row.at))}
  return [...newest].map(([key,at])=>({key,at})).sort((a,b)=>a.at-b.at).slice(-RECENT_LIMIT);
+}
+function cleanRouteDraws(rows){
+ const unique=new Map();if(Array.isArray(rows))for(const e of rows.slice(-384)){if(!e||!validReceipt(e.id)||validRoute(e.max)===null||validRoute(e.version)===null||e.version>e.max||typeof e.at!=='number'||!Number.isFinite(e.at)||e.at<0||unique.has(e.id))continue;unique.set(e.id,{id:e.id,at:e.at,max:e.max,version:e.version})}
+ return [...unique.values()].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).slice(-96);
+}
+function noteRouteDraw(state,max,version,id,now=Date.now()){
+ if(validRoute(max)===null||validRoute(version)===null||version>max||!validReceipt(id)||!Number.isFinite(now)||now<0)return false;
+ const routeDraws=cleanRouteDraws(state.routeDraws);if(routeDraws.some(e=>e.id===id))return false;
+ state.versionPicks[version]=(state.versionPicks[version]||0)+1;
+ state.recentVersions=(state.recentVersions||[]).concat(version).slice(-8);
+ state.routeDraws=cleanRouteDraws([...routeDraws,{id,at:now,max,version}]);return true;
 }
 function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
  // Validate persisted records individually; corrupted storage cannot poison probabilities.
@@ -51,6 +62,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
  s.recentVersions=Array.isArray(raw.recentVersions)?raw.recentVersions.filter(x=>Number.isInteger(x)&&x>=1&&x<=11).slice(-8):[];
+ s.routeDraws=cleanRouteDraws(raw.routeDraws);
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(validReceipt).slice(-400):[];
  s.openedReceipts=Array.isArray(raw.openedReceipts)?raw.openedReceipts.filter(validReceipt).slice(-400):[];
  if(Array.isArray(raw.events)){const ids=new Set();s.events=raw.events.filter(e=>e&&validReceipt(e.id)&&identify(e.key)?.key===e.key&&Number.isFinite(e.at)&&e.at>=0&&GRADES.includes(e.grade)&&['delayed','study','legacy-explicit'].includes(e.evidence)&&!ids.has(e.id)&&(ids.add(e.id),true)).slice(-512).map(e=>({id:e.id,key:e.key,at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,lagRatio:typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
@@ -83,6 +95,7 @@ function mergeBackup(current,backup){
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
  merged.recentVersions=[...b.recentVersions,...a.recentVersions].slice(-8);
+ merged.routeDraws=cleanRouteDraws([...a.routeDraws,...b.routeDraws]);
  for(const k of Object.keys(merged.stats))merged.stats[k]=Math.max(a.stats[k]||0,b.stats[k]||0);
  // Totals are conservative under overlapping device histories; recorded event
  // identities supply lower bounds, not speculative summed usage.
@@ -394,17 +407,39 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  return {url:selection.record.key,key:selection.record.key,reason:'due-review',reviewMode:selection.mode,group:'registry-union',due:due.length};
 }
 function routeEvidence(state,now=Date.now()){
- const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0}));
+ const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0}));
+ for(const e of cleanRouteDraws(state.routeDraws))if(e.at<=now){rows[e.version-1].recentDraws++;for(let i=0;i<e.max;i++){rows[i].eligibleDraws++;rows[i].expectedDraws+=1/e.max}}
  for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.evidence==='delayed'){row.delayed++;if(['good','easy'].includes(event.grade))row.success++}else if(event.evidence==='study')row.study++}
  return rows;
 }
 function versionWeights(max,state,now=Date.now()){
  max=clamp(Math.floor(finite(max,2)),1,11);const recent=state.recentVersions||[],evidence=routeEvidence(state,now);
- return evidence.slice(0,max).map(row=>{const repetition=recent.filter(v=>v===row.version).length;const gap=row.delayed>=6?(row.delayed-row.success+2)/(row.delayed+4):.5;
- // Positive route opportunity remains for every version. Explicit evidence
- // modestly favors repair; it never chases click frequency or indulgence.
- const repair=.90+.20*gap,recency=1/(1+.28*repetition);
- return {value:row.version,weight:repair*recency/Math.sqrt(1+row.draws)};});
+ const history=cleanRouteDraws(state.routeDraws).filter(e=>e.at<=now);
+ const opportunity=(rows,v)=>{let expected=0,seen=0;for(const e of rows){if(e.max>=v){expected+=1/e.max;if(e.version===v)seen++}}return {expected,seen}};
+ const raw=evidence.slice(0,max).map(row=>{
+   const gap=row.delayed>=6?(row.delayed-row.success+2)/(row.delayed+4):.5;
+   const repair=.90+.20*gap;
+   let balance,recency;
+   if(history.length){
+     // A draw from max=1 is a necessary exposure, not a preference.
+     // Compare realized draws to each version's actual eligible opportunities.
+     const all=opportunity(history,row.version),near=opportunity(history.slice(-8),row.version);
+     const deviation=(all.seen-all.expected)/Math.sqrt(all.expected+2);
+     balance=Math.exp(-.55*clamp(deviation,-2,2));
+     recency=1/(1+.28*Math.max(0,near.seen-near.expected));
+   }else{
+     // Old history lacks opportunity denominators; use only a bounded
+     // correction and avoid permanently starving a previously popular route.
+     balance=1/Math.sqrt(1+Math.log1p(row.draws));
+     recency=1/(1+.28*recent.filter(v=>v===row.version).length);
+   }
+   return {value:row.version,weight:repair*recency*balance};
+ });
+ const average=raw.reduce((sum,x)=>sum+x.weight,0)/max;
+ // Reserve 25% uniform route opportunity in the adaptive selection itself.
+ // This is separate from the legacy/AI allocation and cannot select an
+ // out-of-range version or override forced routing.
+ return raw.map(x=>({...x,weight:.75*x.weight+.25*average}));
 }
 function pickVersion(max,state,rng=randomUnit,now=Date.now()){return weightedPick(versionWeights(max,state,now),rng)}
 function sanitizeStudySession(raw,now=Date.now()){
@@ -485,5 +520,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
