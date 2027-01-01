@@ -180,11 +180,23 @@ function identify(raw,base='https://sktoushi.github.io/su/'){let u;try{u=new URL
  const playlistContainer=(/(?:^|\.)(?:youtube\.com|youtu\.be)$/i.test(u.hostname)&&(/\/playlist\/?$/.test(u.pathname)||u.searchParams.has('list')&&!u.searchParams.has('v')&&u.hostname!=='youtu.be'&&!/\/(?:shorts|live)\//.test(u.pathname)))||u.hostname==='open.spotify.com'&&u.pathname.startsWith('/playlist/');
  const stableLanguage=u.hostname==='tatoeba.org'&&/\/sentences\/show\/\d+\/?$/.test(u.pathname);const searchEngine=/(^|\.)(?:google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(u.hostname)&&/search/.test(u.pathname);const randomRoute=/(?:^|[\/_-])(?:all(?:\.html|v\d+)|random(?:izer)?|picker|piker|roll|scheduler)(?:[\/_.-]|$)/i.test(u.pathname)||/randomizer|scheduler/i.test(u.pathname)||u.searchParams.get('roll')==='1';const viewerUnpaged=kind==='reading'&&/viewer|view-now/i.test(u.pathname)&&!u.searchParams.has('page')&&!u.hash.startsWith('#page=');const fixedReading=kind==='reading'&&(u.searchParams.has('page')||u.hash.startsWith('#page='));const stableAdapter=u.hostname==='sktoushi.github.io'&&!u.search&&((u.pathname==='/su/flashcards-ai.html'&&/^#card-[a-f0-9]{64}$/.test(u.hash))||(u.pathname==='/su/political_capital_study_lab-ai.html'&&u.hash==='#card-adapter'));const localNavigation=!stableAdapter&&u.hostname==='sktoushi.github.io'&&u.pathname.startsWith('/su/')&&/\.(?:html?|js)$/i.test(u.pathname)&&!fixedReading;const dynamic=playlistContainer||githubIssueContainer||localNavigation||kind==='visual'||kind==='language'&&!stableLanguage||searchEngine||kind!=='issue'&&(randomRoute||viewerUnpaged);return {key:u.href,url:originalUrl,family,kind,gradable:!dynamic};
 }
-function recordFor(state,source,now){let r=state.records[source.key];if(!r){
+function recordFor(state,source,now,purpose='open'){let r=state.records[source.key];if(!r){
  // A full store is not a reason to delete a graded memory. A new exposure can
  // still be counted without allocating a record; unavailable marks need room.
  const capacity=stateCapacity(state),size=Object.keys(state.records).length;
- if(size>=capacity){const needed=size-capacity+1,evictable=Object.values(state.records).filter(x=>!x.reviews).sort((a,b)=>Math.max(a.last,a.lastAvailabilityAt||0)-Math.max(b.last,b.lastAvailabilityAt||0)||a.key.localeCompare(b.key));if(evictable.length<needed)return null;for(const x of evictable.slice(0,needed)){delete state.records[x.key];(state._pruned||(state._pruned=[])).push(x.key)}}
+ if(size>=capacity){
+  const needed=size-capacity+1,evictable=[];
+  for(const record of Object.values(state.records)){
+   if(record.reviews>0)continue;
+   const activeHold=record.blockedUntil>now;
+   if(activeHold&&purpose==='open')continue;
+   const spaced=!activeHold&&record.exposures>0&&passiveSpacedOpenCount(record)>=2&&record.last<=now&&record.last>=now-60*DAY;
+   evictable.push({record,tier:activeHold?2:spaced?1:0,time:activeHold?record.blockedUntil:Math.max(record.last,record.lastAvailabilityAt||0)});
+  }
+  evictable.sort((a,b)=>a.tier-b.tier||a.time-b.time||a.record.key.localeCompare(b.record.key));
+  if(evictable.length<needed)return null;
+  for(const {record:x} of evictable.slice(0,needed)){delete state.records[x.key];(state._pruned||(state._pruned=[])).push(x.key)}
+ }
  r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,lastScheduleAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,passiveSpacedOpens:0,lastGrade:null,lastScheduledGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',answerKey:'',topic:'',personalEditedAt:{},lastPractice:'',lastConfidence:null,lastRubric:null,lastDelayedRubric:null,lastDelayedRubricAt:0,calibrationGap:0,rateScale:1};state.records[source.key]=r}
  r.family=source.family;return r}
 const SKIP_DELAY=30*MINUTE;
@@ -303,7 +315,7 @@ function delayedSchedule(r,value,state,now,priorExposureAt=0){
 function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explicit',details={}){const canonical=source&&identify(source.key);if(!canonical?.gradable||source.gradable===false||canonical.key!==source.key||!Number.isFinite(now)||now<0||!GRADES.includes(value)||receiptSettled(state,receipt))return null;source=canonical;
  const existing=state.records[source.key];if(existing&&now<Math.max(existing.last||0,existing.lastGradeAt||0,existing.lastAvailabilityAt||0))return null;
  if(!state.records[source.key]?.reviews&&Object.values(state.records).filter(r=>r.reviews>0).length>=stateCapacity(state))return null;
- let r=recordFor(state,source,now);if(!r)return null;const previous=r.interval||DAY,priorEase=r.ease;
+ let r=recordFor(state,source,now,'grade');if(!r)return null;const previous=r.interval||DAY,priorEase=r.ease;
  // Delayed evidence is observed BEFORE opening/revealing the answer. A long
  // reading session cannot increase the claimed independent recall lag. Older
  // callers without a distinct reveal time must still satisfy the minimum
@@ -340,7 +352,7 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
 // Access decisions have their own chronology. A link problem is not a
 // witnessed reading session and must not silently restart passive spacing.
 function availabilityStamp(r){return Math.max(r?.lastGradeAt||0,Number.isFinite(r?.lastAvailabilityAt)?r.lastAvailabilityAt:r?.blockedUntil>0?Math.max(0,r.blockedUntil-7*DAY):0)}
-function markUnavailable(state,source,now=Date.now()){const canonical=source&&identify(source.key);if(!canonical?.gradable||source.gradable===false||canonical.key!==source.key||!Number.isFinite(now)||now<0)return false;source=canonical;const old=state.records[source.key];if(old&&now<Math.max(old.last||0,availabilityStamp(old)))return false;let r=recordFor(state,source,now);if(!r)return false;
+function markUnavailable(state,source,now=Date.now()){const canonical=source&&identify(source.key);if(!canonical?.gradable||source.gradable===false||canonical.key!==source.key||!Number.isFinite(now)||now<0)return false;source=canonical;const old=state.records[source.key];if(old&&now<Math.max(old.last||0,availabilityStamp(old)))return false;let r=recordFor(state,source,now,'availability');if(!r)return false;
  // A duplicate/massed report is not a second confirmed unavailable visit.
  if(r.blockedUntil>now){state.stats.unavailable++;return true}
  const prior=r.blockedUntil>0&&Number.isFinite(r.lastAvailabilityAt)&&now-r.lastAvailabilityAt<=60*DAY?r.availabilityStreak||0:0;
