@@ -203,3 +203,6 @@ Global and family curve fitting excludes forced-route outcomes. The simpler fall
 
 ### Successful association anchor only
 An automatic due-review or immediate discovery comparison requires the most recent exact nonforced Good/Easy receipt to agree with the local record within 45 minutes. Hard/Again, superseded or conflicting receipts, and recently postponed anchors revert to ordinary practice. Existing successful-anchor opportunities and due-share allocation are preserved.
+
+### Passive discovery balance
+Within the existing 25% automatic novelty reserve, compare at least eight distinct recent presentations (up to 32) against the current eligible range weights. A modest 0.60–1.35 multiplier reduces concentration; out-of-scope and duplicate issue identities do not count. No grades, new telemetry, changed registry membership, forcing behavior, or review allocation. This is current-pool browsing diversity, not knowledge or historical route-opportunity evidence.
