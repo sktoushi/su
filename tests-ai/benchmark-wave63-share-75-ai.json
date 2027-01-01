@@ -1,0 +1,400 @@
+{
+  "kind": "21-day synthetic sensitivity over four assumed learner profiles; not actual retention",
+  "seeds": 12,
+  "seedStart": 6200,
+  "strengthMultiplier": 1,
+  "groupMode": false,
+  "candidateShare": 0.75,
+  "baselineHash": "53258ec75181bc0a8bd5c42bc1575b907a2075322802b9a51471f7802c31654a",
+  "candidateHash": "53258ec75181bc0a8bd5c42bc1575b907a2075322802b9a51471f7802c31654a",
+  "results": [
+    {
+      "scenario": {
+        "name": "passive",
+        "pace": 24,
+        "initial": 60,
+        "grade": 0.25,
+        "skip": 0.1,
+        "strength": 1.2
+      },
+      "baseline": {
+        "presented": 504,
+        "opened": 451.417,
+        "graded": 124.167,
+        "delayed": 85,
+        "success": 48,
+        "distinctDelayedSuccess": 26.5,
+        "distinctPresented": 194,
+        "distinctGraded": 57.583,
+        "families": 6,
+        "skips": 52.583,
+        "repeat10m": 0,
+        "association": 10.583,
+        "reviewCount": 341.167,
+        "debt": 101.417,
+        "expectedRetained": 15.591,
+        "modeledRetention": 0.082,
+        "known": 191.167,
+        "backlog": 95.917
+      },
+      "candidate": {
+        "presented": 504,
+        "opened": 451.333,
+        "graded": 119.083,
+        "delayed": 102.25,
+        "success": 55.833,
+        "distinctDelayedSuccess": 27.833,
+        "distinctPresented": 123.167,
+        "distinctGraded": 42.333,
+        "families": 6,
+        "skips": 52.667,
+        "repeat10m": 0,
+        "association": 13.167,
+        "reviewCount": 427.333,
+        "debt": 141.5,
+        "expectedRetained": 13.231,
+        "modeledRetention": 0.109,
+        "known": 122.833,
+        "backlog": 72.583
+      },
+      "paired": {
+        "expectedRetained": {
+          "meanDelta": -2.36,
+          "approx95Interval": [
+            -3.933,
+            -0.788
+          ],
+          "wins": 2,
+          "ties": 0
+        },
+        "success": {
+          "meanDelta": 7.833,
+          "approx95Interval": [
+            1.475,
+            14.192
+          ],
+          "wins": 9,
+          "ties": 1
+        },
+        "distinctDelayedSuccess": {
+          "meanDelta": 1.333,
+          "approx95Interval": [
+            -2.424,
+            5.091
+          ],
+          "wins": 7,
+          "ties": 1
+        },
+        "distinctPresented": {
+          "meanDelta": -70.833,
+          "approx95Interval": [
+            -77.323,
+            -64.343
+          ],
+          "wins": 0,
+          "ties": 0
+        },
+        "backlog": {
+          "meanDelta": -23.333,
+          "approx95Interval": [
+            -26.982,
+            -19.685
+          ],
+          "wins": 0,
+          "ties": 0
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "balanced",
+        "pace": 24,
+        "initial": 80,
+        "grade": 0.7,
+        "skip": 0.1,
+        "strength": 1.5
+      },
+      "baseline": {
+        "presented": 504,
+        "opened": 456.667,
+        "graded": 330.667,
+        "delayed": 231.167,
+        "success": 131.167,
+        "distinctDelayedSuccess": 65.833,
+        "distinctPresented": 197.583,
+        "distinctGraded": 138.083,
+        "families": 6,
+        "skips": 47.333,
+        "repeat10m": 0,
+        "association": 23.583,
+        "reviewCount": 345.583,
+        "debt": 80.167,
+        "expectedRetained": 25.943,
+        "modeledRetention": 0.125,
+        "known": 208.417,
+        "backlog": 165.75
+      },
+      "candidate": {
+        "presented": 504,
+        "opened": 449.75,
+        "graded": 320.333,
+        "delayed": 269.667,
+        "success": 154.583,
+        "distinctDelayedSuccess": 65.167,
+        "distinctPresented": 132.667,
+        "distinctGraded": 98.333,
+        "families": 6,
+        "skips": 54.25,
+        "repeat10m": 0,
+        "association": 23.083,
+        "reviewCount": 424.083,
+        "debt": 101.917,
+        "expectedRetained": 23.429,
+        "modeledRetention": 0.164,
+        "known": 143.417,
+        "backlog": 115.833
+      },
+      "paired": {
+        "expectedRetained": {
+          "meanDelta": -2.513,
+          "approx95Interval": [
+            -4.137,
+            -0.889
+          ],
+          "wins": 2,
+          "ties": 0
+        },
+        "success": {
+          "meanDelta": 23.417,
+          "approx95Interval": [
+            17.796,
+            29.038
+          ],
+          "wins": 12,
+          "ties": 0
+        },
+        "distinctDelayedSuccess": {
+          "meanDelta": -0.667,
+          "approx95Interval": [
+            -5.096,
+            3.763
+          ],
+          "wins": 6,
+          "ties": 2
+        },
+        "distinctPresented": {
+          "meanDelta": -64.917,
+          "approx95Interval": [
+            -70.25,
+            -59.584
+          ],
+          "wins": 0,
+          "ties": 0
+        },
+        "backlog": {
+          "meanDelta": -49.917,
+          "approx95Interval": [
+            -57.724,
+            -42.109
+          ],
+          "wins": 0,
+          "ties": 0
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "recall intensive",
+        "pace": 36,
+        "initial": 100,
+        "grade": 0.95,
+        "skip": 0.05,
+        "strength": 0.9
+      },
+      "baseline": {
+        "presented": 756,
+        "opened": 721.167,
+        "graded": 688,
+        "delayed": 479.583,
+        "success": 239.833,
+        "distinctDelayedSuccess": 124.25,
+        "distinctPresented": 280.917,
+        "distinctGraded": 266.25,
+        "families": 6,
+        "skips": 34.833,
+        "repeat10m": 0,
+        "association": 27.333,
+        "reviewCount": 528.667,
+        "debt": 113.917,
+        "expectedRetained": 27.996,
+        "modeledRetention": 0.091,
+        "known": 307.833,
+        "backlog": 288.083
+      },
+      "candidate": {
+        "presented": 756,
+        "opened": 718.167,
+        "graded": 684.833,
+        "delayed": 583.167,
+        "success": 319.25,
+        "distinctDelayedSuccess": 122.583,
+        "distinctPresented": 182.833,
+        "distinctGraded": 171.833,
+        "families": 6,
+        "skips": 37.833,
+        "repeat10m": 0,
+        "association": 34.083,
+        "reviewCount": 641.583,
+        "debt": 133.833,
+        "expectedRetained": 31.934,
+        "modeledRetention": 0.16,
+        "known": 200.083,
+        "backlog": 172.083
+      },
+      "paired": {
+        "expectedRetained": {
+          "meanDelta": 3.938,
+          "approx95Interval": [
+            1.579,
+            6.297
+          ],
+          "wins": 10,
+          "ties": 0
+        },
+        "success": {
+          "meanDelta": 79.417,
+          "approx95Interval": [
+            65.796,
+            93.037
+          ],
+          "wins": 12,
+          "ties": 0
+        },
+        "distinctDelayedSuccess": {
+          "meanDelta": -1.667,
+          "approx95Interval": [
+            -6.162,
+            2.829
+          ],
+          "wins": 4,
+          "ties": 0
+        },
+        "distinctPresented": {
+          "meanDelta": -98.083,
+          "approx95Interval": [
+            -107.12,
+            -89.047
+          ],
+          "wins": 0,
+          "ties": 0
+        },
+        "backlog": {
+          "meanDelta": -116,
+          "approx95Interval": [
+            -124.096,
+            -107.904
+          ],
+          "wins": 0,
+          "ties": 0
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "overloaded",
+        "pace": 12,
+        "initial": 180,
+        "grade": 0.75,
+        "skip": 0.25,
+        "strength": 0.8
+      },
+      "baseline": {
+        "presented": 252,
+        "opened": 192,
+        "graded": 149.25,
+        "delayed": 108.667,
+        "success": 50.167,
+        "distinctDelayedSuccess": 26.667,
+        "distinctPresented": 111.083,
+        "distinctGraded": 68.167,
+        "families": 6,
+        "skips": 60,
+        "repeat10m": 0,
+        "association": 0,
+        "reviewCount": 177.75,
+        "debt": 50.167,
+        "expectedRetained": 6.237,
+        "modeledRetention": 0.029,
+        "known": 218.667,
+        "backlog": 208.333
+      },
+      "candidate": {
+        "presented": 252,
+        "opened": 188,
+        "graded": 140.833,
+        "delayed": 119,
+        "success": 58.333,
+        "distinctDelayedSuccess": 28.417,
+        "distinctPresented": 90.75,
+        "distinctGraded": 54.5,
+        "families": 6,
+        "skips": 64,
+        "repeat10m": 0,
+        "association": 0,
+        "reviewCount": 213.583,
+        "debt": 66.333,
+        "expectedRetained": 6.656,
+        "modeledRetention": 0.034,
+        "known": 196.833,
+        "backlog": 187.583
+      },
+      "paired": {
+        "expectedRetained": {
+          "meanDelta": 0.419,
+          "approx95Interval": [
+            -1.035,
+            1.874
+          ],
+          "wins": 7,
+          "ties": 0
+        },
+        "success": {
+          "meanDelta": 8.167,
+          "approx95Interval": [
+            3.099,
+            13.234
+          ],
+          "wins": 10,
+          "ties": 0
+        },
+        "distinctDelayedSuccess": {
+          "meanDelta": 1.75,
+          "approx95Interval": [
+            -1.794,
+            5.294
+          ],
+          "wins": 8,
+          "ties": 0
+        },
+        "distinctPresented": {
+          "meanDelta": -20.333,
+          "approx95Interval": [
+            -25.603,
+            -15.064
+          ],
+          "wins": 0,
+          "ties": 0
+        },
+        "backlog": {
+          "meanDelta": -20.75,
+          "approx95Interval": [
+            -24.751,
+            -16.749
+          ],
+          "wins": 0,
+          "ties": 0
+        }
+      }
+    }
+  ]
+}
