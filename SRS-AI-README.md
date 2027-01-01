@@ -170,3 +170,6 @@ One quarter of existing automatic discovery draws may prefer stable sources with
 
 ## Optional new-source mental bridge (wave 37)
 A small share (18% of eligible ordinary new or ungraded discoveries) may display a silent comparison cue referencing the most recent successful, non-forced self-graded source from a different collection. The new destination is already chosen; the cue changes no routing probability or learning count and makes no claim of semantic relevance. If no recently qualified source exists, the new source opens as usual. Preview, forced and nonmixed focused reviews do not enable this hint. The previous source link is local and optional; there is no writing requirement.
+
+## Release-integrity checks
+Run `node tests-ai/release-guard-ai.cjs` from a clean committed checkout before staging a publication. It checks all 666 mapped source and AI counterpart files for readable, nonstub content and requires a clean working tree. After fetching the branch head, run `node tests-ai/release-guard-ai.cjs HEAD FETCH_HEAD` to compare the complete candidate and observed trees without printing file contents. A failure is a publication blocker; recover from the tested immutable commit and verify again. The guard does not change any files and does not replace regression or live browser testing.
