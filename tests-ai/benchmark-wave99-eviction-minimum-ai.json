@@ -1,0 +1,10 @@
+{
+  "records": 50000,
+  "pairedInsertions": 80,
+  "identicalEvictions": 80,
+  "exactFinalState": true,
+  "baselineMeanMs": 62.06,
+  "candidateMeanMs": 33.59,
+  "baselineMedianMs": 58.52,
+  "candidateMedianMs": 29.87
+}
