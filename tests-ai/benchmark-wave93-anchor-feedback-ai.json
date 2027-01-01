@@ -1,0 +1,20 @@
+{
+  "kind": "Synthetic bounded anchor-weight response conditional on bridge offer, not measured insight or retention",
+  "draws": 12000,
+  "old": {
+    "positive": 3000,
+    "negative": 3000,
+    "others": 6000
+  },
+  "next": {
+    "positive": 3450,
+    "negative": 2550,
+    "others": 6000
+  },
+  "controlsPerScenario": 1000,
+  "scenarios": [
+    "no feedback",
+    "wrong-kind feedback"
+  ],
+  "stateUnchanged": true
+}
