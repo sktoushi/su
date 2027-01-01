@@ -11,6 +11,24 @@ const gapLabel=bit=>({1:'Core mechanism',2:'Application',4:'Boundary / counterex
 const gapPractice=bit=>({1:'reconstruct',2:'transfer',4:'boundary'})[bit]||'adaptive';
 const hasGap=(r,bit)=>validGap(bit)!==null&&validRubric(r?.lastRubric)!==null&&!(r.lastRubric&bit);
 const validRoute=x=>Number.isInteger(x)&&x>=1&&x<=11?x:null;
+const PERSONAL_FIELDS=['cue','answerKey','topic'], PERSONAL_LIMITS={cue:240,answerKey:600,topic:60};
+function cleanPersonalEdits(raw,max=Infinity){const out={};for(const k of PERSONAL_FIELDS)if(typeof raw?.[k]==='number'&&Number.isFinite(raw[k])&&raw[k]>0&&raw[k]<=max)out[k]=raw[k];return out}
+function updatePersonalFields(record,values,at){
+ if(!record||!Number.isFinite(at)||at<=0)return record;
+ const edits=record.personalEditedAt=cleanPersonalEdits(record.personalEditedAt);
+ for(const k of PERSONAL_FIELDS){if(typeof values?.[k]!=='string')continue;const next=values[k].trim().slice(0,PERSONAL_LIMITS[k]);if(next!==record[k]){record[k]=next;edits[k]=at}}
+ return record;
+}
+function mergePersonalFields(l,r,include){
+ const fields={},edits={};for(const k of PERSONAL_FIELDS){
+   // A field's explicit edit timestamp, not an unrelated review, establishes
+   // which value is newer. Untimestamped legacy conflicts favor the local
+   // copy: an empty value might be an intentional deletion.
+   const lt=l?.personalEditedAt?.[k],rt=r?.personalEditedAt?.[k];
+   const takeRemote=include&&r&&(!l||(Number.isFinite(rt)&&rt>(lt??l.lastGradeAt??0)));
+   const src=takeRemote?r:l;fields[k]=src?.[k]||'';const clock=src?.personalEditedAt?.[k];if(clock>0)edits[k]=clock;
+ }return {...fields,personalEditedAt:edits};
+}
 const validReceipt=x=>typeof x==='string'&&x.length<=100&&!!x.trim();
 const validStudyId=x=>typeof x==='string'&&/^[a-z0-9-]{8,80}$/i.test(x)?x:null;
 function receiptSettled(state,id){return !validReceipt(id)||(state.receipts||[]).includes(id)||(state.events||[]).some(e=>e.id===id)}
@@ -26,9 +44,9 @@ function cleanPresentationTimes(rows){
 function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
  // Validate persisted records individually; corrupted storage cannot poison probabilities.
  const entries=Object.entries(raw.records).filter(([k,v])=>typeof k==='string'&&k.length<=1500&&identify(k)?.key===k&&v&&typeof v==='object'&&Number.isFinite(v.due)&&Number.isFinite(v.last)&&v.due>=0&&v.last>=0).sort((a,b)=>Number(b[1].reviews>0)-Number(a[1].reviews>0)||b[1].last-a[1].last).slice(0,s.capacity);
- for(const [k,v] of entries){s.records[k]={key:k,url:k,last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),lastScheduleAt:Math.max(0,Math.min(finite(v.lastScheduleAt,v.lastGradeAt??(v.reviews>0?v.last:0)),finite(v.lastGradeAt,v.last))),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,lastScheduledGrade:GRADES.includes(v.lastScheduledGrade)?v.lastScheduledGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',answerKey:typeof v.answerKey==='string'?v.answerKey.slice(0,600):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',lastConfidence:validConfidence(v.lastConfidence),lastRubric:validRubric(v.lastRubric),calibrationGap:clamp(finite(v.calibrationGap),0,1),rateScale:clamp(finite(v.rateScale,1),.80,1.25),family:typeof v.family==='string'?v.family.slice(0,120):''}}
- s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500).slice(-RECENT_LIMIT):[];
- s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500).slice(-RECENT_LIMIT):[];
+ for(const [k,v] of entries){s.records[k]={key:k,url:k,last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),lastScheduleAt:Math.max(0,Math.min(finite(v.lastScheduleAt,v.lastGradeAt??(v.reviews>0?v.last:0)),finite(v.lastGradeAt,v.last))),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,lastScheduledGrade:GRADES.includes(v.lastScheduledGrade)?v.lastScheduledGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',answerKey:typeof v.answerKey==='string'?v.answerKey.slice(0,600):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',personalEditedAt:cleanPersonalEdits(v.personalEditedAt,Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0))),lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',lastConfidence:validConfidence(v.lastConfidence),lastRubric:validRubric(v.lastRubric),calibrationGap:clamp(finite(v.calibrationGap),0,1),rateScale:clamp(finite(v.rateScale,1),.80,1.25),family:typeof v.family==='string'?v.family.slice(0,120):''}}
+ s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
+ s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
  s.recentVersions=Array.isArray(raw.recentVersions)?raw.recentVersions.filter(x=>Number.isInteger(x)&&x>=1&&x<=11).slice(-8):[];
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(validReceipt).slice(-400):[];
@@ -40,18 +58,18 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
 }
 function backupState(state,includePersonal=false,now=Date.now()){
  const s=sanitizeState(state,stateCapacity(state));
- if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';}
+ if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';r.personalEditedAt={};}
  return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
 }
 function mergeBackup(current,backup){
  if(!backup||backup.schema!=='srs-ai-learning-backup-v1'||backup.state?.version!==VERSION||typeof backup.state.records!=='object'||Array.isArray(backup.state.records))throw Error('Unrecognized SRS backup format');
  const capacity=stateCapacity(current);if(Object.values(backup.state.records).filter(r=>r?.reviews>0).length>capacity)throw Error('Backup has more graded records than this local learning store can hold; no records were merged');
- const a=sanitizeState(current,capacity),b=sanitizeState(backup.state,capacity),merged=newState(capacity);
+ const a=sanitizeState(current,capacity),b=sanitizeState(backup.state,capacity),merged=newState(capacity),include=backup.includes_cues===true;
  for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
-   const l=a.records[key],r=b.records[key];if(!l||!r){merged.records[key]={...(l||r)};continue}
+   const l=a.records[key],r=b.records[key];if(!l||!r){merged.records[key]={...(l||r),...mergePersonalFields(l,r,include)};continue}
    // Last graded evidence wins scheduling; mere browsing never overrides it.
    const newer=(r.lastGradeAt||0)>(l.lastGradeAt||0)||(r.lastGradeAt||0)===(l.lastGradeAt||0)&&r.reviews>l.reviews?r:l;
-   merged.records[key]={...newer,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),cue:newer.cue||l.cue||r.cue||'',answerKey:newer.answerKey||l.answerKey||r.answerKey||'',topic:newer.topic||l.topic||r.topic||''};
+   merged.records[key]={...newer,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),...mergePersonalFields(l,r,include)};
  }
  if(Object.values(merged.records).filter(r=>r.reviews>0).length>capacity)throw Error('Merged backup would exceed the graded-record limit. No records were discarded or merged.');
  merged.events=[...new Map([...(a.events||[]),...(b.events||[])].sort((x,y)=>x.at-y.at).map(e=>[e.id,e])).values()].slice(-512);
@@ -75,7 +93,7 @@ function recentEvidence(state,now=Date.now(),days=7){
 }
 // Full destination is not uploaded. Refuse to retain signed or credential-like URLs.
 function identify(raw,base='https://sktoushi.github.io/su/'){let u;try{u=new URL(String(raw),base)}catch{return null}if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.href.length>1500)return null;
- const protectedKeys=/^(?:jwt|token|access_token|auth|authorization|signature|sig|key|api_key|x-amz-.+|code|password)$/i;
+ const protectedKeys=/^(?:jwt|token|access_?token|id_?token|refresh_?token|oauth_?token|auth|authorization|signature|sig|key|api_?key|x-amz-.+|x-goog-.+|awsaccesskeyid|client_?secret|session_?id|code|password)$/i;
  if([...u.searchParams.keys()].some(k=>protectedKeys.test(k))||(u.hash.includes('=')&&[...new URLSearchParams(u.hash.slice(1)).keys()].some(k=>protectedKeys.test(k))))return null;
  if(/(?:private-user-images\.githubusercontent\.com|accounts\.google\.com|login\.microsoftonline\.com)$/i.test(u.hostname))return null;
  const originalUrl=u.href;const commentAnchor=/^#(?:issuecomment-\d+|discussion_r\d+|issue-\d+)$/.test(u.hash)?u.hash:'';const readingAnchor=/^#(?:page=\d+|t=\d+(?:s)?|[A-Za-z][A-Za-z0-9_-]{0,80})$/.test(u.hash)?u.hash:'';u.hash=readingAnchor;for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||['fbclid','gclid','si','drli','usp'].includes(k))u.searchParams.delete(k);
@@ -91,7 +109,7 @@ function recordFor(state,source,now){let r=state.records[source.key];if(!r){
  // still be counted without allocating a record; unavailable marks need room.
  const capacity=stateCapacity(state),size=Object.keys(state.records).length;
  if(size>=capacity){const needed=size-capacity+1,evictable=Object.values(state.records).filter(x=>!x.reviews).sort((a,b)=>a.last-b.last||a.key.localeCompare(b.key));if(evictable.length<needed)return null;for(const x of evictable.slice(0,needed)){delete state.records[x.key];(state._pruned||(state._pruned=[])).push(x.key)}}
- r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,lastScheduleAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,lastGrade:null,lastScheduledGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',answerKey:'',topic:'',lastPractice:'',lastConfidence:null,lastRubric:null,calibrationGap:0,rateScale:1};state.records[source.key]=r}
+ r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,lastScheduleAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,lastGrade:null,lastScheduledGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',answerKey:'',topic:'',personalEditedAt:{},lastPractice:'',lastConfidence:null,lastRubric:null,calibrationGap:0,rateScale:1};state.records[source.key]=r}
  return r}
 function notePresented(state,source,now=Date.now()){if(!source)return;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT);state.presentationTimes=cleanPresentationTimes([...(state.presentationTimes||[]),{key:source.key,at:now}])}
 function noteOpen(state,source,now=Date.now()){if(!source)return;let r=source.gradable===false?null:recordFor(state,source,now);if(r){r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
@@ -436,5 +454,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
