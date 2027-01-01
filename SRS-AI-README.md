@@ -215,3 +215,6 @@ An already graded item opened without a subsequent grade is excluded from ordina
 
 ### Passive spaced re-exposure
 Within at most 15% of ordinary automatic discovery (after reserving the existing novelty lane), revisit an eligible stable ungraded source previously opened after 1/3/7/14/30 days according to actual opening count. This is not self-rated or independent recall, does not alter durable grades/due schedules, and respects scope, presentation cooldown, skips, unavailable sources and forced modes. The tradeoff is fewer novel sources in exchange for spaced re-exposure. The review prompt is optional and requires no rating. Results were checked in two synthetic learner sensitivity sets; no actual comprehension claim.
+
+### Spacing integrity for passive encounters
+Only witnessed time-separated ungraded openings increase the bounded 1–5 passive spacing stage. Rapid reopens remain raw exposure counts but cannot inflate the gap. Legacy snapshots migrate conservatively to stage one if previously opened; backup merges use a bounded maximum, never sum competing histories. Actual graded scheduling is unchanged.
