@@ -231,3 +231,10 @@ test('actual automatic route selection records max context; preview and forced s
  const q=fullPage('all503020-scheduler-ai.html?max=11&mode=ai&entry=1&version=5',local,session);actualScripts(q,'all503020-scheduler-ai.html');await awaitMove(q);
  assert.equal(q.context.AISRS.loadState().routeDraws.length,1);
 });
+test('association context survives actual receipt only for validated distinct local due source pair, never preview',()=>{
+ const local=new Store(),session=new Store(),aKey='https://example.invalid/a',bKey='https://example.invalid/b';let p=page('allv3-ai.html',local,session),a=boot(p),C=p.context.SRSCore,now=Date.now(),s=C.newState();
+ for(const [key,topic] of [[aKey,'capacity'],[bKey,'risk']]){const r=C.grade(s,C.identify(key),'good','grade-'+topic,now-2*C.DAY,'study');r.topic=topic;r.due=now-C.MINUTE}
+ a.saveState(s);a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});p=page(p.moves[0],local,session);a=boot(p);assert.equal(a.readPending().association.anchorKey,aKey);assert.equal(a.readPending().reason,'association-review');
+ p=page('allv3-ai.html?preview=1',local,session);a=boot(p);a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
+ p=page('allv3-ai.html',local,session);a=boot(p);a.deliver(bKey,{reason:'association-review',association:{anchorKey:bKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
+});

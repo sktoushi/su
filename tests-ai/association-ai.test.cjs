@@ -1,0 +1,13 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../common/srs-engine-ai.js'),fs=require('node:fs'),path=require('node:path');
+const now=1700000000000,D=C.DAY;
+function fixture(){const s=C.newState(),cfg={repositories:{stash1:{username:'example',issueStartNumber:1,issueEndNumber:100},stash2:{username:'example',issueStartNumber:1,issueEndNumber:100},stash3:{username:'example',issueStartNumber:1,issueEndNumber:100}}};
+ for(const [i,repo,topic] of [[1,'stash1','capacity'],[2,'stash1','capacity'],[3,'stash2','judgment'],[4,'stash3','risk'],[5,'stash1','learning']]){const source=C.identify('https://github.com/example/'+repo+'/issues/'+i);const r=C.grade(s,source,'good','seed-'+i,now-2*D,'study');r.topic=topic;r.due=now-C.MINUTE}
+ const key='https://github.com/example/stash1/issues/1';C.grade(s,C.identify(key),'good','anchor',now-5*C.MINUTE,'delayed');return {s,cfg,key};
+}
+test('a bounded association choice deliberately juxtaposes a real recent graded anchor with eligible due different-topic evidence',()=>{const {s,cfg,key}=fixture(),r=C.pickGlobalDue(cfg,s,()=>0,now);assert.equal(r.reason,'association-review');assert.equal(r.association.anchorKey,key);assert.equal(r.association.kind,'transfer');assert.notEqual(s.records[r.key].topic,s.records[key].topic);assert(C.reviewPriority(s.records[r.key],now)>0);assert(r.key!==key)});
+test('unlabeled candidates are coarse variety, not a claimed semantic relationship',()=>{const {s,cfg,key}=fixture();for(const r of Object.values(s.records))r.topic='';let p=C.pickGlobalDue(cfg,s,()=>0,now);assert.equal(p.association.kind,'variety');assert.equal(p.association.anchorKey,key);assert.notEqual(s.records[p.key].family,s.records[key].family)});
+test('association never replaces urgent recovery, bypasses live membership or overrides a cooling candidate',()=>{const {s,cfg,key}=fixture(),r=s.records['https://github.com/example/stash2/issues/3'];r.lastScheduledGrade='again';r.lastGradeAt=now-30*C.MINUTE;r.last=r.lastGradeAt;r.due=now-C.MINUTE;const p=C.pickGlobalDue(cfg,s,()=>0,now);assert.equal(p.reason,'due-review');
+ r.lastScheduledGrade='good';for(const row of Object.values(s.records))if(row.key!==key&&row.family!=='example/stash1')C.notePresented(s,C.identify(row.key),now-C.MINUTE);
+ let a=C.pickGlobalDue(cfg,s,()=>0,now);assert(a);assert(!a.key.includes('/stash2/')&&!a.key.includes('/stash3/'));
+});
+test('association not taken outside ordinary due share and no anchor means ordinary due selection',()=>{const {s,cfg}=fixture();assert.equal(C.pickGlobalDue(cfg,s,()=>.99,now),null);s.events=s.events.filter(e=>e.id!=='anchor');const p=C.pickGlobalDue(cfg,s,()=>0,now);assert.equal(p.reason,'due-review')});
