@@ -108,7 +108,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
   for(const e of raw.events){if(!e||!validReceipt(e.id)||!Number.isFinite(e.at)||e.at<0||!GRADES.includes(e.grade)||!['delayed','study','legacy-explicit'].includes(e.evidence)||ids.has(e.id))continue;
    const src=identify(e.key);if(src?.key!==e.key)continue;ids.add(e.id);valid.push({e,excludedDynamic:src.gradable===false});
   }
-  s.events=valid.sort((a,b)=>a.e.at-b.e.at).slice(-512).map(({e,excludedDynamic})=>({id:e.id,key:e.key,...(excludedDynamic?{excludedDynamic:true}:{}),at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,lagRatio:typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
+  s.events=valid.sort((a,b)=>a.e.at-b.e.at).slice(-512).map(({e,excludedDynamic})=>({id:e.id,key:e.key,...(excludedDynamic?{excludedDynamic:true}:{}),at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,...(e.routeScoped===true?{routeScoped:true}:{}),lagRatio:typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
  // Backfill old snapshots only from retained exact delayed events, never
  // from a latest rubric whose independent/assisted origin is unknown.
  for(const e of s.events){const r=s.records[e.key];if(r&&!e.excludedDynamic&&e.evidence==='delayed'&&validRubric(e.rubric)!==null&&e.at<=r.lastGradeAt&&e.at>=(r.lastDelayedRubricAt||0)){r.lastDelayedRubric=e.rubric;r.lastDelayedRubricAt=e.at}}
@@ -198,9 +198,10 @@ function calibration(state,now=Date.now()){
  const observations=(state.events||[]).filter(x=>!x.excludedDynamic&&x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY);
  // Forced routes still grade the individual item, but cannot bias the
  // archive-wide model. Cap each distinct source at four observations.
- const forcedExcluded=observations.filter(x=>x.routeForced).length;
- const e=observations.filter(x=>!x.routeForced).sort((a,b)=>a.at-b.at).slice(-80);
- if(!e.length)return {n:0,sources:0,effective:0,forcedExcluded,actual:null,predicted:null,brier:null,factor:1};
+ const forcedExcluded=observations.filter(x=>x.routeForced).length,scopedExcluded=observations.filter(x=>!x.routeForced&&x.routeScoped).length;
+ const scopeNotice=scopedExcluded?{scopedExcluded}:{};
+ const e=observations.filter(x=>!x.routeForced&&!x.routeScoped).sort((a,b)=>a.at-b.at).slice(-80);
+ if(!e.length)return {n:0,sources:0,effective:0,forcedExcluded,...scopeNotice,actual:null,predicted:null,brier:null,factor:1};
  let actual=0,predicted=0,brier=0,weightedError=0,effective=0;
  const counts=new Map();
  for(const x of e)counts.set(x.key,(counts.get(x.key)||0)+1);
@@ -210,7 +211,7 @@ function calibration(state,now=Date.now()){
  // evidence can adjust the fallback interval, with no correction from one card.
  const confidence=clamp((effective-12)/35,0,1)*clamp((counts.size-3)/5,0,1);
  const factor=clamp(1+confidence*(weightedError/effective)*.38,.82,1.08);
- return {n:e.length,sources:counts.size,effective,forcedExcluded,actual,predicted,brier,factor};
+ return {n:e.length,sources:counts.size,effective,forcedExcluded,...scopeNotice,actual,predicted,brier,factor};
 }
 function selfCalibration(state,now=Date.now()){
  const events=(state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&validConfidence(e.confidence)!==null&&e.at<=now&&e.at>=now-60*DAY);
@@ -251,7 +252,7 @@ function curveFit(rows,prior=1,{minSample=36,scope='global',maxAdjustment=.25}={
  return {...base,...support,holdoutN:test.length,baselineBrier:baseline,validatedBrier:valid,accepted,scale:accepted?candidate:prior};
 }
 function forgettingCurve(state,now=Date.now(),family=null){
- const rows=(state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&!e.routeForced&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
+ const rows=(state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&!e.routeForced&&!e.routeScoped&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
  const globalFit=curveFit(rows,1);
  if(!family)return globalFit;
  const local=rows.filter(e=>state.records[e.key]?.family===family);
@@ -325,7 +326,7 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
  if(isStudy){r.interval=Math.min(r.interval,value==='easy'?DAY:value==='good'?12*60*MINUTE:6*60*MINUTE);if(value==='good'||value==='easy')r.ease=priorEase;}
  if(keepSchedule){r.interval=previous;r.stability=priorStability;r.ease=priorEase;}
 
- state.skipTimes=(state.skipTimes||[]).filter(x=>x.key!==source.key);r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;if(r.blockedUntil>0||Number.isFinite(r.lastAvailabilityAt))r.lastAvailabilityAt=now;r.blockedUntil=0;delete r.availabilityStreak;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,lagRatio:isDelayed&&cleanCalibration?lagRatio:null});if(state.events.length>1&&state.events.at(-2).at>now)state.events.sort((a,b)=>a.at-b.at);state.events=state.events.slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
+ state.skipTimes=(state.skipTimes||[]).filter(x=>x.key!==source.key);r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;if(r.blockedUntil>0||Number.isFinite(r.lastAvailabilityAt))r.lastAvailabilityAt=now;r.blockedUntil=0;delete r.availabilityStreak;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,...(details?.routeScoped===true?{routeScoped:true}:{}),lagRatio:isDelayed&&cleanCalibration?lagRatio:null});if(state.events.length>1&&state.events.at(-2).at>now)state.events.sort((a,b)=>a.at-b.at);state.events=state.events.slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
 // Access decisions have their own chronology. A link problem is not a
 // witnessed reading session and must not silently restart passive spacing.
 function availabilityStamp(r){return Math.max(r?.lastGradeAt||0,Number.isFinite(r?.lastAvailabilityAt)?r.lastAvailabilityAt:r?.blockedUntil>0?Math.max(0,r.blockedUntil-7*DAY):0)}
@@ -804,7 +805,7 @@ function routeEvidence(state,now=Date.now()){
  const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0,distinctDelayed:0,effectiveDelayed:0,effectiveSuccess:0}));
  const samples=Array.from({length:11},()=>new Map());
  for(const e of cleanRouteDraws(state.routeDraws))if(e.at<=now){rows[e.version-1].recentDraws++;for(let i=0;i<e.max;i++){rows[i].eligibleDraws++;rows[i].expectedDraws+=1/e.max}}
- for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.excludedDynamic||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.evidence==='delayed'){row.delayed++;const ok=['good','easy'].includes(event.grade);if(ok)row.success++;
+ for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.excludedDynamic||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.routeScoped){row.scoped=(row.scoped||0)+1;continue}if(event.evidence==='delayed'){row.delayed++;const ok=['good','easy'].includes(event.grade);if(ok)row.success++;
    if(typeof event.key==='string'&&identify(event.key)?.key===event.key){const map=samples[version-1],entry=map.get(event.key)||{n:0,success:0};entry.n++;entry.success+=Number(ok);map.set(event.key,entry);}
   }else if(event.evidence==='study')row.study++}
  // A repeated outcome from the same source is not independent evidence of

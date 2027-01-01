@@ -112,7 +112,7 @@ function reconcileStudySessions(state){if(preview)return;const list=getJSON(nati
 function receiptSettled(s,id){return typeof CORE.receiptSettled==='function'?CORE.receiptSettled(s,id):typeof id!=='string'||!id.trim()||id.length>100||(s.receipts||[]).includes(id)||(s.events||[]).some(e=>e.id===id)}
 function reconcilePendingGrade(state,p){const event=(state.events||[]).find(e=>e.id===p.id&&e.key===p.source?.key&&e.at>=p.created);if(event&&(!event.studyId||event.studyId===p.run?.studyId)){settleStudy(p,'grade');p.graded=true;savePending(p);return true}return false}
 
-function newRun(opts={}){const study=getStudySession(opts.studyId),run={id:runId(),started:Date.now(),trace:[],max:study?.max??Math.max(1,Math.min(11,Math.floor(Number(opts.max)||2))),preview,forced:opts.forced??null,nextMode:opts.nextMode??'adaptive',studyId:study?.id??null};putJSON(nativeSession,SESSION_KEY,run);return run}
+function newRun(opts={}){const study=getStudySession(opts.studyId),run={id:runId(),started:Date.now(),trace:[],max:study?.max??Math.max(1,Math.min(11,Math.floor(Number(opts.max)||2))),preview,forced:opts.forced??null,nextMode:opts.nextMode??'adaptive',studyId:study?.id??null,...(opts.scoped===true||study&&study.mode!=='mixed'?{scoped:true}:{})};putJSON(nativeSession,SESSION_KEY,run);return run}
 function getRun(){let r=getJSON(nativeSession,SESSION_KEY,null);if(!r||!Array.isArray(r.trace)||Date.now()-r.started>20*60*1000||r.preview!==preview)r=newRun({max:r?.max||params.get('max')||11,preview,studyId:r?.studyId});return r;}
 function appendTrace(label){const r=getRun();r.trace.push(String(label).slice(0,220));r.trace=r.trace.slice(-24);putJSON(nativeSession,SESSION_KEY,r);return r}
 function thatPath(u){try{return new URL(u,location.href).pathname.slice(ROOT_PATH.length)}catch{return ''}}
@@ -152,7 +152,7 @@ function deliver(raw,options={}){
 }
 function reviewIndependently(raw,options={}){
  if(navigationCommitted||navigationQueued)return null;
- newRun({max:options.max??getRun().max??11,preview,forced:null,studyId:null});
+ newRun({max:options.max??getRun().max??11,preview,forced:null,studyId:null,scoped:true});
  return deliver(raw,options);
 }
 function navigate(raw,replace=true){if(navigationCommitted||navigationQueued)return null;const r=mapURL(raw);if(r.kind==='explicit-legacy')return hardNavigate(r.url,replace);if(r.kind==='invalid')return showError('Unsafe or invalid destination was not opened.',null);if(r.kind==='unknown-local')return showError('A legacy-derived local path is outside the audited AI graph. It was not opened automatically.',r.url);
@@ -176,7 +176,8 @@ function gradeChange(s,grade,cue,topic,practice,rubric=null,answerKey){
  if(receiptSettled(s,p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
  const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
  const now=Date.now();if(now<openedAt||now<Math.max(prior?.last||0,prior?.lastGradeAt||0,prior?.lastAvailabilityAt||0)){stateError='Device clock precedes the last recorded event; no grade was saved.';return null}
- const r=CORE.grade(s,p.source,grade,p.id,now,p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,studyId:p.run?.studyId,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
+ const study=getStudySession(p.run?.studyId),scoped=!!p.run?.scoped||!!(study&&study.mode!=='mixed');
+ const r=CORE.grade(s,p.source,grade,p.id,now,p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,studyId:p.run?.studyId,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced,routeScoped:scoped});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
  if(CORE.updatePersonalFields)CORE.updatePersonalFields(r,{cue,answerKey,topic},r.lastGradeAt);else{if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof answerKey==='string')r.answerKey=answerKey.trim().slice(0,600);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);}if(typeof practice==='string')r.lastPractice=practice.slice(0,40);return {p,r};
 }
 function finishGrade(change){settleStudy(change.p,'grade');change.p.graded=true;savePending(change.p);return change.r}
