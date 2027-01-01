@@ -1,0 +1,18 @@
+{
+  "kind": "Synthetic reading-only sessions; opportunity count, not measured cognition",
+  "seeds": 24,
+  "drawsPerSeed": 600,
+  "exactDestinations": 14400,
+  "old": {
+    "bridges": 11.29,
+    "previouslyRead": 11.29,
+    "newSource": 0,
+    "uniquePairs": 11.29
+  },
+  "next": {
+    "bridges": 30.63,
+    "previouslyRead": 12.5,
+    "newSource": 18.13,
+    "uniquePairs": 30.63
+  }
+}

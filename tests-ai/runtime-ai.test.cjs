@@ -414,3 +414,9 @@ test('an intervening reveal in another tab downgrades unsettled older grade to s
  tick+=2*C.MINUTE;let q=page('allv3-ai.html',local,session2,{Date:SimDate}),b=boot(q);b.deliver(key);q=page(q.moves[0],local,session2,{Date:SimDate});b=boot(q);assert(b.openPending(false));
  tick+=C.MINUTE;assert(a.gradePending('good'));assert.equal(a.loadState().events.at(-1).evidence,'study');
 });
+
+test('ordinary passive discovery handoff records an optional bridge without grading or modifying destination',()=>{
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ const local=new Store(),session=new Store(),p=page('allv3-ai.html',local,session,{Date:SimDate}),a=boot(p),C=p.context.SRSCore,s=C.newState(),anchor=C.identify('https://github.com/example/stash1/issues/2'),target=C.identify('https://github.com/example/stash2/issues/3');C.noteOpen(s,anchor,tick-4*C.DAY);C.noteOpen(s,anchor,tick-2*C.DAY);assert(a.saveState(s));
+ const real=C.discoveryBridge;C.discoveryBridge=(state,source)=>real(state,source,tick,()=>0);a.newRun({max:11});a.deliver(target.url,{reason:'new-or-ungraded'});const receipt=a.readPending();assert.equal(receipt.source.key,target.key);assert.equal(receipt.association.kind,'passive-discovery');assert.equal(receipt.association.anchorKey,anchor.key);const after=a.loadState();assert.equal(after.stats.graded,0);assert.equal(after.associationPairs.length,1);assert(!after.records[target.key]);
+});
