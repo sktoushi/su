@@ -369,3 +369,30 @@ test('backup preserves independent comprehension observation across newer unasse
  const r=a.records[u.key];r.lastDelayedRubric=0;r.lastDelayedRubricAt=n+3*C.DAY;
  assert.equal(C.sanitizeState(a).records[u.key].lastDelayedRubric,null);
 });
+test('a period of max=1 does not count as an avoidable preference when max expands',()=>{
+ const t=1700000000000,s=C.newState();s.versionPicks[1]=10000;s.recentVersions=Array(8).fill(1);
+ s.routeDraws=Array.from({length:96},(_,i)=>({id:'route-'+i,at:t+i,max:1,version:1}));
+ const weights=C.versionWeights(11,s,t+1000),share=weights[0].weight/weights.reduce((a,x)=>a+x.weight,0);
+ assert(share>=.085&&share<=.095,share);assert(weights.every(x=>x.weight>0));
+});
+test('a route with huge legacy exposure still has a substantial positive opportunity floor',()=>{
+ const s=C.newState();s.versionPicks[1]=10000000;const weights=C.versionWeights(11,s);
+ const p=weights[0].weight/weights.reduce((a,x)=>a+x.weight,0);
+ assert(p>=.25/11,p);
+});
+test('automatic route records retain context and deduplicate bounded backup history',()=>{
+ const t=1700000000000,s=C.newState();
+ for(let i=0;i<140;i++)assert(C.noteRouteDraw(s,5,1+i%5,'route-'+i,t+i));
+ assert.equal(s.routeDraws.length,96);assert.equal(s.routeDraws[0].id,'route-44');
+ assert(!C.noteRouteDraw(s,5,1,'route-139',t+141));assert(!C.noteRouteDraw(s,2,5,'wrong',t+140));
+ const newer=C.sanitizeState(s);C.noteRouteDraw(newer,11,10,'route-new',t+200);
+ const merged=C.mergeBackup(newer,C.backupState(s));
+ assert.equal(merged.routeDraws.length,96);assert.equal(merged.routeDraws.at(-1).id,'route-new');assert.equal(new Set(merged.routeDraws.map(x=>x.id)).size,96);
+ assert.equal(merged.versionPicks[10],1);
+});
+test('avoidably repeated route has lower weight while every eligible route retains the explicit opportunity floor',()=>{
+ const t=1700000000000,s=C.newState();
+ for(let i=0;i<40;i++)C.noteRouteDraw(s,4,1,'biased-'+i,t+i);
+ const w=C.versionWeights(4,s,t+100);
+ assert(w[0].weight<w[1].weight);assert(w.every(x=>x.weight/w.reduce((sum,y)=>sum+y.weight,0)>=.25/4));
+});

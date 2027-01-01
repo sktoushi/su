@@ -1,0 +1,125 @@
+{
+  "kind": "synthetic opportunity fairness, not cognition outcomes",
+  "seeds": [
+    5300,
+    5301,
+    5302,
+    5303,
+    5304,
+    5305,
+    5306,
+    5307,
+    5308,
+    5309,
+    5310,
+    5311,
+    5312,
+    5313,
+    5314,
+    5315,
+    5316,
+    5317,
+    5318,
+    5319,
+    5320,
+    5321,
+    5322,
+    5323,
+    5324,
+    5325,
+    5326,
+    5327,
+    5328,
+    5329,
+    5330,
+    5331,
+    5332,
+    5333,
+    5334,
+    5335,
+    5336,
+    5337,
+    5338,
+    5339
+  ],
+  "baselineSha256": "3129d661e483ed731cc54d871edcc072572de79cd9d0f761d3e3524843c8928d",
+  "candidateSha256": "bc22b55c7c70af2313df35292fe5fe1c6e995436a5aaa7484cce5d2a5a856dba",
+  "cases": [
+    {
+      "scenario": "max1 then max11",
+      "baseline": {
+        "coverage": 10.15,
+        "absDeviation": 14.44,
+        "v1": 0.18,
+        "v2": 4.1,
+        "expectedV1": 3.64,
+        "expectedV2": 3.64
+      },
+      "candidate": {
+        "coverage": 10.98,
+        "absDeviation": 12.05,
+        "v1": 3.75,
+        "v2": 3.55,
+        "expectedV1": 3.64,
+        "expectedV2": 3.64
+      }
+    },
+    {
+      "scenario": "max2 then max11",
+      "baseline": {
+        "coverage": 9.5,
+        "absDeviation": 17.67,
+        "v1": 0.28,
+        "v2": 0.3,
+        "expectedV1": 3.64,
+        "expectedV2": 3.64
+      },
+      "candidate": {
+        "coverage": 10.95,
+        "absDeviation": 12.58,
+        "v1": 3.65,
+        "v2": 3.45,
+        "expectedV1": 3.64,
+        "expectedV2": 3.64
+      }
+    },
+    {
+      "scenario": "stable max11",
+      "baseline": {
+        "coverage": 11,
+        "absDeviation": 32.76,
+        "v1": 37.17,
+        "v2": 35.53,
+        "expectedV1": 36.36,
+        "expectedV2": 36.36
+      },
+      "candidate": {
+        "coverage": 11,
+        "absDeviation": 24.38,
+        "v1": 36.7,
+        "v2": 36.2,
+        "expectedV1": 36.36,
+        "expectedV2": 36.36
+      }
+    },
+    {
+      "scenario": "frequently mixed max",
+      "baseline": {
+        "coverage": 11,
+        "absDeviation": 66.68,
+        "v1": 98.9,
+        "v2": 66.2,
+        "expectedV1": 122.45,
+        "expectedV2": 72.45
+      },
+      "candidate": {
+        "coverage": 11,
+        "absDeviation": 23.82,
+        "v1": 122.28,
+        "v2": 71.2,
+        "expectedV1": 122.45,
+        "expectedV2": 72.45
+      }
+    }
+  ]
+}

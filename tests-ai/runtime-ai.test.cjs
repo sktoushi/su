@@ -223,3 +223,11 @@ test('actual receipt saves a deletion timestamp independently and an older perso
  const current=a.loadState(),r=current.records[src];assert.equal(r.answerKey,'');assert.equal(r.personalEditedAt.answerKey,tick);assert.equal(r.personalEditedAt.cue,tick-86400000);
  assert.equal(p.context.SRSCore.mergeBackup(current,older).records[src].answerKey,'');
 });
+test('actual automatic route selection records max context; preview and forced scheduler do not',async()=>{
+ const local=new Store(),session=new Store();let p=page('all503020-scheduler-ai.html',local,session),a=boot(p);
+ const picked=await a.choosePathLocked(3),state=a.loadState();assert(picked>=1&&picked<=3);
+ assert.equal(state.routeDraws.length,1);assert.equal(state.routeDraws[0].max,3);assert.equal(state.routeDraws[0].version,picked);
+ p=page('all503020-scheduler-ai.html?preview=1',local,session);a=boot(p);assert(await a.choosePathLocked(11));assert.equal(a.loadState().routeDraws.length,1);
+ const q=fullPage('all503020-scheduler-ai.html?max=11&mode=ai&entry=1&version=5',local,session);actualScripts(q,'all503020-scheduler-ai.html');await awaitMove(q);
+ assert.equal(q.context.AISRS.loadState().routeDraws.length,1);
+});
