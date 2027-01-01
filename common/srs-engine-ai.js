@@ -56,6 +56,14 @@ function cleanAssociationPairs(rows){
  }
  return [...latest.values()].sort((a,b)=>a.at-b.at).slice(-64);
 }
+// A source may dominate optional comparisons even when every pair is new.
+ // Count actual offered endpoints, not presumed knowledge; keep an explicit
+ // positive minimum so a useful familiar anchor is never permanently barred.
+function associationAnchorWeights(state,now){
+ const counts=new Map();
+ for(const x of state.associationPairs||[])if(x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN)for(const key of [x.a,x.b])counts.set(key,(counts.get(key)||0)+1);
+ return key=>Math.max(.25,1/(1+.60*(counts.get(key)||0)));
+}
 function recentAssociationPairSet(state,now=Date.now()){
  return new Set((state.associationPairs||[]).filter(x=>x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN).map(x=>comparisonPairId(x.a,x.b)));
 }
@@ -675,12 +683,12 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  }
  // With no suitable immediate bridge, use a smaller discovery-only chance
  // to revisit an independently successful older source without a new grade.
- const shown=recentAssociationPairSet(state,now),seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
+ const shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now),seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
  for(const e of (state.events||[])){
   const age=now-e.at;if(e.excludedDynamic||e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
   const r=state.records[e.key];if(!r||r.lastGradeAt!==e.at||r.last>now-DAY||r.blockedUntil>now||postponed.has(r.key))continue;
   const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint||shown.has(comparisonPairId(hint.anchorKey,source.key)))continue;
-  seen.add(e.key);older.push({value:hint,weight:1+Math.min(2,age/(7*DAY))});
+  seen.add(e.key);older.push({value:hint,weight:(1+Math.min(2,age/(7*DAY)))*anchorWeight(r.key)});
  }
  return older.length&&rng()<.10?weightedPick(older,rng):null;
 }
@@ -698,10 +706,10 @@ function passiveAssociationContext(state,anchor,source,target,now=Date.now()){
 function passiveComparisonBridge(state,source,now=Date.now(),rng=randomUnit){
  const target=state.records[source?.key];
  if(!passiveRevisitEligible(target,state,now)||rng()>=.20)return null;
- const choices=[],shown=recentAssociationPairSet(state,now);
+ const choices=[],shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now);
  for(const anchor of Object.values(state.records)){
   const hint=passiveAssociationContext(state,anchor,source,target,now);
-  if(hint&&!shown.has(comparisonPairId(hint.anchorKey,source.key)))choices.push({value:hint,weight:1+Math.min(2,(now-anchor.last)/(14*DAY))});
+  if(hint&&!shown.has(comparisonPairId(hint.anchorKey,source.key)))choices.push({value:hint,weight:(1+Math.min(2,(now-anchor.last)/(14*DAY)))*anchorWeight(anchor.key)});
  }
  return weightedPick(choices,rng);
 }
