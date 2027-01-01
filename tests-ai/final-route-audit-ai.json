@@ -1,0 +1,201 @@
+{
+  "revision": "c240a7b71649f8ef2f94db27c69e55f6cb061b37",
+  "sourceBase": "809be5920da15bf0205e540a4929b850c9892cf6",
+  "clones": 333,
+  "shared": 111,
+  "missingClones": [],
+  "missingShared": [],
+  "changedOriginals": [],
+  "parseFailures": [],
+  "missingScripts": [],
+  "legacyScriptImports": [],
+  "rawNavigation": [
+    {
+      "file": "allv-10x-10-ai.html",
+      "script": 5,
+      "offset": 16458,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-10x-10-ai.html",
+      "script": 5,
+      "offset": 17138,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-10x-25-ai.html",
+      "script": 5,
+      "offset": 16457,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-10x-25-ai.html",
+      "script": 5,
+      "offset": 17137,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-10x-8-ai.html",
+      "script": 5,
+      "offset": 16458,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-10x-8-ai.html",
+      "script": 5,
+      "offset": 17138,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-2x-10-ai.html",
+      "script": 5,
+      "offset": 16441,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-2x-10-ai.html",
+      "script": 5,
+      "offset": 17121,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-2x-25-ai.html",
+      "script": 5,
+      "offset": 16441,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-2x-25-ai.html",
+      "script": 5,
+      "offset": 17121,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-2x-8-ai.html",
+      "script": 5,
+      "offset": 16441,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-2x-8-ai.html",
+      "script": 5,
+      "offset": 17121,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-3x-10-ai.html",
+      "script": 5,
+      "offset": 16441,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-3x-10-ai.html",
+      "script": 5,
+      "offset": 17121,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-3x-25-ai.html",
+      "script": 5,
+      "offset": 16441,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-3x-25-ai.html",
+      "script": 5,
+      "offset": 17121,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-3x-8-ai.html",
+      "script": 5,
+      "offset": 16441,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv-3x-8-ai.html",
+      "script": 5,
+      "offset": 17121,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv10-ai.html",
+      "script": 5,
+      "offset": 16074,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv10-ai.html",
+      "script": 5,
+      "offset": 16754,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv25-ai.html",
+      "script": 5,
+      "offset": 16074,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv25-ai.html",
+      "script": 5,
+      "offset": 16754,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv8-ai.html",
+      "script": 5,
+      "offset": 16074,
+      "kind": "location.reload"
+    },
+    {
+      "file": "allv8-ai.html",
+      "script": 5,
+      "offset": 16754,
+      "kind": "location.reload"
+    },
+    {
+      "file": "bucket/bucket-multiverse-ai.html",
+      "script": 8,
+      "offset": 12729,
+      "kind": "location.reload"
+    },
+    {
+      "file": "bucket/bucket-multiverse-ai.html",
+      "script": 8,
+      "offset": 13170,
+      "kind": "location.reload"
+    },
+    {
+      "file": "skyway-ai.html",
+      "script": 10,
+      "offset": 22643,
+      "kind": "location.reload"
+    },
+    {
+      "file": "skyway-ai.html",
+      "script": 10,
+      "offset": 23201,
+      "kind": "location.reload"
+    }
+  ],
+  "rawStorageMutation": [
+    {
+      "file": "flashcards-ai.html",
+      "script": 5,
+      "offset": 968,
+      "kind": "setItem"
+    }
+  ],
+  "metaRefresh": [],
+  "inlineHandlers": [],
+  "dynamicEval": [],
+  "scriptsParsed": 338,
+  "declaredMissingOriginalPaths": 21,
+  "nonAddedChanges": [
+    [
+      "M",
+      "all503020-scheduler.html"
+    ]
+  ]
+}
