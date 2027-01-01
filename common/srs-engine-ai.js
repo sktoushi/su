@@ -290,6 +290,20 @@ function recentRecoveryEvidence(state,now=Date.now()){
  }
  return rows;
 }
+// A gap is a recent optional self-assessment, not inferred from missing
+// metadata, opens, forced tests, or an assisted reading session.
+function independentComprehensionGaps(state,now=Date.now()){
+ const out=new Map(),seen=new Map();
+ for(const e of (state.events||[]).filter(e=>e.at<=now&&e.at>=now-30*DAY).sort((a,b)=>b.at-a.at)){
+  if(seen.has(e.key)){if(seen.get(e.key)===e.at)out.delete(e.key);continue}
+  seen.set(e.key,e.at);
+  const r=state.records[e.key];
+  if(e.evidence!=='delayed'||e.routeForced||(Number.isFinite(e.observedAt)&&e.observedAt<now-30*DAY)||validRubric(e.rubric)===null||!r||r.lastEvidence!=='delayed'||r.lastGradeAt!==e.at||r.lastDelayedRubricAt!==e.at||r.lastDelayedRubric!==e.rubric)continue;
+  const missing=[1,2,4].filter(bit=>!(e.rubric&bit)).length;
+  if(missing)out.set(e.key,1+.12*missing);
+ }
+ return out;
+}
 function historicalLapseWeight(r,recovered){
  // Require three independently recalled successes separated by >=12h,
  // with no intervening independent failure, and a latest good schedule.
@@ -338,14 +352,14 @@ function selectDue(records,state,now=Date.now(),rng=randomUnit){
  let pool=weightedPick(pools,rng)||{records:due,mode:'debt'};
  const last=state.recent.slice(-5),recentFamily=new Map(),recentTopic=new Map();
  for(const k of last){const f=state.records[k]?.family;if(f)recentFamily.set(f,(recentFamily.get(f)||0)+1);const t=state.records[k]?.topic?.toLowerCase();if(t)recentTopic.set(t,(recentTopic.get(t)||0)+1)}
- const recovered=recentRecoveryEvidence(state,now);
+ const recovered=recentRecoveryEvidence(state,now),comprehension=independentComprehensionGaps(state,now);
  const weighted=pool.records.map(r=>{
   const relative=Math.max(0,(now-r.due)/Math.max(r.interval,10*MINUTE)),lapseWeight=historicalLapseWeight(r,recovered.get(r.key));
   const fair=Math.max(.32,1/(1+.22*(recentFamily.get(r.family)||0)+.32*(recentTopic.get(r.topic?.toLowerCase())||0)));
   // Preserve the early repair preference, but add a bounded urgency ramp
   // only in the final 80 minutes of the recovery window.
   let score=pool.mode==='recovery'?1/(1+(now-r.due)/(60*MINUTE))+1.2*clamp((now-r.due-150*MINUTE)/(80*MINUTE),0,1):pool.mode==='timely'?(1+.2*Math.min(3,r.lapses)*lapseWeight)/(1+.35*relative)*(1+.2*finite(r.calibrationGap)):reviewPriority(r,now,lapseWeight);
-  return {value:r,weight:Math.max(.01,score*fair)};
+  return {value:r,weight:Math.max(.01,score*fair*(pool.mode==='recovery'?1:comprehension.get(r.key)||1))};
  });
  const picked=weightedPick(weighted,rng);return picked?{record:picked,mode:pool.mode}:null;
 }
@@ -528,8 +542,8 @@ function pickAssociationDue(due,state,rng,now){
  if(!fresh.length||rng()>=.25)return null;
  // Prefer explicit user labels, then diverse source families. The
  // comparison itself is a mental prompt, never a relationship assertion.
- const recovered=recentRecoveryEvidence(state,now);
- const picked=weightedPick(fresh.map(x=>({value:x,weight:(x.association.kind==='variety'?.55:1.4)*Math.min(5,Math.max(1,reviewPriority(x.record,now,historicalLapseWeight(x.record,recovered.get(x.record.key)))))})),rng);
+ const recovered=recentRecoveryEvidence(state,now),comprehension=independentComprehensionGaps(state,now);
+ const picked=weightedPick(fresh.map(x=>({value:x,weight:(x.association.kind==='variety'?.55:1.4)*Math.min(5,Math.max(1,reviewPriority(x.record,now,historicalLapseWeight(x.record,recovered.get(x.record.key)))))*(comprehension.get(x.record.key)||1)})),rng);
  return picked;
 }
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
@@ -668,5 +682,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
