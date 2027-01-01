@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta name="referrer" content="no-referrer">
-<script src="common/srs-engine-ai.js?v=20270101-6"></script>
+<script src="common/srs-engine-ai.js?v=20270101-12"></script>
 <script src="common/srs-cloze-ai.js?v=20270101-7"></script>
 <script src="common/srs-route-map-ai.js"></script>
-<script src="common/srs-router-ai.js"></script>
+<script src="common/srs-router-ai.js?v=20270101-12"></script>
 
     <script src="common/history-utils-ai.js"></script>
     <script src="common/random-utils-ai.js"></script>
@@ -49,7 +49,7 @@
 <!-- Removed class="bg-light" so Bootstrap won't override our Pantone color -->
 <body>
 <div class="container my-5">
-  <h1 class="text-center mb-4">AI Sentence Reconstruction</h1>
+  <h1 class="text-center mb-4">AI Sentence Reconstruction</h1><p class="text-center"><a href="srs-dashboard-ai.html">Dashboard</a> · <a id="resume-ai" href="all503020-scheduler-ai.html?max=11&mode=ai&entry=1">Resume AI route</a></p>
 <p class="text-muted text-center">Type from memory first. Hints and choices are separate evidence. All practice stays on this page.</p>
 
   <!-- Text Area and Control Buttons (Initial View) -->
@@ -383,6 +383,7 @@
 
   let game=null, passage='', initialInput='', revealedChoices=false, assistedAfterExposure=false;
   const $=id=>document.getElementById(id);
+  if(AISRS.resumeRoute)$('resume-ai').href=AISRS.resumeRoute();
   function status(text){$('inputStatus').textContent=text}
   window.addEventListener("load",async()=>{
     const rawCardId=getUrlParameter("cardId").trim(),side=getUrlParameter("side").trim().toLowerCase();
