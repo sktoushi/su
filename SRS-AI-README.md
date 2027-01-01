@@ -254,3 +254,6 @@ The deck selects eligible cards for the requested study mode before applying rec
 
 ### Chronological receipt window
 The bounded 512-event evidence window retains the newest validated timestamps rather than the last insertion positions. A valid older grade on a different source can still update that source and settle its receipt without evicting later evidence. During backup merge the local copy of an existing receipt ID retains its payload; the final historical window is time-ordered. Individual record and receipt integrity safeguards remain in force.
+
+### Same-page recall separation
+Separate GitHub issue-body and comment-anchor cards retain their exact IDs and histories. A witnessed open or grade on another identity sharing that issue page within ten minutes before recall is treated as potential answer exposure, so the new grade is assisted study rather than independent delayed recall. Ordinary automatic due selection also defers related page identities for this short interval. Mere link presentations, other issue pages, and later exposures do not taint the observation. Explicit/focused routing remains available and evidence classification stays honest.
