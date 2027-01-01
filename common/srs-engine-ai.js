@@ -616,7 +616,7 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  const records=Object.values(state.records),idx=rangeIndex(ranges);const due=records.filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
  const chooseDue=()=>{const linked=options.association===true?pickAssociationDue(due,state,rng,now):null;if(linked)return {url:linked.record.key,key:linked.record.key,reason:'association-review',reviewMode:'association',association:linked.association,group,eligible,due:due.length};const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
- if(due.length&&rng()<dueShare(state,due.length,target,now)){const p=chooseDue();if(p)return p}
+ if(due.length&&rng()<remainingReviewShare(dueShare(state,due.length,target,now),options.reviewGatePrior)){const p=chooseDue();if(p)return p}
  const profile=options.profile||'balanced';
  // Reserve part of discovery, not additional exposure or mastery. Ordinary
  // automatic routes already enable bounded association; forced/focused/
@@ -791,7 +791,18 @@ function pickAssociationDue(due,state,rng,now){
  const picked=weightedPick(fresh.map(x=>({value:x,weight:(x.association.kind==='variety'?.55:1.4)*Math.min(5,Math.max(1,reviewPriority(x.record,now,historicalLapseWeight(x.record,recovered.get(x.record.key)))))*(comprehension.get(x.record.key)||1)})),rng);
  return picked;
 }
-function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
+// Preserve the established due policy unless a second gate would exceed
+// the combined 85% review ceiling. A missing/invalid prior is neutral.
+function remainingReviewShare(target,prior){
+ if(!Number.isFinite(prior)||prior<=0||prior>=1)return target;
+ return Math.min(target,clamp((.85-prior)/(1-prior),0,1));
+}
+function reviewGatePrior(run,revision,now=Date.now()){
+ const gate=run?.globalReviewGate;
+ if(!gate||run.max!==11||run.preview||run.forced||run.scoped||typeof revision!=='string'||!(/^[a-f0-9]{64}$/.test(revision))||gate.revision!==revision||!Number.isFinite(gate.at)||gate.at>now||gate.at<now-2*MINUTE||!Number.isFinite(run.started)||gate.at<run.started||!Number.isFinite(gate.share)||gate.share<=0||gate.share>.65)return 0;
+ return gate.share;
+}
+function globalDueDecision(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
  const {recent,mayReview}=repeatContext(state,now,true);
@@ -799,11 +810,12 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  // For automatic scheduler actions only, honor a robust exploration floor;
  // forced per-version testing is completely unaffected.
  const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare,now)*.8);
- if(!due.length||rng()>=share)return null;
- const bridge=pickAssociationDue(due,state,rng,now);if(bridge)return {url:bridge.record.key,key:bridge.record.key,reason:'association-review',reviewMode:'association',association:bridge.association,group:'registry-union',due:due.length};
- const selection=selectDue(due,state,now,rng);if(!selection)return null;
- return {url:selection.record.key,key:selection.record.key,reason:'due-review',reviewMode:selection.mode,group:'registry-union',due:due.length};
+ if(!due.length)return {share:0,selection:null};if(rng()>=share)return {share,selection:null};
+ const bridge=pickAssociationDue(due,state,rng,now);if(bridge)return {share,selection:{url:bridge.record.key,key:bridge.record.key,reason:'association-review',reviewMode:'association',association:bridge.association,group:'registry-union',due:due.length}};
+ const selection=selectDue(due,state,now,rng);if(!selection)return {share:0,selection:null};
+ return {share,selection:{url:selection.record.key,key:selection.record.key,reason:'due-review',reviewMode:selection.mode,group:'registry-union',due:due.length}};
 }
+function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){return globalDueDecision(config,state,rng,now).selection}
 function routeEvidence(state,now=Date.now()){
  const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0,distinctDelayed:0,effectiveDelayed:0,effectiveSuccess:0}));
  const samples=Array.from({length:11},()=>new Map());
@@ -927,5 +939,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,retryUnavailable,blockedSources,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveAssociationContext,passiveComparisonBridge,mentalComparisonPrompt,associationPairSeen,noteAssociationPair,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,passiveReadiness,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,globalDueDecision,remainingReviewShare,reviewGatePrior,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,retryUnavailable,blockedSources,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveAssociationContext,passiveComparisonBridge,mentalComparisonPrompt,associationPairSeen,noteAssociationPair,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,passiveReadiness,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
