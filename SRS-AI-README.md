@@ -221,3 +221,6 @@ Only witnessed time-separated ungraded openings increase the bounded 1–5 passi
 
 ### Final evidence verification at receipt publication
 Recheck current local state under the existing storage lock before labeling an automatic association or spaced re-exposure. A concurrently superseded anchor, newly graded/skipped or opened target, forced/preview/focused route, or missing evidence cannot carry a stale recommendation label. The route keeps its selected source and falls back to an accurate ordinary practice reason; no grade or due date changes.
+
+### Passive comparison cue
+At up to 20% of eligible automatic spaced re-exposures, optionally suggest a different collection's ungraded source with two witnessed spaced encounters, last opened 1–60 days ago. The cue is explicitly based on browsing, not independently recalled knowledge or a semantic connection, and is rechecked at receipt/display. No extra destination, writing, rating, or grade.
