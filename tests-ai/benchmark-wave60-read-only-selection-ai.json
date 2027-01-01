@@ -1,0 +1,9 @@
+{
+  "kind": "local CPU selection with/without one whole-state clone; not actual device latency",
+  "records": 50000,
+  "pairedDraws": 30,
+  "exactDestinations": true,
+  "stateUnchanged": true,
+  "baselineMeanMs": 166.34,
+  "candidateMeanMs": 61.87
+}

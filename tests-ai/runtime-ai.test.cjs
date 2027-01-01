@@ -313,3 +313,14 @@ test('actual ordinary receipt records offered pair locally; preview and forced d
   const state=a.loadState();assert.equal(state.associationPairs.length,!forced&&!preview?1:0);assert.equal(C.backupState(state).state.associationPairs.length,0);assert.equal(state.stats.graded,0);
  }
 });
+test('expanded automatic selection makes one mutable receipt copy, not two full-state copies',async()=>{
+ const Storage=require('../common/srs-storage-ai.js'),mem=boot(page('fixture-ai.html?preview=1',new Store(),new Store(),{setTimeout,structuredClone})).indexedDB;
+ let fullCopies=0;const countClone=value=>{if(value&&value.records&&value.version===1)fullCopies++;return structuredClone(value)};
+ const p=page('allv3-ai.html',new Store(),new Store(),{setTimeout,structuredClone:countClone,indexedDB:mem,navigator:{locks:serialLock()},SRSStorage:Storage}),a=boot(p),C=p.context.SRSCore,s=C.newState();C.grade(s,C.identify('https://example.invalid/old'),'good','old',Date.now()-C.DAY,'study');a.saveState(s);assert((await a.enableExpanded()).ok);await a.loadStateAsync();fullCopies=0;
+ await a.explicitPick(['https://example.invalid/fresh']);assert.equal(a.readPending().source.key,'https://example.invalid/fresh');assert.equal(fullCopies,1);const saved=await a.loadStateAsync();assert.equal(saved.stats.graded,1);assert.equal(saved.stats.presented,1);
+});
+test('external expanded mutation callback and returned grade cannot subsequently alter committed cached state',async()=>{
+ const Storage=require('../common/srs-storage-ai.js'),mem=boot(page('fixture-ai.html?preview=1',new Store(),new Store(),{setTimeout,structuredClone})).indexedDB,p=page('allv3-ai.html',new Store(),new Store(),{setTimeout,structuredClone,indexedDB:mem,navigator:{locks:serialLock()},SRSStorage:Storage}),a=boot(p);assert((await a.enableExpanded()).ok);let alias;
+ assert(await a.updateState(s=>{alias=s;s.prefs.reviewShare=.65;return s},[]));alias.prefs.reviewShare=.25;assert.equal((await a.loadStateAsync()).prefs.reviewShare,.65);
+ await a.explicitPick(['https://example.invalid/fresh']);await a.openPendingLocked();const graded=await a.gradePendingLocked('good','','','adaptive');const key=graded.key;graded.ease=1.3;assert.notEqual((await a.loadStateAsync()).records[key].ease,1.3);
+});
