@@ -6,6 +6,10 @@ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const finite=(n,def=0)=>Number.isFinite(Number(n))?Number(n):def;
 const validConfidence=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1?x:null;
 const validRubric=x=>Number.isInteger(x)&&x>=0&&x<=7?x:null;
+const validGap=x=>[1,2,4].includes(x)?x:null;
+const gapLabel=bit=>({1:'Core mechanism',2:'Application',4:'Boundary / counterexample'})[bit]||'';
+const gapPractice=bit=>({1:'reconstruct',2:'transfer',4:'boundary'})[bit]||'adaptive';
+const hasGap=(r,bit)=>validGap(bit)!==null&&validRubric(r?.lastRubric)!==null&&!(r.lastRubric&bit);
 const validRoute=x=>Number.isInteger(x)&&x>=1&&x<=11?x:null;
 function randomUnit(crypto=globalThis.crypto){const w=new Uint32Array(2);crypto.getRandomValues(w);return (w[0]*2097152+(w[1]>>>11))/9007199254740992}
 function randomInt(bound,crypto=globalThis.crypto){if(!Number.isSafeInteger(bound)||bound<1||bound>0x100000000)throw RangeError('Invalid random bound');let w=new Uint32Array(1),limit=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(w)}while(w[0]>=limit);return w[0]%bound}
@@ -306,20 +310,28 @@ function versionWeights(max,state,now=Date.now()){
 }
 function pickVersion(max,state,rng=randomUnit,now=Date.now()){return weightedPick(versionWeights(max,state,now),rng)}
 function sanitizeStudySession(raw,now=Date.now()){
- if(!raw||typeof raw.id!=='string'||!/^[a-z0-9-]{8,80}$/i.test(raw.id)||![5,10,20].includes(raw.goal)||!['mixed','due','topic'].includes(raw.mode)||(raw.mode==='topic'&&!String(raw.topic||'').trim())||!Number.isFinite(raw.started)||raw.started>now||now-raw.started>48*60*MINUTE)return null;
+ if(!raw||typeof raw.id!=='string'||!/^[a-z0-9-]{8,80}$/i.test(raw.id)||![5,10,20].includes(raw.goal)||!['mixed','due','topic','gap'].includes(raw.mode)||(raw.mode==='topic'&&!String(raw.topic||'').trim())||(raw.mode==='gap'&&validGap(raw.gapBit)===null)||!Number.isFinite(raw.started)||raw.started>now||now-raw.started>48*60*MINUTE)return null;
  const seen=Array.isArray(raw.settled)?[...new Set(raw.settled.filter(x=>typeof x==='string'&&x.length<=100))].slice(-128):[];
  const completed=clamp(Math.floor(finite(raw.completed)),0,raw.goal);
- return {id:raw.id,goal:raw.goal,mode:raw.mode,topic:raw.mode==='topic'?String(raw.topic||'').trim().slice(0,60):'',max:clamp(Math.floor(finite(raw.max,11)),1,11),started:raw.started,completed,skipped:Math.max(0,Math.floor(finite(raw.skipped))),settled:seen,done:completed>=raw.goal,preview:raw.preview===true};
+ return {id:raw.id,goal:raw.goal,mode:raw.mode,topic:raw.mode==='topic'?String(raw.topic||'').trim().slice(0,60):'',gapBit:raw.mode==='gap'?raw.gapBit:null,max:clamp(Math.floor(finite(raw.max,11)),1,11),started:raw.started,completed,skipped:Math.max(0,Math.floor(finite(raw.skipped))),settled:seen,done:completed>=raw.goal,preview:raw.preview===true};
 }
-function newStudySession(id,goal=10,mode='mixed',max=11,now=Date.now(),preview=false,topic=''){return sanitizeStudySession({id,goal,mode,topic,max,started:now,completed:0,skipped:0,settled:[],preview},now)}
+function newStudySession(id,goal=10,mode='mixed',max=11,now=Date.now(),preview=false,topic='',gapBit=null){return sanitizeStudySession({id,goal,mode,topic,gapBit,max,started:now,completed:0,skipped:0,settled:[],preview},now)}
 function settleStudySession(raw,receipt,kind,now=Date.now()){
  const s=sanitizeStudySession(raw,now);if(!s||s.done||s.preview||typeof receipt!=='string'||!receipt||s.settled.includes(receipt)||!['grade','skip'].includes(kind))return s;
  s.settled.push(receipt);s.settled=s.settled.slice(-128);if(kind==='grade')s.completed++;else s.skipped++;s.done=s.completed>=s.goal;return s;
 }
-function pickKnownDue(state,rng=randomUnit,now=Date.now(),topic=''){const label=String(topic||'').trim().toLocaleLowerCase();
+function pickKnownDue(state,rng=randomUnit,now=Date.now(),topic='',gapBit=null){const label=String(topic||'').trim().toLocaleLowerCase();
  const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
- const due=Object.values(state.records).filter(r=>reviewPriority(r,now)>0&&(!label||String(r.topic||'').trim().toLocaleLowerCase()===label)&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE)&&identify(r.key)?.gradable);
+ const due=Object.values(state.records).filter(r=>reviewPriority(r,now)>0&&(!label||String(r.topic||'').trim().toLocaleLowerCase()===label)&&(gapBit===null||hasGap(r,gapBit))&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE)&&identify(r.key)?.gradable);
  const picked=selectDue(due,state,now,rng);return picked?{url:picked.record.key,key:picked.record.key,reason:'due-review',reviewMode:picked.mode,group:'known-records',due:due.length}:null;
+}
+function gapProfile(state,now=Date.now()){
+ const items=[1,2,4].map(bit=>({bit,label:gapLabel(bit),known:0,missing:0,due:0}));
+ for(const r of Object.values(state.records||{})){
+  if(!(r.reviews>0)||validRubric(r.lastRubric)===null||!identify(r.key)?.gradable)continue;
+  for(const x of items){x.known++;if(hasGap(r,x.bit)){x.missing++;if(reviewPriority(r,now)>0)x.due++;}}
+ }
+ return items;
 }
 function reviewWorkload(state,now=Date.now()){
  const buckets=Array.from({length:7},(_,i)=>({day:i+1,count:0}));let dueNow=0,blocked=0,later=0,graded=0,olderDebt=0;
@@ -349,5 +361,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
