@@ -283,6 +283,26 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:'early-practice',group,eligible,due:due.length}}
  return null;
 }
+function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
+ if(!Array.isArray(entries)||entries.length>10000)throw Error('Invalid explicit source pool');
+ const map=new Map();
+ for(const raw of entries){const source=identify(typeof raw==='string'?raw:raw?.url);const weight=typeof raw==='string'?1:finite(raw?.weight,1);if(!source||weight<=0)continue;const prior=map.get(source.key);if(prior)prior.weight+=clamp(weight,.001,10000);else map.set(source.key,{source,weight:clamp(weight,.001,10000)});}
+ if(!map.size)return null;
+ const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
+ const candidates=[...map.values()].filter(x=>!(state.records[x.source.key]?.blockedUntil>now));
+ if(!candidates.length)return null;
+ const due=candidates.filter(x=>x.source.gradable!==false).map(x=>state.records[x.source.key]).filter(r=>reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const result=(x,reason,mode=null)=>({url:x.source.url,key:x.source.key,reason,reviewMode:mode,eligible:candidates.length,due:due.length,group:options.group||'explicit-pool'});
+ const chooseDue=()=>{const selection=selectDue(due,state,now,rng);return selection?result(map.get(selection.record.key),'due-review',selection.mode):null};
+ const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
+ if(due.length&&rng()<dueShare(state,due.length,target,now)){const x=chooseDue();if(x)return x}
+ const draw=pool=>weightedPick(pool.map(x=>({value:x,weight:x.weight})),rng);
+ const fresh=candidates.filter(x=>!recent.has(x.source.key)&&!(state.records[x.source.key]?.reviews>0));
+ const exploration=draw(fresh);if(exploration)return result(exploration,exploration.source.gradable===false?'explicit discovery':'new-or-ungraded');
+ if(due.length){const x=chooseDue();if(x)return x}
+ const unused=candidates.filter(x=>!recent.has(x.source.key)),fallback=draw(unused.length?unused:candidates);
+ return fallback?result(fallback,state.records[fallback.source.key]?.reviews>0?'early-practice':'explicit discovery'):null;
+}
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
@@ -386,5 +406,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
