@@ -83,24 +83,25 @@ function navigate(raw,replace=true){if(navigationCommitted||navigationQueued)ret
 }
 function open(raw,target,features){const r=mapURL(raw);if(r.kind==='explicit-legacy')return window.open(r.url,target,features);if(r.kind==='invalid'||r.kind==='unknown-local'){showError('That link is outside the audited AI route set.',r.url);return null}if(r.kind==='ai')return window.open(carry(r.url),target,features);if(preview){deliver(r.url,{reason:'dry-run destination'});return null}if(navigator.userActivation&&navigator.userActivation.isActive===false){navigate(r.url,true);return null}return window.open(r.url,target,features);}
 async function registryPick(group,opts={}){try{if(!window.AllConfigFresh)throw Error('Live registry helper unavailable');const snapshot=await AllConfigFresh.load();let config=snapshot.config;const state=loadState();const chosen=CORE.pickRegistry(config,group,state,opts);if(!chosen)throw Error('No eligible source under the configured range and current exclusions.');const confirm=await AllConfigFresh.load();if(confirm.revision!==snapshot.revision)throw Error('Registry changed while choosing. Retry against the fresh revision.');return deliver(chosen.url,chosen)}catch(e){return showError(String(e?.message||e),null)}}
-function choosePath(max){const state=loadState(),v=CORE.pickVersion(max,state);if(!preview){state.versionPicks[v]=(state.versionPicks[v]||0)+1;saveState(state)}return v;}
+function choosePath(max){const state=loadState(),v=CORE.pickVersion(max,state);if(!preview){state.versionPicks[v]=(state.versionPicks[v]||0)+1;state.recentVersions=(state.recentVersions||[]).concat(v).slice(-8);saveState(state)}return v;}
 function choosePathLocked(max){return withStateLock(()=>choosePath(max))}
 function rememberReceipt(p){const list=getJSON(nativeSession,RECEIPT_LIST_KEY,[]),ids=Array.isArray(list)?list.filter(x=>typeof x==='string'&&x!==p.id):[];ids.push(p.id);while(ids.length>32)rawRemove(nativeSession,RECEIPT_PREFIX+ids.shift());return putJSON(nativeSession,RECEIPT_PREFIX+p.id,p)&&putJSON(nativeSession,RECEIPT_LIST_KEY,ids)&&putJSON(nativeSession,PENDING_KEY,p)}
 function readPending(){const receipt=params.get('receipt');if(receipt){if(!/^[0-9a-z-]{8,80}$/i.test(receipt))return null;return getJSON(nativeSession,RECEIPT_PREFIX+receipt,null)}return getJSON(nativeSession,PENDING_KEY,null)}
 function savePending(p){const current=getJSON(nativeSession,PENDING_KEY,null);let ok=putJSON(nativeSession,RECEIPT_PREFIX+p.id,p);if(!current||current.id===p.id)ok=putJSON(nativeSession,PENDING_KEY,p)&&ok;return ok}
-function gradePending(grade,cue,topic,practice){
+function gradePending(grade,cue,topic,practice,rubric=null){
  const p=readPending();if(!p||preview||p.graded||!p.opened)return null;const s=loadState(),prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
  if(s.receipts.includes(p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
- const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study');if(!r)return null;
+ const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
+ const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r)return null;
  if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);if(typeof practice==='string')r.lastPractice=practice.slice(0,40);if(!saveState(s))return null;
  p.graded=true;savePending(p);return r;
 }
 function gradePendingLocked(...args){return withStateLock(()=>gradePending(...args))}
-function openPending(preRecall=false){
+function openPending(preRecall=false,confidence=null){
  const p=readPending();if(!p||preview)return null;if(!p.opened){const s=loadState(),old=s.records[p.source.key],now=Date.now();if(s.receipts.includes(p.id))return null;
  // If a copied tab has already opened the same receipt, do not count an
  // additional exposure or make a retroactive unaided-recall claim.
- const openedReceipts=s.openedReceipts||(s.openedReceipts=[]);const wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-(old.lastGradeAt||old.last)>=10*CORE.MINUTE;
+ const openedReceipts=s.openedReceipts||(s.openedReceipts=[]);const wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-(old.lastGradeAt||old.last)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
  if(!wasOpened){CORE.noteOpen(s,p.source,now);openedReceipts.push(p.id);s.openedReceipts=openedReceipts.slice(-400);if(!saveState(s))return null}
  p.opened=true;p.openedAt=now;savePending(p);}return p.source.url;
 }
