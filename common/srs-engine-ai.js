@@ -281,7 +281,7 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
  // elapsed recall interval; a stale or massed attempt is a study check.
  const suppliedRecall=Object.prototype.hasOwnProperty.call(details||{},'recallAt'),candidate=suppliedRecall?details?.recallAt:now;
  const validRecall=typeof candidate==='number'&&Number.isFinite(candidate)&&candidate<=now&&candidate>=(r.lastGradeAt||0)+10*MINUTE;
- const isDelayed=evidence==='delayed'&&r.reviews>0&&validRecall;const isStudy=evidence==='study'||evidence==='delayed'&&!isDelayed;
+ const isDelayed=evidence==='delayed'&&r.reviews>0&&validRecall&&!recentRelatedPage(state,source.key,candidate);const isStudy=evidence==='study'||evidence==='delayed'&&!isDelayed;
  const observedAt=isDelayed?(suppliedRecall?candidate:now):null;
  const modelPrediction=isDelayed?prediction(r,observedAt):null,lagRatio=isDelayed?clamp(Math.max(0,observedAt-(r.lastGradeAt||r.last))/Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),0,100):null;
  const priorDue=r.due,priorStability=r.stability,priorScheduledGrade=r.lastScheduledGrade||r.lastGrade,priorScheduleAt=r.lastScheduleAt||r.lastGradeAt||r.last;
@@ -424,6 +424,22 @@ function rangeList(config,group='repositories',opts={}){if(!config||typeof confi
  if(!out.length)throw Error('No valid configured issues');return out;}
 function rangeIndex(ranges){const idx=new Map();for(const r of ranges){let arr=idx.get(r.family);if(!arr){arr=[];idx.set(r.family,arr)}arr.push([r.start,r.end])}for(const [key,arr] of idx){arr.sort((a,b)=>a[0]-b[0]);const merged=[];for(const current of arr){const last=merged.at(-1);if(last&&current[0]<=last[1]+1)last[1]=Math.max(last[1],current[1]);else merged.push(current)}idx.set(key,merged)}return idx}
 function canonicalIssue(key){const p=typeof key==='string'&&key.match(/^https?:\/\/github\.com\/([a-z\d-]+)\/([a-z\d._-]+)\/issues\/(\d+)\/?(?:#(?:issuecomment-\d+|discussion_r\d+|issue-\d+))?$/i);if(!p)return null;const issue=Number(p[3]);return Number.isSafeInteger(issue)?{family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue}:null}
+// Issue bodies and comment anchors remain distinct durable identities but
+// may expose each other's answers. Use only recent actual opens and grades,
+// not the fact that a link was presented or a name happens to match.
+function githubPageIdentity(key){const p=canonicalIssue(key);return p?p.family+'/'+p.issue:null}
+function recentGitHubPages(state,now){
+ const pages=new Map(),add=(key,at)=>{
+  if(!Number.isFinite(at)||at>now||now-at>=10*MINUTE)return;
+  const page=githubPageIdentity(key);if(!page)return;
+  const set=pages.get(page)||new Set();set.add(key);pages.set(page,set);
+ };
+ for(const e of state.events||[])if(!e.excludedDynamic)add(e.key,e.at);
+ for(const k of new Set(state.recent||[])){const r=state.records[k];if(r?.exposures>0&&r.blockedUntil<=now)add(k,r.last)}
+ return pages;
+}
+function relatedPageSeen(pages,key){if(!pages.size)return false;const page=githubPageIdentity(key),keys=page&&pages.get(page);return !!keys&&(keys.size>1||!keys.has(key))}
+function recentRelatedPage(state,key,now){return !!githubPageIdentity(key)&&relatedPageSeen(recentGitHubPages(state,now),key)}
 function containsIndexed(idx,key){const p=canonicalIssue(key);if(!p)return false;return !!idx.get(p.family)?.some(([start,end])=>p.issue>=start&&p.issue<=end)}
 function contains(ranges,key){return containsIndexed(rangeIndex(ranges),key)}
 // Explicit graded recall competes with a healthy, nonzero exploration lane. Selection is bounded by live ranges; no content/proficiency inferred from issue numbers.
@@ -500,7 +516,10 @@ function repeatContext(state,now,passive=false){
  // a short period; don't touch the durable due date or explicit focus.
  const passiveRecent=r=>passive&&r?.reviews>0&&r.exposures>0&&r.last>r.lastGradeAt&&r.last<=now&&now-r.last<PASSIVE_REVIEW_COOLDOWN;
  if(passive)for(const k of (state.recent||[]))if(passiveRecent(state.records[k])){recent.add(k);deferred.add(k)}
- const mayReview=r=>!passiveRecent(r)&&!cooling.has(r.key)&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
+ const nearbyPages=passive?recentGitHubPages(state,now):null;
+ // Automatic routing avoids immediately revisiting the same issue page
+ // through a different anchor. Forced/focused routing is unchanged.
+ const mayReview=r=>!passiveRecent(r)&&!cooling.has(r.key)&&(!nearbyPages||!relatedPageSeen(nearbyPages,r.key))&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
  return {recent,mayReview,deferred};
 }
 // Passive spaced re-exposure is a small part of ordinary discovery, never a
