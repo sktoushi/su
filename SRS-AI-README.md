@@ -188,3 +188,6 @@ Canonical stable issue keys use a direct parser with the existing URL parser as 
 
 ## Spaced discovery bridge across sessions (wave 43)
 If no suitable immediate successful review anchors an ordinary new-source comparison, a smaller (10%) eligible discovery opportunity can recall an independently successful source from 1–30 days earlier, drawn from a different collection. It requires the exact retained nonforced delayed-success event and excludes sources since reopened, graded, postponed or unavailable. A recent failed or superseded observation suppresses this unrelated comparison. The cue is mental and optional; it does not change the chosen destination, add a grade, infer a semantic relationship, or use external data.
+
+### Short-lag recovery confirmation
+After two consecutive nonforced independent Again grades within seven days, a successful independent recovery within six hours receives a one-time confirmation scheduled no later than 12 hours (Good) or 24 hours (Easy). The next independent success releases the cap; long-gap successes and single lapses are unchanged. The cap does not alter the stability estimate. Synthetic interval checks verify scheduling behavior, not learner outcomes.
