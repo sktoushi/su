@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta name="referrer" content="no-referrer">
-<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-engine-ai.js?v=20270101-6"></script>
+<script src="common/srs-cloze-ai.js?v=20270101-7"></script>
 <script src="common/srs-route-map-ai.js"></script>
 <script src="common/srs-router-ai.js"></script>
 
@@ -48,7 +49,8 @@
 <!-- Removed class="bg-light" so Bootstrap won't override our Pantone color -->
 <body>
 <div class="container my-5">
-  <h1 class="text-center mb-4">Sentence Reconstruction</h1>
+  <h1 class="text-center mb-4">AI Sentence Reconstruction</h1>
+<p class="text-muted text-center">Type from memory first. Hints and choices are separate evidence. All practice stays on this page.</p>
 
   <!-- Text Area and Control Buttons (Initial View) -->
   <div id="initialView">
@@ -61,6 +63,9 @@
         placeholder="Type or paste your paragraphs here..."
       ></textarea>
     </div>
+    <div class="mb-3"><label for="density">Challenge density</label><select id="density" class="form-select"><option value=".25">Guided · 25% of words</option><option value=".40" selected>Balanced · 40%</option><option value=".65">Challenge · 65%</option></select></div>
+    <div class="form-check mb-3"><input type="checkbox" id="save-passage" class="form-check-input"><label class="form-check-label" for="save-passage">Save this passage to the AI-only local deck (optional)</label></div>
+    <p role="status" id="inputStatus"></p>
     <button id="startBtn" class="btn btn-primary me-2">Start</button>
     <button id="clearBtn" class="btn btn-secondary">Clear All</button>
   </div>
@@ -68,10 +73,7 @@
   <!-- Extra Tools (Always Visible) -->
   <div id="extraTools" class="mb-5">
     <h5 class="mt-4">Extra Tools for Thorough Learning:</h5>
-    <p class="text-muted">
-      Below are optional features you might find useful while studying or analyzing your text.
-      These tools remain available even if content is pre-loaded (e.g. via <code>?cardId=</code>).
-    </p>
+    <p class="text-muted">These buttons prepare a prompt locally. Copy it and open ChatGPT only if you choose; the passage is never placed in a URL.</p>
 
     <!-- Search ChatGPT Button -->
     <div class="mb-3">
@@ -100,6 +102,7 @@
       4chan:
     </button>
 
+    <div id="prompt-export" class="mt-3 d-none"><label for="preparedPrompt" class="form-label">Prepared prompt · review before sharing</label><textarea id="preparedPrompt" class="form-control" rows="4" readonly></textarea><button id="copyPrepared" type="button" class="btn btn-outline-primary mt-2">Copy prepared prompt</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT</a><p id="promptStatus" role="status"></p></div>
     <!-- Read Aloud (TTS) -->
     <button id="readAloudBtn" class="btn btn-info mb-2" onclick="readAloudText()">
       Read Aloud (TTS)
@@ -113,9 +116,12 @@
     </p>
     <div class="mb-3">
       <!-- This is where the reconstructed text (plus choices inline) will appear -->
-      <div id="workInProgress" class="p-3 border"></div>
+      <div id="workInProgress" class="p-3 border" style="white-space:pre-wrap;line-height:1.8"></div>
     </div>
 
+    <form id="typedForm" class="mb-3"><label for="typedAnswer" class="form-label">Type the current missing word</label><input id="typedAnswer" class="form-control" autocomplete="off" autocapitalize="off"><button type="submit" class="btn btn-primary mt-2">Check word</button></form>
+    <div id="helpControls" class="mb-3"><button id="hintBtn" class="btn btn-outline-secondary mb-2">First-character hint</button> <button id="choicesBtn" class="btn btn-outline-secondary mb-2">Show choices</button> <button id="revealToken" class="btn btn-outline-secondary mb-2">Reveal this word</button><div id="choicesWrap"></div><p id="wordFeedback" role="status"></p></div>
+    <div id="meaningCheck" class="d-none mt-4"><h2 class="h5">Meaning check</h2><p>Hide the passage and explain its central claim, why it holds, and one limit or counterexample from memory. This free response is not automatically scored or stored.</p><button id="hidePassage" class="btn btn-outline-primary">Hide passage for explanation</button><textarea id="meaningDraft" class="form-control mt-2" rows="4" placeholder="Write or say the idea in your own words"></textarea></div>
     <!-- Informational Feedback -->
     <div class="alert alert-info d-none" id="completionMsg"></div>
 
@@ -133,10 +139,7 @@
    *   URL Param helper
    ********************************************************************/
   function getUrlParameter(name) {
-    name = name.replace(/[[]/, '\\[').replace(/[\]]/, '\\]');
-    const regex = new RegExp('[\\?&]' + name + '=([^&#]*)');
-    const results = regex.exec(window.location.search);
-    return results === null ? '' : decodeURIComponent(results[1].replace(/\+/g, ' '));
+    return new URLSearchParams(location.search).get(name) || '';
   }
 
   /********************************************************************
@@ -146,7 +149,7 @@
   if (!dbNameFromParam) {
     dbNameFromParam = "myCsvDb_default";
   }
-  const DB_NAME = dbNameFromParam;
+  const DB_NAME = /^myCsvDb_[a-zA-Z0-9_-]{1,180}$/.test(dbNameFromParam)?dbNameFromParam:null;
   const DB_VERSION = 1;
   const STORE_NAME = "records";
   let db = null;
@@ -155,6 +158,7 @@
    * Open (or create/upgrade) the shared IndexedDB database.
    */
   function openDatabase() {
+    if(!DB_NAME)return Promise.reject(new Error("Invalid AI-local deck name"));
     return new Promise((resolve, reject) => {
       const request = AISRS.indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = (event) => {
@@ -197,7 +201,6 @@
 
       function processNext(i) {
         if (i >= lines.length) {
-          resolve(addedCount);
           return;
         }
         const line = lines[i].trim();
@@ -233,7 +236,8 @@
       }
       processNext(0);
 
-      tx.oncomplete = () => { /* done */ };
+      tx.oncomplete = () => resolve(addedCount);
+      tx.onabort = () => reject(tx.error||new Error("Save aborted"));
       tx.onerror = (err) => {
         console.error("Transaction error:", err);
         reject(err);
@@ -377,401 +381,59 @@
     'thus','hence','indeed','anyway','anyhow'
   ]);
 
-  let tokenData = [];
-  let guessableTokens = [];
-  let currentGuessIndex = 0;
-  let sanitizedText = '';
-
-  // We'll store Pantone data the first time we fetch
-  let pantoneDataGlobal = null;
-
-  /**
-   * NEW: Function to fetch pantone-colors.json, pick a random color for the background,
-   *      then optionally set a random color for all buttons so they're never identical.
-   */
-  async function updateColorsPantone() {
-    try {
-      // Fetch the Pantone file only once
-      if (!pantoneDataGlobal) {
-        const resp = await fetch("pantone-colors.json");
-        if (!resp.ok) throw new Error("Cannot fetch pantone-colors.json");
-        pantoneDataGlobal = await resp.json();
-      }
-      const { names, values } = pantoneDataGlobal;
-      if (!names || !values || names.length !== values.length) {
-        throw new Error("Invalid pantone-colors.json format");
-      }
-
-      // pick random index for background
-      const bgIndex = Math.floor(getSecureRandomNumber() * names.length);
-      const bgColor = values[bgIndex];
-      document.body.style.backgroundColor = bgColor;
-
-      // If you also want to color the buttons differently, pick a separate random index
-      let btnIndex = Math.floor(getSecureRandomNumber() * names.length);
-      while (btnIndex === bgIndex) {
-        btnIndex = Math.floor(getSecureRandomNumber() * names.length);
-      }
-      const btnColor = values[btnIndex];
-
-      // set all relevant buttons to a different color
-      const allButtons = document.querySelectorAll('button');
-      allButtons.forEach((btn) => {
-        btn.style.backgroundColor = btnColor;
-        btn.style.color = "#000"; // ensure some contrast
-      });
-
-    } catch (err) {
-      console.warn("Pantone color fetch error:", err);
-      // fallback to plain white, normal buttons
-      document.body.style.backgroundColor = "#ffffff";
-      const allButtons = document.querySelectorAll('button');
-      allButtons.forEach((btn) => {
-        btn.style.backgroundColor = "#ccc";
-        btn.style.color = "#000";
-      });
-    }
-  }
-
-  // On page load, open DB, apply random color, etc.
-  window.addEventListener("load", async () => {
-    // 1) open IndexedDB
-    await openDatabase();
-
-    // 2) check ?cardId=..., load a card if needed
-    const rawCardId = getUrlParameter("cardId").trim();
-    const rawSide = getUrlParameter("side").trim().toLowerCase();
-
-    // 3) At initial load, pick a random Pantone color for the background
-    await updateColorsPantone();
-
-    // 4) On every button press, we also refresh the color
-    const allButtons = document.querySelectorAll('button');
-    allButtons.forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        await updateColorsPantone();
-      });
-    });
-
-    // 5) If ?cardId=... was provided, auto-load that record
-    if (rawCardId && rawSide && (rawSide === "front" || rawSide === "back")) {
-      const cardIdNum = parseInt(rawCardId, 10);
-      if (Number.isNaN(cardIdNum)) {
-        console.warn("Invalid cardId param:", rawCardId);
-        return;
-      }
-      const textFromDb = await loadCardFromDb(cardIdNum, rawSide);
-      if (textFromDb) {
-        // put text in the textarea
-        userInput.value = textFromDb;
-        // start the game automatically
-        startGame(textFromDb);
-      }
-    }
+  let game=null, passage='', initialInput='', revealedChoices=false, assistedAfterExposure=false;
+  const $=id=>document.getElementById(id);
+  function status(text){$('inputStatus').textContent=text}
+  window.addEventListener("load",async()=>{
+    const rawCardId=getUrlParameter("cardId").trim(),side=getUrlParameter("side").trim().toLowerCase();
+    if(!rawCardId)return;
+    if(!/^-?\d+$/.test(rawCardId)||!['front','back'].includes(side)){status('Invalid card reference. Paste a passage to practice instead.');return}
+    try{await openDatabase();const t=await loadCardFromDb(Number(rawCardId),side);if(t){userInput.value=t;startGame(t)}else status('The AI-local card is not available. Paste a passage to practice.')}
+    catch(e){status('Local card unavailable: '+String(e.message||e))}
   });
-
-  /**
-   * If the user manually clicks "Start", store the text and start the game.
-   */
-  startBtn.addEventListener("click", async () => {
-    let rawInputVal = userInput.value.trim();
-    if (!rawInputVal) {
-      alert("Please enter some text first!");
-      return;
-    }
-
-    // Insert lines into DB with date/time prefix, replacing commas with underscores
-    const now = new Date();
-    const yy = String(now.getFullYear()).slice(-2);
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    const hh = String(now.getHours()).padStart(2, '0');
-    const min = String(now.getMinutes()).padStart(2, '0');
-    const ss = String(now.getSeconds()).padStart(2, '0');
-    const datePrefix = `${yy}${mm}${dd} ${hh}:${min}:${ss}`;
-
-    let inputNoCommas = rawInputVal.replace(/,/g, "_");
-    const fullLine = `${datePrefix}, ${inputNoCommas}`;
-    await addLinesToDb([fullLine]);
-
-    startGame(inputNoCommas);
+  startBtn.addEventListener('click',async()=>{
+    const text=userInput.value.trim();if(!text){status('Enter a passage first.');return}
+    if(text.length>50000){status('Use a passage of up to 50,000 characters.');return}
+    const willSave=$('save-passage').checked;
+    if(willSave&&!AISRS.preview){try{if(!db)await openDatabase();const now=new Date(),stamp=now.toISOString().slice(0,19).replace('T',' ');const added=await addLinesToDb([stamp+', '+text.replace(/,/g,'_')]);status(added?'Saved in AI-local deck.':'Existing passage or nothing saved.')}catch(e){status('Could not save; practice can continue without storage.')}}
+    startGame(text);
   });
-
-  /**
-   * Parse + set up the reconstruction from the input text
-   */
-  function startGame(inputText) {
-    userInput.value = inputText;
-    sanitizedText = sanitizeText(inputText);
-    const rawTokens = sanitizedText.split(/\s+/);
-
-    tokenData = [];
-    guessableTokens = [];
-    currentGuessIndex = 0;
-    completionMsg.classList.add('d-none');
-    completionMsg.textContent = '';
-
-    rawTokens.forEach(tok => {
-      const cleaned = cleanWord(tok);
-      let skip = false;
-      if (!cleaned || skipWordsSet.has(cleaned)) {
-        skip = true;
-      }
-      tokenData.push({
-        original: tok,
-        cleaned: cleaned,
-        skip: skip,
-        guessed: skip // skip-words are effectively "already guessed"
-      });
-    });
-
-    tokenData.forEach((t, idx) => {
-      if (!t.skip) guessableTokens.push(idx);
-    });
-
-    // Switch UI
-    initialView.classList.add('d-none');
-    gameView.classList.remove('d-none');
-
-    updateDisplayedText();
+  function startGame(inputText){
+    passage=String(inputText);initialInput=passage;assistedAfterExposure=false;userInput.value=passage;game=SRSCloze.create(passage,+$('density').value,SRSCore.randomUnit);
+    if(!game.indices.length){status('No word-like tokens found. Try a different passage.');return}
+    initialView.classList.add('d-none');gameView.classList.remove('d-none');$('meaningCheck').classList.add('d-none');$('meaningDraft').value='';$('hidePassage').textContent='Hide passage for explanation';workInProgress.classList.remove('d-none');completionMsg.classList.add('d-none');$('typedForm').classList.remove('d-none');$('helpControls').classList.remove('d-none');resetWord();render();
   }
-
-  // Clear all
-  function clearAllPage() {
-    userInput.value = '';
-    sanitizedText = '';
-    tokenData = [];
-    guessableTokens = [];
-    currentGuessIndex = 0;
-    workInProgress.innerHTML = '';
-    completionMsg.classList.add('d-none');
-    completionMsg.textContent = '';
-
-    initialView.classList.remove('d-none');
-    gameView.classList.add('d-none');
+  function resetWord(){$('typedAnswer').value='';$('wordFeedback').textContent='';$('choicesWrap').replaceChildren();revealedChoices=false}
+  function clearAllPage(){game=null;passage='';initialInput='';userInput.value='';$('meaningDraft').value='';$('preparedPrompt').value='';$('prompt-export').classList.add('d-none');workInProgress.replaceChildren();completionMsg.classList.add('d-none');gameView.classList.add('d-none');initialView.classList.remove('d-none')}
+  clearBtn.addEventListener('click',clearAllPage);clearBtn2.addEventListener('click',clearAllPage);
+  restartBtn.addEventListener('click',()=>{if(initialInput)startGame(initialInput)});
+  function render(){
+    const totals=SRSCloze.stats(game),current=game.indices[game.pos],masked=new Set(game.indices.slice(game.pos));
+    workInProgress.replaceChildren();
+    game.tokens.forEach((t,i)=>{if(!masked.has(i)){workInProgress.append(document.createTextNode(t.text));return}const blank=document.createElement('span');blank.textContent=i===current?'〔 current blank 〕':'〔 ••• 〕';blank.className=i===current?'fw-bold text-primary':'text-secondary';if(i===current)blank.setAttribute('aria-label','Current missing word');workInProgress.append(blank)});
+    progressText.textContent=totals.complete+' / '+totals.total+' blanks · '+totals.first+' first-try unaided · '+totals.assisted+' assisted · '+totals.revealed+' revealed';
+    if(totals.complete===totals.total){$('typedForm').classList.add('d-none');$('helpControls').classList.add('d-none');completionMsg.textContent='Reconstruction complete. This measures exact-word retrieval only, not whole-passage comprehension.';completionMsg.classList.remove('d-none');$('meaningCheck').classList.remove('d-none');return}
+    $('typedAnswer').focus();
   }
-  clearBtn.addEventListener('click', clearAllPage);
-  clearBtn2.addEventListener('click', clearAllPage);
-
-  // Restart
-  restartBtn.addEventListener('click', () => {
-    if (!sanitizedText) return;
-    tokenData.forEach(t => {
-      if (!t.skip) t.guessed = false;
-    });
-    currentGuessIndex = 0;
-    completionMsg.classList.add('d-none');
-    completionMsg.textContent = '';
-    updateDisplayedText();
-  });
-
-  /*********************************************
-   * Utility functions
-   *********************************************/
-  function sanitizeText(input) {
-    let text = input;
-    text = text.replace(/"/g, ' __ ');
-    text = text.replace(/\?/g, ' _q ');
-    text = text.replace(/!/g, ' _x ');
-    // Preserve Japanese & all Unicode letters/numbers ← MODIFIED
-    text = text.replace(/[^\p{L}\p{N}\s_]/gu, ' _ ');
-    text = text.toLowerCase();
-    text = text.replace(/\s+/g, ' ').trim();
-    return text;
-  }
-
-  function cleanWord(word) {
-    return word.replace(/^_+|_+$/g, '');
-  }
-
-  function shuffleArray(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(getSecureRandomNumber() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
-    }
-    return array;
-  }
-
-  function getChoicesForCurrentToken() {
-    if (currentGuessIndex >= guessableTokens.length) {
-      return [];
-    }
-    const correctIndex = guessableTokens[currentGuessIndex];
-    const correctClean = tokenData[correctIndex].cleaned;
-
-    const pool = guessableTokens
-      .filter(i => i !== correctIndex)
-      .map(i => tokenData[i].cleaned);
-
-    const uniquePool = Array.from(new Set(pool));
-    shuffleArray(uniquePool);
-
-    const wrongChoices = uniquePool.slice(0, 3);
-    const allChoices = [correctClean, ...wrongChoices];
-    shuffleArray(allChoices);
-
-    return allChoices;
-  }
-
-  function getProgressColor(percentage) {
-    if (percentage <= 0) {
-      return '#FFFFFF';
-    } else if (percentage < 25) {
-      return '#edf8e1';
-    } else if (percentage < 50) {
-      return '#bae4b3';
-    } else if (percentage < 75) {
-      return '#74c476';
-    } else if (percentage < 100) {
-      return '#31a354';
-    } else {
-      return '#006d2c';
-    }
-  }
-
-  function buildSentenceHTML() {
-    let html = '';
-    const choices = getChoicesForCurrentToken();
-
-    let progressPercent = 0;
-    if (guessableTokens.length > 0) {
-      progressPercent = (currentGuessIndex / guessableTokens.length) * 100;
-    }
-    const progressPercentFixed = progressPercent.toFixed(1);
-    const buttonColor = getProgressColor(progressPercent);
-
-    for (let i = 0; i < tokenData.length; i++) {
-      const t = tokenData[i];
-      if (t.skip || t.guessed) {
-        html += `<span class="me-1">${t.original}</span>`;
-      } else {
-        const thisIsCurrent = (guessableTokens[currentGuessIndex] === i);
-        if (thisIsCurrent) {
-          const underscores = '_'.repeat(t.cleaned.length || 4);
-          let buttonsHTML = '';
-          choices.forEach(choice => {
-            buttonsHTML += `
-              <button
-                class="btn me-2 mb-1"
-                style="display:inline-block; background-color: ${buttonColor}; color: #000;"
-                onclick="handleChoiceClick('${choice}')"
-              >
-                ${choice}
-              </button>
-            `;
-          });
-          buttonsHTML += `
-            <button
-              class="btn mb-1"
-              style="display:inline-block; background-color: ${buttonColor}; color: #000;"
-              disabled
-            >
-              ${progressPercentFixed}%
-            </button>
-          `;
-          html += `
-            <span class="me-1" style="white-space: nowrap;">
-              ${underscores}
-              <span class="choice-buttons-inline">
-                ${buttonsHTML}
-              </span>
-            </span>
-          `;
-        } else {
-          const underscores = '_'.repeat(t.cleaned.length || 4);
-          html += `<span class="me-1">${underscores}</span>`;
-        }
-      }
-    }
-    return html;
-  }
-
-  function updateDisplayedText() {
-    workInProgress.innerHTML = buildSentenceHTML();
-  }
-
-  function handleChoiceClick(chosenWord) {
-    if (currentGuessIndex >= guessableTokens.length) {
-      return;
-    }
-    const correctTokenIndex = guessableTokens[currentGuessIndex];
-    const correctClean = tokenData[correctTokenIndex].cleaned;
-
-    if (chosenWord === correctClean) {
-      tokenData[correctTokenIndex].guessed = true;
-      currentGuessIndex++;
-      if (currentGuessIndex === guessableTokens.length) {
-        completionMsg.textContent = "You have successfully reconstructed the text!";
-        completionMsg.classList.remove('d-none');
-      }
-    }
-    updateDisplayedText();
-  }
-  window.handleChoiceClick = handleChoiceClick;
-
+  function check(value,method){if(!game)return;if(assistedAfterExposure)game.current.hint=true;const outcome=SRSCloze.submit(game,value,method);if(outcome==='retry'){$('wordFeedback').textContent='Not an exact match. Try again, or use a hint.';$('typedAnswer').focus();return}if(outcome){resetWord();render()}}
+  $('typedForm').addEventListener('submit',e=>{e.preventDefault();check($('typedAnswer').value,'typed')});
+  $('hintBtn').onclick=()=>{if(game)$('wordFeedback').textContent='Starts with: '+SRSCloze.hint(game)};
+  $('choicesBtn').onclick=()=>{if(!game||revealedChoices)return;const opts=SRSCloze.choices(game,SRSCore.randomUnit);if(!opts.length){$('wordFeedback').textContent='No meaningful distractor choices for this word. Use typed recall or reveal.';return}game.current.choice=true;revealedChoices=true;for(const answer of opts){const b=document.createElement('button');b.className='btn btn-outline-secondary me-2 mb-2';b.textContent=answer;b.onclick=()=>check(answer,'choice');$('choicesWrap').append(b)}};
+  $('revealToken').onclick=()=>{if(game&&SRSCloze.reveal(game)){resetWord();render()}};
+  $('hidePassage').onclick=()=>{const hidden=workInProgress.classList.toggle('d-none');$('hidePassage').textContent=hidden?'Show passage for comparison':'Hide passage for explanation';if(hidden)$('meaningDraft').focus()};
+  // Copy only on an explicit owner action. Never put source prose into external URLs.
+  function preparePrompt(prefix){if(game&&SRSCloze.answer(game)!==null)assistedAfterExposure=true;const text=userInput.value.trim();if(!text){status('Enter a passage first.');return}$('preparedPrompt').value=prefix+text;$('prompt-export').classList.remove('d-none');$('promptStatus').textContent='Review the prompt, then copy it if you want to share it.';if(window.scrollY>0)$('preparedPrompt').scrollIntoView({block:'center'})}
+  $('copyPrepared').onclick=async()=>{try{await navigator.clipboard.writeText($('preparedPrompt').value);$('promptStatus').textContent='Copied locally. Open ChatGPT and paste when you choose.'}catch{$('preparedPrompt').focus();$('preparedPrompt').select();$('promptStatus').textContent='Clipboard unavailable: select and copy manually.'}};
   /********************************************************************
    * Extra Tools (Always Visible)
    ********************************************************************/
-  function searchChatGPT() {
-    const textVal = userInput.value.trim();
-    if (!textVal) {
-      alert("No text found in the textarea to search!");
-      return;
-    }
-    const encoded = encodeURIComponent(textVal);
-    const url = `https://chat.openai.com/?q=${encoded}`;
-    AISRS.open(url, "_blank");
-  }
-
-  function summarizeText() {
-    const textVal = userInput.value.trim();
-    if (!textVal) {
-      alert("No text found to summarize!");
-      return;
-    }
-    const prefixed = "Summarize Text: " + textVal;
-    const encoded = encodeURIComponent(prefixed);
-    const url = `https://chat.openai.com/?q=${encoded}`;
-    AISRS.open(url, "_blank");
-  }
-
-  function generateQuiz() {
-    const textVal = userInput.value.trim();
-    if (!textVal) {
-      alert("No text found to generate a quiz!");
-      return;
-    }
-    const prefixed = "Generate Quick Quiz: " + textVal;
-    const encoded = encodeURIComponent(prefixed);
-    const url = `https://chat.openai.com/?q=${encoded}`;
-    AISRS.open(url, "_blank");
-  }
-
-  function fourChanExplain() {
-    const textVal = userInput.value.trim();
-    if (!textVal) {
-      alert("No text found for Matthew Henry Commentary on explanation!");
-      return;
-    }
-    const prefixed = "Matthew Henry Commentary on:: explain this, full tokens " + textVal;
-    const encoded = encodeURIComponent(prefixed);
-    const url = `https://chat.openai.com/?q=${encoded}`;
-    AISRS.open(url, "_blank");
-  }
-  
-  function realFourChanExplain() {
-    const textVal = userInput.value.trim();
-    if (!textVal) {
-      alert("No text found for 4chan explanation!");
-      return;
-    }
-    const prefixed = "4chan:: explain this, full tokens " + textVal;
-    const encoded = encodeURIComponent(prefixed);
-    const url = `https://chat.openai.com/?q=${encoded}`;
-    AISRS.open(url, "_blank");
-  }
-
+  function searchChatGPT(){preparePrompt('')}
+  function summarizeText(){preparePrompt('Summarize Text: ')}
+  function generateQuiz(){preparePrompt('Generate Quick Quiz: ')}
+  function fourChanExplain(){preparePrompt('Matthew Henry Commentary on:: explain this, full tokens ')}
+  function realFourChanExplain(){preparePrompt('4chan:: explain this, full tokens ')}
   function readAloudText() {
+    if(game&&SRSCloze.answer(game)!==null){assistedAfterExposure=true;$('wordFeedback').textContent='Passage read-aloud exposed the answers. Remaining words count as assisted.';}
     let textVal = userInput.value.trim();
     if (!textVal) {
       alert("No text to read aloud!");
