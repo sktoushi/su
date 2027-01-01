@@ -12,6 +12,7 @@ body { color: #c9d1d9 !important; }
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>All503020 Version Scheduler</title>
 <meta name="robots" content="noindex,nofollow">
+<script src="common/srs-lane-router-ai.js"></script>
 <script src="common/failover-cache.js"></script>
 <style>
 html, body {
@@ -139,6 +140,9 @@ code {
 <script>
 (function(){
 "use strict";
+
+// AI selection exits before any legacy cache or randomizer state is touched.
+if (window.__SRS_AI_SELECTED__ === true) return;
 
 const DEFAULT_MAX = 2;
 const statusEl = document.getElementById('status');
