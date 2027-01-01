@@ -1,0 +1,69 @@
+{
+  "kind": "synthetic ungraded browsing and review cooldown, not learning outcome",
+  "results": [
+    {
+      "knownDue": 12,
+      "automatic": true,
+      "draws": 6000,
+      "baseline": {
+        "reviews": 95.12,
+        "distinctKnown": 12,
+        "repeat60": 65.78
+      },
+      "candidate": {
+        "reviews": 69.58,
+        "distinctKnown": 12,
+        "repeat60": 0
+      },
+      "exactUnchanged": false
+    },
+    {
+      "knownDue": 40,
+      "automatic": true,
+      "draws": 6000,
+      "baseline": {
+        "reviews": 98.62,
+        "distinctKnown": 37.26,
+        "repeat60": 27.08
+      },
+      "candidate": {
+        "reviews": 95.4,
+        "distinctKnown": 39.12,
+        "repeat60": 0
+      },
+      "exactUnchanged": false
+    },
+    {
+      "knownDue": 120,
+      "automatic": true,
+      "draws": 6000,
+      "baseline": {
+        "reviews": 101.64,
+        "distinctKnown": 69.62,
+        "repeat60": 9.98
+      },
+      "candidate": {
+        "reviews": 101.64,
+        "distinctKnown": 73.86,
+        "repeat60": 0
+      },
+      "exactUnchanged": false
+    },
+    {
+      "knownDue": 12,
+      "automatic": false,
+      "draws": 6000,
+      "baseline": {
+        "reviews": 95.2,
+        "distinctKnown": 12,
+        "repeat60": 64.78
+      },
+      "candidate": {
+        "reviews": 95.2,
+        "distinctKnown": 12,
+        "repeat60": 64.78
+      },
+      "exactUnchanged": true
+    }
+  ]
+}

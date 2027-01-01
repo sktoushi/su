@@ -1,0 +1,41 @@
+// Synthetic learner and randomizer benchmark; assumptions, not actual cognition.
+const C=require('../common/srs-engine-ai.js'),B=require(require('node:path').resolve(process.argv[2])),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),D=C.DAY,T=1700000000000;
+const config={repositories:Object.fromEntries([80,180,360,720,1500,3000].map((n,i)=>['stash'+(i+1),{username:'example',issueStartNumber:1,issueEndNumber:n,probabilityBooster:i===5?1.4:1}]))};
+const cases=[{name:'passive',pace:24,initial:60,grade:.25,skip:.10,strength:1.2},{name:'balanced',pace:24,initial:80,grade:.70,skip:.10,strength:1.5},{name:'recall intensive',pace:36,initial:100,grade:.95,skip:.05,strength:.9},{name:'overloaded',pace:12,initial:180,grade:.75,skip:.25,strength:.8}];
+function rng(seed){let x=seed>>>0;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/2**32)}
+function hash(s){let x=2166136261;for(const c of s)x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0}
+function uniform(seed,key,tag,i){return hash(seed+'|'+key+'|'+tag+'|'+i)/2**32}
+const modelStrength=(seed,key,base)=>base*(.6+.8*uniform(seed,key,'difficulty',0));
+function run(E,c,seed){
+ const s=E.newState(),latent=new Map(),drawRng=rng(seed),initialRng=rng(seed+10000),families=new Set(),seen=new Set(),delayedSuccessful=new Set(),allGraded=new Set();let presented=0,opened=0,graded=0,delayed=0,success=0,skips=0,repeat10m=0,association=0,eligibleFail=0,reviewCount=0,debt=0;
+ const ranges=E.rangeList(config),recent=new Map();
+ function memory(key,now){let m=latent.get(key);if(!m){m={last:now,strength:modelStrength(seed,key,c.strength),times:0};latent.set(key,m)}return m}
+ function retention(m,now){return Math.exp(-Math.pow(Math.max(0,now-m.last)/D/Math.max(.06,m.strength),1.1))}
+ for(let i=0;i<c.initial;i++){const r=ranges[Math.floor(initialRng()*ranges.length)],key='https://github.com/'+r.owner+'/'+r.name+'/issues/'+(1+Math.floor(initialRng()*r.end));if(latent.has(key))continue;const at=T-(1+Math.floor(initialRng()*7))*D;memory(key,at);E.noteOpen(s,E.identify(key),at);E.grade(s,E.identify(key),'good','seed-'+i,at,'study')}
+ for(let day=0;day<21;day++)for(let i=0;i<c.pace;i++){
+  const at=T+day*D+Math.floor(i*12*60/c.pace)*E.MINUTE,sessionIndex=day*c.pace+i,forced=uniform(seed,'clock','force',sessionIndex)<.05;
+  const p=E.pickRegistry(config,'repositories',s,{profile:'interleave',reviewShare:.55,association:!forced},drawRng,at);if(!p)continue;const src=E.identify(p.key);assert(src&&E.contains(ranges,src.key));presented++;if(recent.has(src.key)&&at-recent.get(src.key)<10*E.MINUTE)repeat10m++;recent.set(src.key,at);seen.add(src.key);families.add(src.family);E.notePresented(s,src,at);
+  if(p.reason==='due-review'||p.reason==='association-review'){reviewCount++;if(!s.records[src.key]||s.records[src.key].due>at)eligibleFail++;if(p.reviewMode==='debt')debt++}if(p.association)association++;
+  let m=latent.get(src.key),attempt=m?.times||0;
+  if(uniform(seed,src.key,'skip',attempt+sessionIndex)<c.skip){skips++;E.noteSkip?.(s,src,at);continue}
+  const prior=m?retention(m,at):0,lag=m?at-m.last:0,wasKnown=!!m;
+  E.noteOpen(s,src,at);opened++;
+  if(!m)m=memory(src.key,at);m.times++;
+  const rate=uniform(seed,src.key,'grade',m.times+sessionIndex);let g='good',evidence='study';
+  const isDelayed=wasKnown&&!!s.records[src.key]?.reviews&&lag>=10*E.MINUTE&&at-s.records[src.key].lastGradeAt>=10*E.MINUTE;
+  if(isDelayed){const outcome=uniform(seed,src.key,'recall',m.times);g=outcome<prior?'good':outcome<Math.min(1,prior+.15)?'hard':'again'}
+  if(rate<c.grade){evidence=isDelayed?'delayed':'study';const detail={routeForced:forced};
+   if(isDelayed&&uniform(seed,src.key,'rubric',m.times)<.12)detail.rubric=g==='good'?7:uniform(seed,src.key,'rubric-gaps',m.times)<.5?1:3;
+   const value=E.grade(s,src,g,'grade-'+sessionIndex,at,evidence,detail);if(value){graded++;allGraded.add(src.key);if(evidence==='delayed'){delayed++;if(g==='good'){success++;delayedSuccessful.add(src.key)}}}
+  }
+  // Model voluntary reading as a modest repetition benefit, and active
+  // successful delayed recall as larger strengthening. No connection efficacy
+  // bonus: the benchmark cannot establish that psychological transfer occurs.
+  if(wasKnown){if(rate<c.grade&&isDelayed)m.strength=Math.min(60,Math.max(.06,m.strength*(g==='good'?1.12+.65*Math.min(2,lag/D/Math.max(.1,m.strength)):g==='hard'?.90:.75)));else m.strength=Math.min(60,m.strength*1.025)}
+  m.last=at;
+ }
+ assert.equal(eligibleFail,0);const end=T+21*D,expected=[...latent.values()].reduce((n,m)=>n+retention(m,end),0);return {presented,opened,graded,delayed,success,distinctDelayedSuccess:delayedSuccessful.size,distinctPresented:seen.size,distinctGraded:allGraded.size,families:families.size,skips,repeat10m,association,reviewCount,debt,expectedRetained:expected,modeledRetention:expected/latent.size,known:latent.size,backlog:Object.values(s.records).filter(r=>r.reviews>0&&r.due<=end).length};
+}
+function avg(rows){const a={};for(const key of Object.keys(rows[0]))a[key]=Math.round(1000*rows.reduce((s,r)=>s+r[key],0)/rows.length)/1000;return a}
+const seeds=Array.from({length:12},(_,i)=>6200+i);const results=cases.map(c=>({scenario:c,baseline:avg(seeds.map(seed=>run(B,c,seed))),candidate:avg(seeds.map(seed=>run(C,c,seed)))}));
+console.log(JSON.stringify({kind:'21-day synthetic sensitivity over four assumed learner profiles; not actual retention',seeds:seeds.length,baselineHash:crypto.createHash('sha256').update(fs.readFileSync(process.argv[2])).digest('hex'),candidateHash:crypto.createHash('sha256').update(fs.readFileSync(require.resolve('../common/srs-engine-ai.js'))).digest('hex'),results},null,2));
