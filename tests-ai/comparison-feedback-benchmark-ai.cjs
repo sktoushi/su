@@ -1,0 +1,6 @@
+const C=require('../common/srs-engine-ai.js'),B=require(require('node:path').resolve(process.argv[2])),assert=require('node:assert/strict'),T=1700000000000,s=C.newState(),neutral=C.newState();
+const source=i=>C.identify('https://github.com/example/stash2/issues/'+i),anchor=i=>C.identify('https://github.com/example/stash1/issues/'+i).key;
+for(let i=1;i<=20;i++)assert(C.noteComparisonFeedback(s,{kind:'passive-discovery',anchorKey:anchor(i)},source(i).key,i%2?'mechanism':'counterexample',i%2?'helpful':'no-link','receipt-'+i,T-i));
+let old={},next={},cold={},exact=0;const before=JSON.stringify(s);
+for(let i=100;i<10100;i++){const src=source(i),hint={kind:'passive-discovery',anchorKey:anchor(i-1)};let a=B.mentalComparisonPrompt(neutral,hint,null,src,T).id,c=C.mentalComparisonPrompt(neutral,hint,null,src,T).id,b=C.mentalComparisonPrompt(s,hint,null,src,T).id;old[a]=(old[a]||0)+1;cold[c]=(cold[c]||0)+1;next[b]=(next[b]||0)+1;if(C.mentalComparisonPrompt(neutral,hint,null,src,T+1).id===c)exact++}
+assert.equal(JSON.stringify(s),before);console.log(JSON.stringify({kind:'Synthetic sequential-pair prompt diversity and explicit preference response; not measured learning',draws:10000,old,neutral:cold,explicitFeedback:next,deterministic:exact,selectionStateUnchanged:true},null,2));

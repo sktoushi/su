@@ -1,0 +1,30 @@
+{
+  "kind": "Synthetic sequential-pair prompt diversity and explicit preference response; not measured learning",
+  "draws": 10000,
+  "old": {
+    "boundary": 3067,
+    "implication": 2999,
+    "transfer": 3025,
+    "distinction": 306,
+    "counterexample": 300,
+    "mechanism": 303
+  },
+  "neutral": {
+    "implication": 1726,
+    "counterexample": 1675,
+    "mechanism": 1635,
+    "boundary": 1680,
+    "transfer": 1652,
+    "distinction": 1632
+  },
+  "explicitFeedback": {
+    "implication": 1726,
+    "counterexample": 1370,
+    "mechanism": 1904,
+    "boundary": 1706,
+    "transfer": 1669,
+    "distinction": 1625
+  },
+  "deterministic": 10000,
+  "selectionStateUnchanged": true
+}
