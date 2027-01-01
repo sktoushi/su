@@ -1,0 +1,68 @@
+{
+  "kind": "synthetic evidence response and opportunity allocation, not recall gain",
+  "labels": [
+    "one repeatedly failing source",
+    "12 distinct failing sources",
+    "12 distinct successful sources",
+    "no delayed evidence ×8"
+  ],
+  "seeds": 80,
+  "draws": 180,
+  "baseline": {
+    "initialPercent": [
+      9.65,
+      9.54,
+      8.53,
+      9.04,
+      9.04,
+      9.04,
+      9.04,
+      9.04,
+      9.04,
+      9.04,
+      9.04
+    ],
+    "meanDraws": [
+      16.75,
+      16.68,
+      15.61,
+      16.43,
+      16.44,
+      16.52,
+      16.01,
+      16.15,
+      16.46,
+      16.9,
+      16.05
+    ]
+  },
+  "candidate": {
+    "initialPercent": [
+      9.09,
+      9.6,
+      8.58,
+      9.09,
+      9.09,
+      9.09,
+      9.09,
+      9.09,
+      9.09,
+      9.09,
+      9.09
+    ],
+    "meanDraws": [
+      16.34,
+      16.61,
+      15.78,
+      16.48,
+      16.39,
+      16.61,
+      16.04,
+      16.18,
+      16.49,
+      16.99,
+      16.11
+    ]
+  },
+  "engineSHA256": "dee6a61a594ad59fd34561d229b27187f75ff2d9884da0e97bcfd64464d7c5c7"
+}
