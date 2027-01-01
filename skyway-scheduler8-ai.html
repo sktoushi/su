@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="color-scheme" content="dark">
+<style>/* GitHub dark first paint */
+html, body { color-scheme: dark; background-color: #0d1117 !important; }
+body { color: #c9d1d9 !important; }
+:where(a) { color: #58a6ff; }
+:where(a:visited) { color: #a371f7; }
+</style>
+  <meta charset="UTF-8" />
+  <title>GitHub Issue Randomizer Hub</title>
+  <script src="common/failover-cache-ai.js"></script>
+  <script src="common/skyway-scheduler-utils-ai.js"></script>
+  <script src="common/config-loader-ai.js"></script>
+
+  <script>
+    const urls = [
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=the-snackbar&start=1&end=33",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=img&start=1&end=195",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=sktoushi&repo=stash1p5&start=1&end=265",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=log&start=9&end=254",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=redirect0915&start=1&end=255",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=public-repo&start=1&end=3991",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=stash&start=1&end=4569",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=sktoushi&repo=stash2&start=1&end=4508",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=stash3&start=1&end=4500",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=sktoushi&repo=stash5&start=1&end=4500",
+      "https://sktoushi.github.io/su/reverse-issue-randomizer-ai.html?username=mdr19ganseki95cf&repo=stash6&start=1&end=1624"
+    ];
+
+    function pickRandomUrl() {
+      const index = (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length);
+      return urls[index];
+    }
+
+    window.onload = () => {
+      FailoverCache.redirect('skyway-scheduler8', pickRandomUrl, {
+        cacheSize: 2,
+        maxTotalCached: 30,
+        resetThreshold: 50
+      });
+    };
+  </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+</head>
+
+<body>
+  <p>Choosing a random repository…</p>
+</body>
+</html>

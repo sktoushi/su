@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+<meta name="color-scheme" content="dark">
+<style>/* GitHub dark first paint */
+html, body { color-scheme: dark; background-color: #0d1117 !important; }
+body { color: #c9d1d9 !important; }
+:where(a) { color: #58a6ff; }
+:where(a:visited) { color: #a371f7; }
+</style>
+  <meta charset="UTF-8" />
+  <title>Pure Uniform Random Redirect</title>
+  <script src="common/failover-cache-ai.js"></script>
+  <script src="common/skyway-scheduler-utils-ai.js"></script>
+  <script src="common/config-loader-ai.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    html,body{height:100%;margin:0;background:#0b0c10;color:#cfd8dc;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{display:grid;place-items:center;height:100vh;text-align:center;gap:.5rem}
+    .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+    .small{opacity:.8}
+    a{color:#7cb342}
+  </style>
+  <script>
+    // List your URLs here. All have equal probability.
+    const URLS = [
+      "https://sktoushi.github.io/su/allrecent-ai.html", 
+      "https://sktoushi.github.io/su/all-ai.html", 
+      "https://sktoushi.github.io/su/all503020-scheduler-ai.html?max=4", 
+      "https://sktoushi.github.io/su/allrecentbooks445-ai.html", 
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/pse202511v2-ai.html",
+      "https://sktoushi.github.io/su/vsc5-ai.html",
+      "https://sktoushi.github.io/su/vsc5-ai.html", 
+      "https://sktoushi.github.io/su/vsc5-ai.html",
+      "https://sktoushi.github.io/su/vsc5-ai.html", 
+      "https://sktoushi.github.io/su/vsc5-ai.html",
+      "https://sktoushi.github.io/su/vsc5p1-canonical-ai.html", 
+      "https://sktoushi.github.io/su/vsc5p1-canonical-ai.html",
+      "https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=bpi202511.pdf", 
+      "https://sktoushi.github.io/su/bucket-ai.html?target=bucket-pmbok-2025",
+      "https://sktoushi.github.io/su/bucket-ai.html?target=bucket-pmbok-2025-scheduling", 
+      "https://sktoushi.github.io/su/bucket-ai.html?target=bucket-202409-stash2-Mob",
+      "https://sktoushi.github.io/su/canonical-stash5-ai.html", 
+      "https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=the-enchiridion-of-pope-leo-iii-english.pdf" 
+    ];
+
+    // Cryptographically-strong uniform integer in [0, n)
+    function randIndex(n){
+      if (n <= 1) return 0;
+      const u32 = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / n) * n; // rejection sampling
+      let x;
+      do { crypto.getRandomValues(u32); x = u32[0]; } while (x >= limit);
+      return x % n;
+    }
+
+    // ===== FAILOVER CACHE INTEGRATION =====
+    function generateTargetURL() {
+      const fallback = "https://sktoushi.github.io/su/allrecent100-ai.html";
+      const list = Array.from(new Set(URLS.filter(Boolean)));
+      return list.length ? list[randIndex(list.length)] : fallback;
+    }
+
+    const failoverCache = new FailoverCache(
+      'skyway-scheduler5',
+      generateTargetURL,
+      { cacheSize: 2, maxTotalCached: 30, resetThreshold: 50 }
+    );
+
+    failoverCache.prewarm().catch(e => console.error('Prewarm failed:', e));
+
+    async function go(){
+      try {
+        const target = await failoverCache.getURLWithTimeout();
+        const a = document.getElementById("chosen");
+        if (a){ a.textContent = target; a.href = target; }
+        try { AISRS.replace(target); }
+        catch { AISRS.assign(target); }
+      } catch (e) {
+        console.error('Failover failed:', e);
+        const target = generateTargetURL();
+        const a = document.getElementById("chosen");
+        if (a){ a.textContent = target; a.href = target; }
+        try { AISRS.replace(target); }
+        catch { AISRS.assign(target); }
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", go);
+  </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="small">Choosing a random destination…</div>
+    <div class="mono"><a id="chosen" href="#" rel="noreferrer noopener">Preparing…</a></div>
+    <div class="small">If auto-redirect is blocked, click the link above.</div>
+  </div>
+
+  <noscript>
+    <!-- AI clone: original meta refresh replaced by guarded navigation -->
+    <div class="wrap"><p class="small">JavaScript is disabled. Redirecting…</p></div>
+  </noscript>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+    <script src="common/history-utils-ai.js"></script>
+    <script src="common/random-utils-ai.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="config-ai.js"></script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body :where(h1, h2, h3, p, a, code) { overflow-wrap: anywhere; }
+  body > main, body > .container { box-sizing: border-box; max-width: 100%; min-width: 0; padding-inline: 1rem; margin-inline: auto; }
+  body > :where(h1, h2, h3) { text-align: center; }
+  body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { box-sizing: border-box; max-width: 100%; }
+  body :where(button, .btn) { max-width: 100%; }
+  body :where(pre) { max-width: 100%; overflow-x: auto; }
+}
+</style>
+</head>
+<body style="background-color:#4e6856">
+
+<script>
+
+
+function randomIntFromInterval(min, max) { 
+    return Math.floor(getSecureRandomNumber() * (Number(max) - Number(min) + 1)) + Number(min);
+}
+
+function openStuff() {
+    const queryString = window.location.search;
+    const urlParams = new URLSearchParams(queryString);
+    const repository = urlParams.get('repository');
+    const blob = urlParams.get('blob');
+    const startIndex = Number(urlParams.get('startIndex'));
+    const endIndex = Number(urlParams.get('endIndex'));
+    const username = urlParams.get('username') || 'mdr19ganseki95cf';
+
+    let randomInteger = randomIntFromInterval(startIndex, endIndex);
+    AISRS.open("https://github.com/" + username + "/" + repository + "/blob/main/" + blob + randomInteger + ".pdf");
+}
+
+window.onload = function() {
+    document.getElementById('randomButton').click();
+}
+
+</script>
+
+<br>
+<br>
+<br>
+<br>
+<br>
+<div style="text-align:center">
+   <button id="randomButton" onclick="openStuff();" >RDR</button>
+</div>
+
+</body>
+</html>
