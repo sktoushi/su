@@ -27,8 +27,25 @@ function deltaWrite(db,original,expectedRevision,dirtyKeys){
  if(Object.keys(cleanSubset).length!==Object.keys(subset).length)throw Error('A changed record fails validation; no data overwritten');const revision=expectedRevision+1;
  return new Promise((resolve,reject)=>{const tx=db.transaction([META,RECORDS],'readwrite'),m=tx.objectStore(META),r=tx.objectStore(RECORDS),get=m.get(KEY);let fail=null;
   get.onsuccess=()=>{const current=get.result;if(current?.schema!==SCHEMA||current.revision!==expectedRevision){fail=Error('Expanded state changed in another tab; retry with fresh data');tx.abort();return}
-   for(const key of keys){if(cleanSubset[key])r.put(cleanSubset[key]);else r.delete(key)}
-   const check=r.count();check.onsuccess=()=>{if(check.result!==count){fail=Error('Expanded record count changed unexpectedly; no data overwritten');tx.abort();return}m.put(metadata(meta,revision,count,graded),KEY)};
+   const rejectDelta=message=>{fail=Error(message+'; no data overwritten');tx.abort()};
+   const oldReceipts=new Set((current.state?.events||[]).map(e=>e.id));
+   // An omitted dirty key can leave record count unchanged while saving a
+   // new grade event or a wrong graded total. Validate the receipt witnesses
+   // and exact per-key count deltas BEFORE scheduling any record mutation.
+   if((meta.events||[]).some(e=>!oldReceipts.has(e.id)&&!keys.has(e.key))){rejectDelta('Expanded grade receipt missing its changed record');return}
+   let pending=keys.size,expectedCount=current.count,expectedGraded=current.graded;
+   const writeVerified=()=>{
+    if(expectedCount!==count){rejectDelta('Expanded record count changed unexpectedly');return}
+    if(expectedGraded!==graded){rejectDelta('Expanded graded record count changed unexpectedly');return}
+    for(const key of keys){if(cleanSubset[key])r.put(cleanSubset[key]);else r.delete(key)}
+    const check=r.count();check.onsuccess=()=>{if(check.result!==count){rejectDelta('Expanded record count changed unexpectedly');return}m.put(metadata(meta,revision,count,graded),KEY)};
+   };
+   if(!pending){writeVerified();return}
+   for(const key of keys){const old=r.get(key);old.onsuccess=()=>{
+     const before=old.result,after=cleanSubset[key];
+     expectedCount+=Number(!!after)-Number(!!before);expectedGraded+=Number(after?.reviews>0)-Number(before?.reviews>0);
+     if(--pending===0)writeVerified();
+   }}
   };
   tx.oncomplete=()=>resolve(revision);tx.onerror=()=>reject(fail||tx.error||Error('Expanded delta write failed'));tx.onabort=()=>reject(fail||tx.error||Error('Expanded delta write aborted'));
  });
