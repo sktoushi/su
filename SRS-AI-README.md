@@ -281,3 +281,6 @@ Durable record and event identities are classified once before the same validate
 
 ### Registry and source-scope boundaries
 Active-family review follows the deployed base registry and matching owner, even for variant-only groups; it refuses a mismatched or missing active variant instead of falling back to a historic/future family. Fractional recent windows are normalized to positive integer issue counts; nonfinite windows/fractions and arrays in place of registry groups fail closed. GitHub issue list and creation URLs, zero and unsafe issue numbers are observation-only, with old stored invalid identities preserved but excluded from recall. The current valid registry selection remains unchanged (1,000 exact controls).
+
+### Fresh registry integrity
+The AI-only fresh registry loader admits a complete snapshot only after validating all four configuration groups, valid owner/repository names, positive integer issue bounds and a protective aggregate inventory ceiling. An invalid snapshot cannot be cached, and invalid cache revision IDs are rejected. The original two-minute TTL and fail-closed refresh behavior remain. Historical remapping verifies expected counts before expanding URLs, rejecting impossible/corrupted prior ranges without an unbounded loop. Actual valid registry content and revision digest are unchanged.
