@@ -1,0 +1,8 @@
+{
+  "syntheticRecords": 50000,
+  "pairedSelections": 20,
+  "pairedExactlyEqual": 20,
+  "stateUnchanged": true,
+  "meanBeforeMs": 400.13,
+  "meanAfterMs": 244.62
+}
