@@ -209,3 +209,6 @@ Within the existing 25% automatic novelty reserve, compare at least eight distin
 
 ### Exact eligible-rank lookup
 Convert the already drawn uniform rank into its nonexcluded issue with binary search over sorted unique exclusions. This preserves exact issue selection and configured probabilities while replacing a potentially linear walk with logarithmic lookup. Local synthetic microbenchmarks are not mobile timings.
+
+### Passive review cooldown
+An already graded item opened without a subsequent grade is excluded from ordinary automatic due selection for 60 minutes, where alternatives exist. This uses existing local opening timestamps, not a grade or a change to the due date, and does not apply to forced or focused review. A grade can immediately restore ordinary scheduling. The synthetic multi-session benchmark is deliberately reported by scenario because modeled results vary; these are not measured learner outcomes.
