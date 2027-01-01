@@ -15,13 +15,18 @@ function randomUnit(crypto=globalThis.crypto){const w=new Uint32Array(2);crypto.
 function randomInt(bound,crypto=globalThis.crypto){if(!Number.isSafeInteger(bound)||bound<1||bound>0x100000000)throw RangeError('Invalid random bound');let w=new Uint32Array(1),limit=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(w)}while(w[0]>=limit);return w[0]%bound}
 function weightedPick(items,rng=randomUnit){const a=items.filter(x=>finite(x.weight)>0),total=a.reduce((sum,x)=>sum+finite(x.weight),0);if(!a.length||!Number.isFinite(total)||total<=0)return null;let p=clamp(rng(),0,1-Number.EPSILON)*total;for(const x of a){p-=finite(x.weight);if(p<0)return x.value}return a[a.length-1].value}
 function stateCapacity(state){return state?.capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS}
-function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
+function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
+function cleanPresentationTimes(rows){
+ const newest=new Map();if(Array.isArray(rows))for(const row of rows.slice(-256)){if(!row||typeof row.key!=='string'||row.key.length>1500||identify(row.key)?.key!==row.key||!Number.isFinite(row.at)||row.at<0)continue;newest.set(row.key,Math.max(newest.get(row.key)||0,row.at))}
+ return [...newest].map(([key,at])=>({key,at})).sort((a,b)=>a.at-b.at).slice(-RECENT_LIMIT);
+}
 function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
  // Validate persisted records individually; corrupted storage cannot poison probabilities.
  const entries=Object.entries(raw.records).filter(([k,v])=>typeof k==='string'&&k.length<=1500&&identify(k)?.key===k&&v&&typeof v==='object'&&Number.isFinite(v.due)&&Number.isFinite(v.last)&&v.due>=0&&v.last>=0).sort((a,b)=>Number(b[1].reviews>0)-Number(a[1].reviews>0)||b[1].last-a[1].last).slice(0,s.capacity);
  for(const [k,v] of entries){s.records[k]={key:k,url:k,last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),lastScheduleAt:Math.max(0,Math.min(finite(v.lastScheduleAt,v.lastGradeAt??(v.reviews>0?v.last:0)),finite(v.lastGradeAt,v.last))),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,lastScheduledGrade:GRADES.includes(v.lastScheduledGrade)?v.lastScheduledGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',answerKey:typeof v.answerKey==='string'?v.answerKey.slice(0,600):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',lastConfidence:validConfidence(v.lastConfidence),lastRubric:validRubric(v.lastRubric),calibrationGap:clamp(finite(v.calibrationGap),0,1),rateScale:clamp(finite(v.rateScale,1),.80,1.25),family:typeof v.family==='string'?v.family.slice(0,120):''}}
  s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500).slice(-RECENT_LIMIT):[];
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500).slice(-RECENT_LIMIT):[];
+ s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
  s.recentVersions=Array.isArray(raw.recentVersions)?raw.recentVersions.filter(x=>Number.isInteger(x)&&x>=1&&x<=11).slice(-8):[];
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&x.length<=100).slice(-400):[];
  s.openedReceipts=Array.isArray(raw.openedReceipts)?raw.openedReceipts.filter(x=>typeof x==='string'&&x.length<=100).slice(-400):[];
@@ -47,7 +52,7 @@ function mergeBackup(current,backup){
  }
  if(Object.values(merged.records).filter(r=>r.reviews>0).length>capacity)throw Error('Merged backup would exceed the graded-record limit. No records were discarded or merged.');
  merged.events=[...new Map([...(a.events||[]),...(b.events||[])].sort((x,y)=>x.at-y.at).map(e=>[e.id,e])).values()].slice(-512);
- merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);
+ merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
  merged.recentVersions=[...b.recentVersions,...a.recentVersions].slice(-8);
@@ -85,7 +90,7 @@ function recordFor(state,source,now){let r=state.records[source.key];if(!r){
  if(size>=capacity){const needed=size-capacity+1,evictable=Object.values(state.records).filter(x=>!x.reviews).sort((a,b)=>a.last-b.last||a.key.localeCompare(b.key));if(evictable.length<needed)return null;for(const x of evictable.slice(0,needed)){delete state.records[x.key];(state._pruned||(state._pruned=[])).push(x.key)}}
  r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,lastScheduleAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,lastGrade:null,lastScheduledGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',answerKey:'',topic:'',lastPractice:'',lastConfidence:null,lastRubric:null,calibrationGap:0,rateScale:1};state.records[source.key]=r}
  return r}
-function notePresented(state,source){if(!source)return;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT)}
+function notePresented(state,source,now=Date.now()){if(!source)return;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT);state.presentationTimes=cleanPresentationTimes([...(state.presentationTimes||[]),{key:source.key,at:now}])}
 function noteOpen(state,source,now=Date.now()){if(!source)return;let r=source.gradable===false?null:recordFor(state,source,now);if(r){r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
 // A transparent local stability heuristic, not an externally trained memory model.
 // Stability is the interval at which the model predicts 90% recall.
@@ -281,9 +286,17 @@ function chooseEligible(choices,profile,recent,rng){
  for(const excluded of range.excluded){if(excluded<=issue)issue++;else break}
  if(issue>range.end)return null;return {url:'https://github.com/'+range.owner+'/'+range.name+'/issues/'+issue};
 }
+// Recent presentation alone is not mastery, but it should prevent the same
+// old due card immediately monopolizing another draw. Keep due dates untouched.
+function repeatContext(state,now){
+ const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),cooling=new Set();
+ for(const {key,at} of state.presentationTimes||[])if(at<=now&&now-at<10*MINUTE){cooling.add(key);recent.add(key)}
+ const mayReview=r=>!cooling.has(r.key)&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
+ return {recent,mayReview};
+}
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
- const ranges=rangeList(config,group,options),recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),eligible=ranges.reduce((a,x)=>a+x.count,0);
- const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now),eligible=ranges.reduce((a,x)=>a+x.count,0);
+ const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&mayReview(r));
  const chooseDue=()=>{const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const p=chooseDue();if(p)return p}
@@ -302,10 +315,10 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const map=new Map();
  for(const raw of entries){const source=identify(typeof raw==='string'?raw:raw?.url);const weight=typeof raw==='string'?1:finite(raw?.weight,1);if(!source||weight<=0)continue;const prior=map.get(source.key);if(prior)prior.weight+=clamp(weight,.001,10000);else map.set(source.key,{source,weight:clamp(weight,.001,10000)});}
  if(!map.size)return null;
- const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
+ const {recent,mayReview}=repeatContext(state,now);
  const candidates=[...map.values()].filter(x=>!(state.records[x.source.key]?.blockedUntil>now));
  if(!candidates.length)return null;
- const due=candidates.filter(x=>x.source.gradable!==false).map(x=>state.records[x.source.key]).filter(r=>reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const due=candidates.filter(x=>x.source.gradable!==false).map(x=>state.records[x.source.key]).filter(r=>reviewPriority(r,now)>0&&mayReview(r));
  const result=(x,reason,mode=null)=>({url:x.source.url,key:x.source.key,reason,reviewMode:mode,eligible:candidates.length,due:due.length,group:options.group||'explicit-pool'});
  const chooseDue=()=>{const selection=selectDue(due,state,now,rng);return selection?result(map.get(selection.record.key),'due-review',selection.mode):null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
@@ -320,8 +333,8 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
- const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
- const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const {recent,mayReview}=repeatContext(state,now);
+ const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&mayReview(r));
  // For automatic scheduler actions only, honor a robust exploration floor;
  // forced per-version testing is completely unaffected.
  const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare,now)*.8);
@@ -355,8 +368,8 @@ function settleStudySession(raw,receipt,kind,now=Date.now()){
  s.settled.push(receipt);s.settled=s.settled.slice(-128);if(kind==='grade')s.completed++;else s.skipped++;s.done=s.completed>=s.goal;return s;
 }
 function pickKnownDue(state,rng=randomUnit,now=Date.now(),topic='',gapBit=null){const label=String(topic||'').trim().toLocaleLowerCase();
- const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
- const due=Object.values(state.records).filter(r=>reviewPriority(r,now)>0&&(!label||String(r.topic||'').trim().toLocaleLowerCase()===label)&&(gapBit===null||hasGap(r,gapBit))&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE)&&identify(r.key)?.gradable);
+ const {recent,mayReview}=repeatContext(state,now);
+ const due=Object.values(state.records).filter(r=>reviewPriority(r,now)>0&&(!label||String(r.topic||'').trim().toLocaleLowerCase()===label)&&(gapBit===null||hasGap(r,gapBit))&&mayReview(r)&&identify(r.key)?.gradable);
  const picked=selectDue(due,state,now,rng);return picked?{url:picked.record.key,key:picked.record.key,reason:'due-review',reviewMode:picked.mode,group:'known-records',due:due.length}:null;
 }
 const normalizeSearch=x=>String(x||'').normalize('NFKC').trim().toLocaleLowerCase();
