@@ -1,0 +1,13 @@
+{
+  "cases": 1000,
+  "baseline": {
+    "tailDifferences": 950,
+    "routeDifferences": 1000,
+    "weightDifferences": 1000
+  },
+  "candidate": {
+    "tailDifferences": 0,
+    "routeDifferences": 0,
+    "weightDifferences": 0
+  }
+}
