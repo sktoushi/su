@@ -1,0 +1,127 @@
+{
+  "model": "synthetic lag outcomes; no human recall outcome inferred",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "baselineSha256": "aada60330b887352b3ca54b6f3cb34465866f3f38dcd2419e1edeefcfcef6433",
+  "candidateSha256": "08f251086793d73e261b9bc29d34f52a59be5faaea8474612060084003fddea1",
+  "results": [
+    {
+      "scenario": "balanced-faster-decay",
+      "baseline": {
+        "accepted": 37,
+        "trials": 40,
+        "meanScale": 1.2286
+      },
+      "candidate": {
+        "accepted": 37,
+        "trials": 40,
+        "meanScale": 1.2278
+      }
+    },
+    {
+      "scenario": "balanced-slower-decay",
+      "baseline": {
+        "accepted": 32,
+        "trials": 40,
+        "meanScale": 0.8417
+      },
+      "candidate": {
+        "accepted": 32,
+        "trials": 40,
+        "meanScale": 0.8419
+      }
+    },
+    {
+      "scenario": "balanced-no-drift",
+      "baseline": {
+        "accepted": 8,
+        "trials": 40,
+        "meanScale": 1.0161
+      },
+      "candidate": {
+        "accepted": 8,
+        "trials": 40,
+        "meanScale": 1.0154
+      }
+    },
+    {
+      "scenario": "one-source-dominated",
+      "baseline": {
+        "accepted": 37,
+        "trials": 40,
+        "meanScale": 1.2286
+      },
+      "candidate": {
+        "accepted": 0,
+        "trials": 40,
+        "meanScale": 1
+      }
+    },
+    {
+      "scenario": "reversed-holdout-drift",
+      "baseline": {
+        "accepted": 0,
+        "trials": 40,
+        "meanScale": 1
+      },
+      "candidate": {
+        "accepted": 0,
+        "trials": 40,
+        "meanScale": 1
+      }
+    },
+    {
+      "scenario": "same-time-only",
+      "baseline": {
+        "accepted": 37,
+        "trials": 40,
+        "meanScale": 1.2286
+      },
+      "candidate": {
+        "accepted": 0,
+        "trials": 40,
+        "meanScale": 1
+      }
+    }
+  ]
+}

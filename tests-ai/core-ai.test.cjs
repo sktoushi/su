@@ -310,3 +310,24 @@ test('old stored unsafe recent references do not survive sanitization or default
  s.recent=[safe,unsafe];s.recentPresented=[unsafe,safe];const b=C.backupState(s);
  assert.deepEqual(b.state.recent,[safe]);assert.deepEqual(b.state.recentPresented,[safe]);
 });
+test('a densely repeated single source cannot calibrate the entire archive despite a nominally large sample',()=>{
+ const n=1700000000000,s=C.newState();let seed=0;
+ const rng=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+ for(let i=0;i<136;i++){const lag=[.4,1,2,4,8,12,20][i%7],key='https://example.invalid/item/'+(i%25<3?i%25+2:1);s.events.push({at:n-(136-i)*1000,key,evidence:'delayed',grade:rng()<C.curveProbability(lag,1.65)?'good':'again',lagRatio:lag,predicted:C.curveProbability(lag)})}
+ const fit=C.forgettingCurve(s,n);assert.equal(fit.n,136);assert.equal(fit.accepted,false);assert.equal(fit.scale,1);
+});
+test('a family rate is validated on strictly later rows than its frozen global prior',()=>{
+ const n=1700000000000,s=C.newState();let seed=0;
+ const rng=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+ for(let i=0;i<140;i++){const family=i%2===0?'a':'b',key='https://example.invalid/'+family+'/'+(Math.floor(i/2)%17),lag=[.4,1,2,4,8,12,20][i%7];s.records[key]={family};s.events.push({at:n-(140-i)*1000,key,evidence:'delayed',grade:rng()<C.curveProbability(lag,family==='a'?2:.45)?'good':'again',lagRatio:lag,predicted:C.curveProbability(lag)})}
+ const global=C.forgettingCurve(s,n),family=C.forgettingCurve(s,n,'a');
+ assert.equal(family.scope,'family');assert.equal(family.accepted,true);assert(family.scale>global.scale);
+ assert.equal(family.priorN,s.events.filter(e=>e.at<family.priorCutoff).length);
+ assert.equal(family.holdoutN,s.events.filter(e=>e.at>=family.priorCutoff&&s.records[e.key].family==='a').length);
+ assert(family.validatedBrier<family.baselineBrier);
+});
+test('same-time events alone do not manufacture chronological validation',()=>{
+ const n=1700000000000,s=C.newState();forgettingFixtures(s,n,42);
+ for(const e of s.events)e.at=n;
+ assert.equal(C.forgettingCurve(s,n).accepted,false);
+});
