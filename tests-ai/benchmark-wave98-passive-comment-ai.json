@@ -1,0 +1,8 @@
+{
+  "draws": 10000,
+  "baselineCommentRevisits": 0,
+  "candidateCommentRevisits": 1101,
+  "unrelatedControlsExact": 10000,
+  "forcedControlsExact": 10000,
+  "invalidChoices": 0
+}
