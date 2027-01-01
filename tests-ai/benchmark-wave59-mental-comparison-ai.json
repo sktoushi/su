@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic prompt variety, not measured insight quality",
+  "opportunities": 1000,
+  "baselineDistinctPromptKinds": 1,
+  "candidateDistinctPromptKinds": 6,
+  "candidateCounts": {
+    "mechanism": 199,
+    "distinction": 205,
+    "transfer": 136,
+    "boundary": 157,
+    "counterexample": 149,
+    "implication": 154
+  }
+}
