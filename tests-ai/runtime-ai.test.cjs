@@ -332,3 +332,13 @@ test('actual router refuses an earlier device time before source opening or grad
  const before=a.loadState();tick-=2*86400000;assert.equal(a.openPending(),null);assert.match(a.lastStateError(),/Device clock/);assert.equal(a.loadState().records[key].last,before.records[key].last);
  tick+=3*86400000;assert(a.openPending());const opened=a.loadState();tick-=60000;assert.equal(a.gradePending('again'),null);assert.match(a.lastStateError(),/Device clock/);assert.equal(a.loadState().records[key].due,opened.records[key].due);assert.equal(a.loadState().stats.graded,opened.stats.graded);
 });
+test('actual router respects later access timestamps and reports the exact repeated hold',()=>{
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ const key='https://example.invalid/access-check',local=new Store(),session=new Store();
+ let p=page('allv3-ai.html',local,session,{Date:SimDate}),a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);assert(a.openPending());assert(a.gradePending('good'));
+ tick+=86400000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);
+ assert(a.skipPending(true));const first=a.readPending();assert.equal(first.unavailableUntil,tick+7*86400000);
+ const before=a.loadState();tick+=7*86400000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);assert(a.skipPending(true));assert.equal(a.readPending().unavailableUntil,tick+14*86400000);
+ assert.equal(a.loadState().records[key].last,before.records[key].last);
+ tick+=14*86400000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);tick-=15*86400000;assert.equal(a.openPending(),null);assert.match(a.lastStateError(),/Device clock/);
+});

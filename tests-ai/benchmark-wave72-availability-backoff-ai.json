@@ -1,0 +1,8 @@
+{
+  "sourceFixtures": 1000,
+  "days": 90,
+  "repeatedConfirmedUnavailableOpportunitiesBefore": 13000,
+  "repeatedConfirmedUnavailableOpportunitiesAfter": 5000,
+  "firstHoldControlsExact": 1000,
+  "manualRetryResetControls": 1000
+}

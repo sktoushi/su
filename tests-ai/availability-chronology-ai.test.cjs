@@ -7,7 +7,7 @@ test('an unavailable mark does not replace actual exposure time or delay a later
 test('retry clears only the explicit access block and never manufactures an opening, grade, or schedule',()=>{
  const s=C.newState();C.grade(s,src,'good','initial',T-D,'study');C.markUnavailable(s,src,T);const r=s.records[src.key],before=JSON.parse(JSON.stringify(r)),stats=JSON.stringify(s.stats),events=JSON.stringify(s.events);
  assert.deepEqual(C.blockedSources(s,T).items,[{key:src.key,family:src.family,blockedUntil:T+7*D,graded:true}]);
- assert.equal(C.retryUnavailable(s,src,T-1),false);assert(C.retryUnavailable(s,src,T+1));assert.equal(C.blockedSources(s,T+1).total,0);assert.deepEqual(r,{...before,blockedUntil:0,lastAvailabilityAt:T+1});assert.equal(JSON.stringify(s.stats),stats);assert.equal(JSON.stringify(s.events),events);
+ assert.equal(C.retryUnavailable(s,src,T-1),false);assert(C.retryUnavailable(s,src,T+1));assert.equal(C.blockedSources(s,T+1).total,0);delete before.availabilityStreak;assert.deepEqual(r,{...before,blockedUntil:0,lastAvailabilityAt:T+1});assert.equal(JSON.stringify(s.stats),stats);assert.equal(JSON.stringify(s.events),events);
  assert.equal(C.noteOpen(s,src,T),null);assert.equal(C.grade(s,src,'good','old',T,'study'),null);
 });
 test('backup merge preserves newer access status independently of grade schedule in either direction',()=>{
