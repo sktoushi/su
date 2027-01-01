@@ -1,0 +1,7 @@
+const C=require('../common/srs-engine-ai.js'),B=require(require('node:path').resolve(process.argv[2])),assert=require('node:assert/strict'),T=1700000000000,D=C.DAY,src=i=>C.identify('https://github.com/example/stash/issues/'+i),n=C.MAX_RECORDS;
+const a=C.newState(),base={last:T-30*D,due:T-30*D,lastGradeAt:0,lastScheduleAt:0,interval:0,reviews:0,exposures:1,passiveSpacedOpens:1,blockedUntil:0,family:'example/stash'};
+for(let i=1;i<=n;i++){const key=src(i).key;a.records[key]={...base,key,url:key,last:i<=100?T-20*D+i:i<=200?T-10*D+i:T-D+i,due:T-20*D+i,...(i<=100?{exposures:3,passiveSpacedOpens:2}:i<=200?{exposures:0,passiveSpacedOpens:0,blockedUntil:T+7*D,lastAvailabilityAt:T-2*D}:{})}}
+const b=structuredClone(a),c=structuredClone(a);let t=Date.now();for(let i=n+1;i<=n+300;i++)B.noteOpen(b,src(i),T+i);const oldMs=Date.now()-t;t=Date.now();for(let i=n+1;i<=n+300;i++)C.noteOpen(c,src(i),T+i);const newMs=Date.now()-t;
+const count=(s,start,end)=>Array.from({length:end-start+1},(_,j)=>src(start+j).key).filter(k=>s.records[k]).length;
+const normalB=B.newState(),normalC=C.newState();for(let i=1;i<=1000;i++){B.noteOpen(normalB,src(i),T+i);C.noteOpen(normalC,src(i),T+i)}assert.deepEqual(normalB,normalC);
+console.log(JSON.stringify({kind:'Synthetic saturated passive store preservation; not measured recall',capacity:n,newOpens:300,oldSpaced:count(b,1,100),newSpaced:count(c,1,100),oldHolds:count(b,101,200),newHolds:count(c,101,200),oldMs,newMs,oldSize:Object.keys(b.records).length,newSize:Object.keys(c.records).length,belowCapacityExact:1000},null,2));

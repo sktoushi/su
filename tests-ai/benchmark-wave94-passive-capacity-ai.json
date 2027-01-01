@@ -1,0 +1,14 @@
+{
+  "kind": "Synthetic saturated passive store preservation; not measured recall",
+  "capacity": 5000,
+  "newOpens": 300,
+  "oldSpaced": 0,
+  "newSpaced": 100,
+  "oldHolds": 0,
+  "newHolds": 100,
+  "oldMs": 560,
+  "newMs": 671,
+  "oldSize": 5000,
+  "newSize": 5000,
+  "belowCapacityExact": 1000
+}
