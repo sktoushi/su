@@ -215,6 +215,10 @@ function forgettingCurve(state,now=Date.now(),family=null){
  if(Math.abs(candidate-globalFit.scale)<.03||baseline-valid<.002)return globalFit;
  return {...scopeFit,scale:candidate,baselineBrier:baseline,validatedBrier:valid,globalN:globalFit.n,priorN:frozen.n,priorCutoff:cutoff};
 }
+function consecutiveIndependentLapses(state,key,now=Date.now()){
+ const events=(state.events||[]).filter(e=>e.key===key&&e.evidence==='delayed'&&e.at<=now&&e.at>=now-7*DAY).sort((a,b)=>b.at-a.at);
+ let n=0;for(const event of events){if(event.routeForced||event.grade!=='again')break;n++;if(n>=2)break}return n;
+}
 function delayedSchedule(r,value,state,now){
  const before=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),elapsed=Math.max(0,now-(r.lastGradeAt||r.last)),ratio=clamp(elapsed/before,0,3);
  const priorD=clamp(finite(r.difficulty,5),1,10),delta={again:1.35,hard:.55,good:-.25,easy:-.7}[value];
@@ -228,6 +232,10 @@ function delayedSchedule(r,value,state,now){
   const target=clamp(finite(state.prefs.targetRetention,.9),.85,.95);
   interval=S*(Math.log(target)/Math.log(.9))*(curve.accepted?1/rateScale:calibration(state,now).factor);
   interval=Math.max(value==='easy'?12*60*MINUTE:3*60*MINUTE,interval);
+  // A single success after consecutive recent independent lapses is
+  // encouraging, not proof of restored long-term stability. One additional
+  // earlier confirmation is enough; the next independent success releases it.
+  if(['good','easy'].includes(value)&&elapsed<=6*60*MINUTE&&(r.lastScheduledGrade||r.lastGrade)==='again'&&consecutiveIndependentLapses(state,r.key,now)>=2)interval=Math.min(interval,value==='easy'?DAY:12*60*MINUTE);
  }
  return {stability:S,difficulty:D,rateScale,interval:clamp(interval,10*MINUTE,365*DAY)};
 }
@@ -636,5 +644,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
