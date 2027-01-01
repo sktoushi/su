@@ -462,15 +462,21 @@ function chooseEligible(choices,profile,recent,rng,breadth=false,state=null){
 }
 // Recent presentation alone is not mastery, but it should prevent the same
 // old due card immediately monopolizing another draw. Keep due dates untouched.
-function repeatContext(state,now){
+const PASSIVE_REVIEW_COOLDOWN=60*MINUTE;
+function repeatContext(state,now,passive=false){
  const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),cooling=new Set(),deferred=new Set();
  for(const {key,at} of state.skipTimes||[])if(at<=now&&now-at<SKIP_DELAY){deferred.add(key);cooling.add(key);recent.add(key);}
  for(const {key,at} of state.presentationTimes||[])if(at<=now&&now-at<10*MINUTE){cooling.add(key);recent.add(key)}
- const mayReview=r=>!cooling.has(r.key)&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
+ // A genuine ungraded opening after the last grade is attention, not
+ // evidence of retention. Give ordinary automatic selection other work for
+ // a short period; don't touch the durable due date or explicit focus.
+ const passiveRecent=r=>passive&&r?.reviews>0&&r.exposures>0&&r.last>r.lastGradeAt&&r.last<=now&&now-r.last<PASSIVE_REVIEW_COOLDOWN;
+ if(passive)for(const k of (state.recent||[]))if(passiveRecent(state.records[k])){recent.add(k);deferred.add(k)}
+ const mayReview=r=>!passiveRecent(r)&&!cooling.has(r.key)&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
  return {recent,mayReview,deferred};
 }
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
- const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now),eligible=ranges.reduce((a,x)=>a+x.count,0);
+ const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now,options.association===true),eligible=ranges.reduce((a,x)=>a+x.count,0);
  const records=Object.values(state.records),idx=rangeIndex(ranges);const due=records.filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
  const chooseDue=()=>{const linked=options.association===true?pickAssociationDue(due,state,rng,now):null;if(linked)return {url:linked.record.key,key:linked.record.key,reason:'association-review',reviewMode:'association',association:linked.association,group,eligible,due:due.length};const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
@@ -496,7 +502,7 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const map=new Map();
  for(const raw of entries){const source=identify(typeof raw==='string'?raw:raw?.url);const weight=typeof raw==='string'?1:finite(raw?.weight,1);if(!source||weight<=0)continue;const prior=map.get(source.key);if(prior)prior.weight+=clamp(weight,.001,10000);else map.set(source.key,{source,weight:clamp(weight,.001,10000)});}
  if(!map.size)return null;
- const {recent,mayReview,deferred}=repeatContext(state,now);
+ const {recent,mayReview,deferred}=repeatContext(state,now,options.association===true);
  const candidates=[...map.values()].filter(x=>!(state.records[x.source.key]?.blockedUntil>now));
  if(!candidates.length)return null;
  const due=candidates.filter(x=>x.source.gradable!==false).map(x=>state.records[x.source.key]).filter(r=>reviewPriority(r,now)>0&&mayReview(r));
@@ -590,7 +596,7 @@ function pickAssociationDue(due,state,rng,now){
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
- const {recent,mayReview}=repeatContext(state,now);
+ const {recent,mayReview}=repeatContext(state,now,true);
  const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
  // For automatic scheduler actions only, honor a robust exploration floor;
  // forced per-version testing is completely unaffected.
@@ -723,5 +729,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
