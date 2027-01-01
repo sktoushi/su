@@ -1,0 +1,13 @@
+{
+  "drawsPerPath": 2000,
+  "baseline": {
+    "registry": 400,
+    "explicit": 659
+  },
+  "candidate": {
+    "registry": 0,
+    "explicit": 0
+  },
+  "unrelatedControlsExact": 2000,
+  "forcedControlsExact": 2000
+}
