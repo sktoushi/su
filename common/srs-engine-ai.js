@@ -59,10 +59,17 @@ function cleanAssociationPairs(rows){
 // A source may dominate optional comparisons even when every pair is new.
  // Count actual offered endpoints, not presumed knowledge; keep an explicit
  // positive minimum so a useful familiar anchor is never permanently barred.
-function associationAnchorWeights(state,now){
- const counts=new Map();
+function associationAnchorWeights(state,now,kind=null){
+ const counts=new Map(),votes=new Map();
  for(const x of state.associationPairs||[])if(x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN)for(const key of [x.a,x.b])counts.set(key,(counts.get(key)||0)+1);
- return key=>Math.max(.25,1/(1+.60*(counts.get(key)||0)));
+ // An unsuccessful pair is not evidence that its anchor is poor. Require
+ // repeat explicit judgments across different counterparts in this kind.
+ if(kind)for(const x of cleanComparisonFeedback(state.comparisonFeedback))if(x.kind===kind&&x.at<=now&&x.at>=now-60*DAY){
+  const m=votes.get(x.anchor)||new Map();m.set(x.target,x.vote);votes.set(x.anchor,m);
+ }
+ const weights=new Map();
+ for(const [key,m] of votes)if(m.size>=3){const posterior=(2+[...m.values()].filter(v=>v==='helpful').length)/(4+m.size),support=clamp((m.size-2)/3,0,1);weights.set(key,clamp(1+.30*support*(2*posterior-1),.85,1.15))}
+ return key=>Math.max(.25,Math.max(.25,1/(1+.60*(counts.get(key)||0)))*(weights.get(key)||1));
 }
 function recentAssociationPairSet(state,now=Date.now()){
  return new Set((state.associationPairs||[]).filter(x=>x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN).map(x=>comparisonPairId(x.a,x.b)));
@@ -719,7 +726,7 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  }
  // With no suitable immediate bridge, use a smaller discovery-only chance
  // to revisit an independently successful older source without a new grade.
- const shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now),seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
+ const shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now,'spaced-discovery'),seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
  for(const e of (state.events||[])){
   const age=now-e.at;if(e.excludedDynamic||e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
   const r=state.records[e.key];if(!r||r.lastGradeAt!==e.at||r.last>now-DAY||r.blockedUntil>now||postponed.has(r.key))continue;
@@ -740,7 +747,7 @@ function passiveDiscoveryContext(state,anchor,source,target,now=Date.now(),cache
 }
 function passiveDiscoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  const target=state.records[source?.key];if(!source?.gradable||target?.reviews>0||target?.exposures>0||target?.blockedUntil>now)return null;
- const shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now),cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
+ const shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now,'passive-discovery'),cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
  for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
  const cache={cooling,targetSource:identify(source.key)},choices=[];let gate=false;
  for(const anchor of Object.values(state.records)){
@@ -765,7 +772,7 @@ function passiveAssociationCandidate(state,anchor,source,target,now,cached){
 function passiveComparisonBridge(state,source,now=Date.now(),rng=randomUnit){
  const target=state.records[source?.key];
  if(!passiveRevisitEligible(target,state,now)||rng()>=.20)return null;
- const choices=[],shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now);
+ const choices=[],shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now,'passive-connection');
  const cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
  for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
  const cached={cooling,targetSource:identify(source.key)};
