@@ -90,3 +90,17 @@ Malformed or incompatible local learning snapshots and unvalidated graded record
 On a normal recall, after opening the source, you can optionally write a compact reference answer in your own words (maximum 600 characters). It is saved locally only with an explicit grade. The next review shows your cue but keeps the answer key hidden and unpopulated until you open the source, so it does not contaminate pre-source recall. The key is not independently checked, does not increase mastery, and is omitted from ordinary backups unless you opt into including personal cues, topics and answer keys. Blank removes the saved key on the next grade. Review grade success or failure is also shown directly next to the mobile grade buttons, and a next-opportunity link appears after settlement. Storage failures during route selection are not presented as successful evidence writes.
 
 The mobile dashboard prioritizes actions and focused-session settings, keeping extended evidence and calibration behind an expandable section. Pause and resume now use the same unfinished, unexpired tab session (maximum route and topic retained); they do not start or falsely complete a session. The direct due button checks current learning state and uses the same recovery/timely/debt selection as a focused session, rather than selecting stale dashboard data.
+
+## Assisted study versus independent retrieval (wave 17)
+
+An early successful assisted check is useful but is not new evidence for extending a recall interval. It now preserves the existing due date, stability, and last scheduling grade, while recording the new study check distinctly. An early weak check can bring the review forward but cannot postpone it. A source opened only moments ago is ineligible for delayed evidence even if its last explicit grade was long ago. The UI's checkbox and the runtime both enforce this.
+
+`node tests-ai/assisted-benchmark-ai.cjs` compares the prior engine with this policy for 100 invented mature review histories and 20 weak near-due cards. This is deliberately a schedule-integrity check, not an assertion about human recall. It measures unwanted due-date compression/postponement and verifies that the immediate study checks do not add delayed recall evidence.
+
+## Workload forecast and auditable route atlas (wave 18)
+
+The dashboard's seven-day workload uses only current locally recorded due dates, with each graded source counted once. Temporary unavailable records are separate; the next seven rows are rolling 24-hour bins, not predictions of newly added study items. Recent grade pace is descriptive and shown only when a minimally informative sample exists.
+
+The read-only `srs-route-atlas-ai.html` joins the published original graph and exact-copy manifest. It shows all 333 executable source paths and 111 shared inputs, 11 forced preview links, query/formula-derived edges, search by filename, source and clone links, and the 21 pre-existing unresolved local paths. Per-route reachability stops at re-entry to the top scheduler, so cycles do not inflate it. The atlas has no access to learner state.
+
+Mixed adaptive draws with `max<11` now remain within the permitted first-tier versions instead of using the cross-registry due shortcut. Explicit due-only and topic-focused sessions are intentionally based on known local review records. A requested forced version outside the declared maximum stops with a visible explanation; it never silently selects a different route.
