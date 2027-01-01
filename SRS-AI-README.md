@@ -251,3 +251,6 @@ Local routing and intermediate shuffle pages in the SU repository are not stable
 
 ### Flashcard eligibility before diversity
 The deck selects eligible cards for the requested study mode before applying recent-pair interleaving. In due-only mode, fresh or future cards cannot hide an eligible due review. In mixed mode, unavailable alternatives and exhausted graded-record capacity cannot prematurely end the session while an eligible existing card remains. The deck adapter uses the actual state capacity and does not change the browser storage mode.
+
+### Chronological receipt window
+The bounded 512-event evidence window retains the newest validated timestamps rather than the last insertion positions. A valid older grade on a different source can still update that source and settle its receipt without evicting later evidence. During backup merge the local copy of an existing receipt ID retains its payload; the final historical window is time-ordered. Individual record and receipt integrity safeguards remain in force.
