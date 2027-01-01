@@ -348,14 +348,26 @@ function canonicalIssue(key){const p=typeof key==='string'&&key.match(/^https?:\
 function containsIndexed(idx,key){const p=canonicalIssue(key);if(!p)return false;return !!idx.get(p.family)?.some(([start,end])=>p.issue>=start&&p.issue<=end)}
 function contains(ranges,key){return containsIndexed(rangeIndex(ranges),key)}
 // Explicit graded recall competes with a healthy, nonzero exploration lane. Selection is bounded by live ranges; no content/proficiency inferred from issue numbers.
-function issueParts(key){try{const u=new URL(key),p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);if(u.hostname!=='github.com'||!p||u.hash)return null;return {family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue:Number(p[3])}}catch{return null}}
-function availableRanges(ranges,state,recent,now,excludeGraded,excludeOpened=false){
+function issueParts(key){
+ // Fast path for the canonical stable issue keys normally persisted by
+ // identify(). The exact URL-parser fallback retains older/odd-key behavior.
+ const m=typeof key==='string'&&key.match(/^https:\/\/github\.com\/([a-z\d-]+)\/([a-z\d._-]+)\/issues\/(\d+)$/i);
+ if(m)return {family:m[1].toLowerCase()+'/'+m[2].toLowerCase(),issue:Number(m[3])};
+ try{const u=new URL(key),p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);if(u.hostname!=='github.com'||!p||u.hash)return null;return {family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue:Number(p[3])}}catch{return null}
+}
+function bound(a,target){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>>1;if(a[m]<target)lo=m+1;else hi=m}return lo}
+function availableRanges(ranges,state,recent,now,excludeGraded,excludeOpened=false,records=Object.values(state.records)){
  const blockedByFamily=new Map();
  function add(key){const p=issueParts(key);if(!p)return;let set=blockedByFamily.get(p.family);if(!set){set=new Set();blockedByFamily.set(p.family,set)}set.add(p.issue)}
  for(const k of recent)add(k);
- for(const r of Object.values(state.records))if(r.blockedUntil>now||(excludeGraded&&r.reviews>0)||(excludeOpened&&(r.exposures>0||r.reviews>0)))add(r.key);
- const choices=[];
- for(const range of ranges){const excluded=[...(blockedByFamily.get(range.family)||[])].filter(i=>i>=range.start&&i<=range.end).sort((a,b)=>a-b);const count=range.count-excluded.length;if(count>0)choices.push({...range,excluded,available:count})}
+ for(const r of records)if(r.blockedUntil>now||(excludeGraded&&r.reviews>0)||(excludeOpened&&(r.exposures>0||r.reviews>0)))add(r.key);
+ const choices=[],sortedByFamily=new Map();
+ // Sort each family's exclusions once; intersect exact range bounds by
+ // binary search instead of repeatedly filtering and sorting all its records.
+ for(const range of ranges){let sorted=sortedByFamily.get(range.family);if(!sorted){sorted=[...(blockedByFamily.get(range.family)||[])].sort((a,b)=>a-b);sortedByFamily.set(range.family,sorted)}
+  const excluded=sorted.slice(bound(sorted,range.start),bound(sorted,range.end+1)),count=range.count-excluded.length;
+  if(count>0)choices.push({...range,excluded,available:count})}
+
  return choices;
 }
 function chooseEligible(choices,profile,recent,rng,breadth=false){
@@ -381,7 +393,7 @@ function repeatContext(state,now){
 }
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
  const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now),eligible=ranges.reduce((a,x)=>a+x.count,0);
- const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&mayReview(r));
+ const records=Object.values(state.records),idx=rangeIndex(ranges);const due=records.filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
  const chooseDue=()=>{const linked=options.association===true?pickAssociationDue(due,state,rng,now):null;if(linked)return {url:linked.record.key,key:linked.record.key,reason:'association-review',reviewMode:'association',association:linked.association,group,eligible,due:due.length};const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const p=chooseDue();if(p)return p}
@@ -391,13 +403,13 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  // preview routes leave this flag off. Never change the existing due gate.
  // An opened but ungraded source is exposure, not successful recall.
  const breadth=options.association===true&&rng()<.25;
- let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true),profile,recent,rng,true):null;
- if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true),profile,recent,rng);
+ let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true,records),profile,recent,rng,true):null;
+ if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true,false,records),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
  // All non-recent sources may already have a grade. Give due work priority
  // before allowing early practice; don't silently call reviewed items novel.
  if(due.length){const p=chooseDue();if(p)return p}
- chosen=chooseEligible(availableRanges(ranges,state,recent,now,false),profile,recent,rng);
+ chosen=chooseEligible(availableRanges(ranges,state,recent,now,false,false,records),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:'early-practice',group,eligible,due:due.length}}
  return null;
 }
@@ -477,7 +489,7 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
  const {recent,mayReview}=repeatContext(state,now);
- const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&mayReview(r));
+ const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
  // For automatic scheduler actions only, honor a robust exploration floor;
  // forced per-version testing is completely unaffected.
  const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare,now)*.8);
