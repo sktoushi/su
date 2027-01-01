@@ -230,3 +230,6 @@ An actually offered comparison pair is remembered in a device-local, validated 6
 
 ### Voluntary passive-session visual pause
 Actual stable intellectual-source openings now count toward the existing five-receipt rest cadence even when no grade is submitted. Opening and grading the same receipt count once. The five-minute minimum spacing, one-hour pending offer expiry, explicit dismiss/continue choice, and existing configured img10+ visual pause are local session behavior, never inferred recall. No autoplay, dwell-time tracking, or engagement optimization.
+
+### Varied optional mental comparison prompts
+A stable pair-based prompt choice varies mechanism, distinction, transfer, boundaries, counterexamples and implications. The latest exact nonforced independent self-assessed gap may select its matching focus; missing or forced assessment is neutral. No source body, semantic assertion, rating or writing is required. This is cue variety, not measured insight efficacy.
