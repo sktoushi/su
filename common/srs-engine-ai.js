@@ -629,7 +629,7 @@ function pickPassiveRevisit(records,state,scope,rng,now){
  const cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
  for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
  const recentFamilies=new Map();
- for(const key of new Set((state.recent||[]).slice(-8))){const p=issueParts(key);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
+ for(const key of new Set((state.recent||[]).slice(-8))){const p=issueParts(key)||canonicalIssue(key);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
  const eligible=[];let gate=false;
  const pages=recentDiscoveryPages(new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8),...cooling]));
  for(const r of records){
@@ -638,7 +638,7 @@ function pickPassiveRevisit(records,state,scope,rng,now){
   // Draw only when at least one valid candidate exists. Cold and out-of-scope
   // paths keep the same random stream and ordinary reserved novelty.
   if(!gate){if(rng()>=.15)return null;gate=true}
-  const family=issueParts(r.key)?.family,interleave=family?Math.max(.65,1/(1+.15*Math.max(0,(recentFamilies.get(family)||0)-3))):1;
+  const family=(issueParts(r.key)||canonicalIssue(r.key))?.family,interleave=family?Math.max(.65,1/(1+.15*Math.max(0,(recentFamilies.get(family)||0)-3))):1;
   eligible.push({value:r,weight:weight*interleave*(1+Math.min(1,(now-r.last)/passiveRevisitGap(passiveSpacedOpenCount(r))-1))});
  }
  return weightedPick(eligible,rng);
@@ -683,7 +683,9 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  let chosen=breadth?chooseEligible(availableRanges(ranges,state,discoveryRecent,now,true,true,records),profile,recent,rng,true,state):null;
  if(!chosen&&!breadth&&options.association===true){
   const weights=new Map(ranges.map(r=>[r.family,r.weight]));
-  const passive=pickPassiveRevisit(records,state,r=>{const p=issueParts(r.key);return p&&containsIndexed(idx,r.key)?weights.get(p.family)||0:0},rng,now);
+  // Exact previously opened comment sections are valid passive memories
+  // when their canonical parent issue is inside the configured range.
+  const passive=pickPassiveRevisit(records,state,r=>{const p=issueParts(r.key)||canonicalIssue(r.key);return p&&containsIndexed(idx,r.key)?weights.get(p.family)||0:0},rng,now);
   if(passive)return {url:passive.key,key:passive.key,reason:'passive-revisit',group,eligible,due:due.length};
  }
  if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,discoveryRecent,now,true,false,records),profile,recent,rng);
