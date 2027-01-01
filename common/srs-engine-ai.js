@@ -400,11 +400,11 @@ function selectDue(records,state,now=Date.now(),rng=randomUnit){
  const recover=[],timely=[],old=[];
  for(const r of due){if(recoveryWindow(r,now))recover.push(r);if(now-r.due<=Math.max(2*r.interval,4*60*MINUTE))timely.push(r);else old.push(r)}
  let pools=[];
- // Shift at most eight percentage points of the existing due budget
- // from timely to recovery when lapses approach the four-hour boundary.
- // Debt keeps its original allocation; no new review draws are created.
+ // Preserve overlapping recovery/timely eligibility. When the recovery
+ // queue itself is crowded, transfer at most twelve points of its existing
+ // due budget; debt retains its weight and no new review draws are created.
  const nearExpiry=recover.filter(r=>now-(r.lastScheduleAt||r.lastGradeAt||r.last)>=180*MINUTE).length;
- const boost=Math.min(8,nearExpiry*2);
+ const boost=Math.min(12,nearExpiry*2+Math.max(0,recover.length-6));
  if(recover.length)pools.push({value:{records:recover,mode:'recovery'},weight:30+boost});
  if(timely.length)pools.push({value:{records:timely,mode:'timely'},weight:50-boost});
  if(old.length)pools.push({value:{records:old,mode:'debt'},weight:20});
