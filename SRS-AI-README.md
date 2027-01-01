@@ -27,3 +27,10 @@ The review's explicit Queue with ARKAD control opens the existing owner-private 
 
 ## Optional ARKAD-guided source handoff
 From the AI dashboard, the owner may open the private ARKAD guide and choose a qualified indexed source. The guided Pages entry verifies an exact owner-controlled issue link against the same current registry and creates a local recall receipt. The ARKAD query, matched text, titles, private LIFE data, and other content are not passed to Pages. No qualified link means no guided draw; independent AI remains available. Default 75/25 routing is unchanged.
+
+## Wave 4: stability and calibration
+The adaptive engine keeps a bounded, locally estimated stability and difficulty for each reviewed item. Stability is the interval at which the heuristic predicts 90% recall, not a measurement. Delayed feedback updates the estimate based on elapsed spacing and self-rated outcomes; immediate study checks cannot claim delayed recall. Choose a target of 85%, 90% or 95% for future scheduling. A bounded, shrinkage-calibrated correction uses at least 12 recent delayed self-ratings to compare predicted and reported success; no claim of objective proficiency is made.
+
+The dashboard shows delayed/instant study evidence, a bounded recent 7-day history and local model calibration with sample count. Optional local backups omit cues/topics by default; merge favors the newest actual graded evidence and deduplicates receipts, preserving current preferences. No backup is uploaded.
+
+Run `node tests-ai/adaptive-benchmark-ai.cjs` for five workload/model scenarios, each with five paired seeds, a fixed prior AI engine and a weighted-uniform registry comparator. The reported synthetic recall proxy is not a human study. It intentionally varies forgetting rates, initial debt and daily draws, and reports novelty, successful delayed recall, backlog and end-of-window memory proxies separately. Retain the fixed baseline when extending this benchmark.
