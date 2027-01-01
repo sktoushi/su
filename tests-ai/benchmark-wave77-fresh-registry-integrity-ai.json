@@ -1,0 +1,7 @@
+{
+  "invalidSnapshots": 300,
+  "acceptedAndCachedBefore": 300,
+  "acceptedAndCachedAfter": 0,
+  "impossibleHistoricalRemapsBounded": 300,
+  "validLiveConfigRevisionExact": 30
+}
