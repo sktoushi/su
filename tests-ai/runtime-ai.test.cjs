@@ -213,3 +213,13 @@ test('new router remains functional if an earlier AI core was cached',()=>{
  const local=new Store(),session=new Store();function oldCoreBoot(p){p.exec(read('common/srs-engine-ai.js'));p.exec('delete SRSCore.receiptSettled');p.exec(read('common/srs-route-map-ai.js'));p.exec(read('common/srs-router-ai.js'));return p.context.AISRS}
  let p=page('allv3-ai.html',local,session),a=oldCoreBoot(p);a.newRun({max:11});a.deliver('https://example.test/cached-core');p=page('srs-review-ai.html',local,session);a=oldCoreBoot(p);assert(a.openPending());assert(a.gradePending('good'));assert.equal(a.loadState().stats.graded,1);
 });
+test('actual receipt saves a deletion timestamp independently and an older personal backup cannot restore the deleted answer',()=>{
+ const local=new Store(),session=new Store(),src='https://example.invalid/edited-answer';
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ let p=page('allv3-ai.html',local,session,{Date:SimDate}),a=boot(p);a.deliver(src);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);assert(a.openPending());
+ assert(a.gradePending('good','Cue','topic','discover',null,'synthetic answer'));
+ const older=p.context.SRSCore.backupState(a.loadState(),true);
+ tick+=86400000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.deliver(src);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);assert(a.openPending());assert(a.gradePending('good','Cue','topic','recall',null,''));
+ const current=a.loadState(),r=current.records[src];assert.equal(r.answerKey,'');assert.equal(r.personalEditedAt.answerKey,tick);assert.equal(r.personalEditedAt.cue,tick-86400000);
+ assert.equal(p.context.SRSCore.mergeBackup(current,older).records[src].answerKey,'');
+});

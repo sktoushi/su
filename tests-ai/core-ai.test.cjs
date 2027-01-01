@@ -18,7 +18,7 @@ test('recent active family weighted windows match live registry limits dynamical
 test('review lane can choose due exact issue, and exploration never leaves configured range',()=>{const state=C.newState(),c={repositories:{stash1:{username:'a',issueStartNumber:1,issueEndNumber:100}}},n=1000,src=C.identify('https://github.com/a/stash1/issues/42');C.noteOpen(state,src,n);const r=C.grade(state,src,'good','abc',n);state.recent=[];const p=C.pickRegistry(c,'repositories',state,{},()=>0,r.due+1);assert.equal(p.reason,'due-review');assert.equal(p.key,src.key);const other=C.pickRegistry(c,'repositories',state,{reviewShare:.25},()=>.9,r.due+1);assert(C.contains(C.rangeList(c),other.key))});
 test('unknown or blocked ranges never fabricate a source',()=>{assert.throws(()=>C.rangeList({repositories:{bad:{username:'../bad',issueStartNumber:1,issueEndNumber:5}}}));const s=C.newState(),c={repositories:{stash1:{username:'a',issueStartNumber:1,issueEndNumber:1}}},src=C.identify('https://github.com/a/stash1/issues/1');C.markUnavailable(s,src,1000);assert.equal(C.pickRegistry(c,'repositories',s,{},()=>0,1001),null)});
 test('local AI route mapping isolates internal paths and respects external boundaries',()=>{const map={'allv1.html':'allv1-ai.html','all503020-scheduler.html':'all503020-scheduler-ai.html'};assert.equal(C.routeLocal('allv1.html?x=1',map,loc).url,'https://sktoushi.github.io/su/allv1-ai.html?x=1');assert.equal(C.routeLocal('https://sktoushi.github.io/img12/all.html',map,loc).kind,'external');assert.equal(C.routeLocal('unknown.html',map,loc).kind,'unknown-local');assert.equal(C.routeLocal('javascript:alert(1)',map,loc).kind,'invalid');assert.equal(C.routeLocal('allv1-ai.html',map,loc).kind,'ai')});
-test('corrupt state sanitizes within bounded history and storage',()=>{const s=C.newState();s.records={bad:{due:'INVALID'}};s.recent=Array(100).fill('x');s.stats.opened=-9;s.prefs.reviewShare=999;const a=C.sanitizeState(s);assert.equal(a.recent.length,32);assert.equal(Object.keys(a.records).length,0);assert.equal(a.stats.opened,0);assert.equal(a.prefs.reviewShare,.75)});
+test('corrupt state sanitizes within bounded history and storage',()=>{const s=C.newState();s.records={bad:{due:'INVALID'}};s.recent=Array.from({length:100},(_,i)=>'https://example.invalid/recent/'+i);s.stats.opened=-9;s.prefs.reviewShare=999;const a=C.sanitizeState(s);assert.equal(a.recent.length,32);assert.equal(Object.keys(a.records).length,0);assert.equal(a.stats.opened,0);assert.equal(a.prefs.reviewShare,.75)});
 
 test('explicit legacy links remain legacy inside AI screens',()=>{assert.equal(C.routeLocal('all503020-scheduler.html?mode=legacy',{'all503020-scheduler.html':'all503020-scheduler-ai.html'},loc).kind,'explicit-legacy')});
 test('PDF pages remain distinct, relative links become absolute',()=>{const a=C.identify('https://example.com/book.pdf#page=25'),b=C.identify('https://example.com/book.pdf#page=26');assert.notEqual(a.key,b.key);assert.equal(C.identify('thing.pdf',loc).url,'https://sktoushi.github.io/su/thing.pdf')});
@@ -246,4 +246,67 @@ test('a long focused session cannot re-count an earlier grade after many skip re
  const n=1700000000000;let s=C.newStudySession('receipt-fixture-long',5,'mixed',11,n);
  s=C.settleStudySession(s,'first-grade','grade',n);for(let i=0;i<160;i++)s=C.settleStudySession(s,'skip'+i,'skip',n+i+1);
  assert.equal(s.completed,1);assert.equal(s.skipped,160);s=C.sanitizeStudySession(s,n+1000);assert.equal(C.settleStudySession(s,'first-grade','grade',n+1001).completed,1);
+});
+test('an older personal backup cannot resurrect intentionally cleared cue, answer key or topic',()=>{
+ const t=1700000000000,src=C.identify('https://example.invalid/clear-fields'),local=C.newState();
+ const rec=C.grade(local,src,'good','original',t,'study');
+ Object.assign(rec,{cue:'old cue',answerKey:'old key',topic:'old topic'});
+ const old=C.backupState(local,true,t);
+ C.grade(local,src,'good','cleared',t+C.DAY,'study');
+ Object.assign(rec,{cue:'',answerKey:'',topic:''});
+ const merged=C.mergeBackup(local,old);
+ for(const k of ['cue','answerKey','topic'])assert.equal(merged.records[src.key][k],'');
+});
+test('redacted backup never imports source-authored personal fields even if payload contains them',()=>{
+ const t=1700000000000,src=C.identify('https://example.invalid/redacted-fields'),s=C.newState();
+ const r=C.grade(s,src,'good','redacted',t,'study');r.cue='private cue';r.answerKey='private key';r.topic='private topic';
+ const b=C.backupState(s,true);b.includes_cues=false;
+ const merged=C.mergeBackup(C.newState(),b);
+ for(const k of ['cue','answerKey','topic'])assert.equal(merged.records[src.key][k],'');
+});
+test('explicit field edits carry independent clocks through sanitized backups and later unrelated grades',()=>{
+ const t=1700000000000,src=C.identify('https://example.invalid/field-clocks'),a=C.newState();
+ const ar=C.grade(a,src,'good','initial-fields',t,'study');
+ C.updatePersonalFields(ar,{cue:'first',answerKey:'initial',topic:'shared'},t);
+ const remote=C.sanitizeState(a),rr=remote.records[src.key];
+ C.grade(remote,src,'good','remote-edit',t+2*C.DAY,'study');
+ C.updatePersonalFields(rr,{cue:'',answerKey:'remote answer'},t+2*C.DAY);
+ C.grade(a,src,'good','local-edit',t+3*C.DAY,'study');
+ C.updatePersonalFields(ar,{topic:'local topic'},t+3*C.DAY);
+ const merged=C.mergeBackup(a,C.backupState(remote,true));
+ assert.equal(merged.records[src.key].cue,'');
+ assert.equal(merged.records[src.key].answerKey,'remote answer');
+ assert.equal(merged.records[src.key].topic,'local topic');
+ assert.equal(merged.records[src.key].lastGradeAt,t+3*C.DAY);
+ // A redacted import cannot clear resident fields or transfer metadata.
+ const r=C.mergeBackup(merged,C.backupState(remote));
+ assert.deepEqual(r.records[src.key].personalEditedAt,merged.records[src.key].personalEditedAt);
+ assert.equal(r.records[src.key].answerKey,'remote answer');
+ const blank=C.mergeBackup(C.newState(),C.backupState(remote));
+ assert.deepEqual(blank.records[src.key].personalEditedAt,{});
+ assert.equal(blank.records[src.key].answerKey,'');
+});
+test('unchanged cue on a later grade does not overwrite its independent edit clock',()=>{
+ const t=1700000000000,s=C.newState(),src=C.identify('https://example.invalid/unchanged-cue'),r=C.grade(s,src,'good','cue-one',t,'study');
+ C.updatePersonalFields(r,{cue:'original cue'},t);
+ C.grade(s,src,'good','cue-two',t+C.DAY,'study');
+ C.updatePersonalFields(r,{cue:'original cue'},t+C.DAY);
+ assert.equal(r.personalEditedAt.cue,t);
+});
+test('backup cannot use a malformed future personal field clock to override a valid local edit',()=>{
+ const t=1700000000000,s=C.newState(),src=C.identify('https://example.invalid/future-clock'),r=C.grade(s,src,'good','clock-local',t,'study');C.updatePersonalFields(r,{cue:'local'},t);
+ const b=C.backupState(s,true);b.state.records[src.key].cue='untrusted';b.state.records[src.key].personalEditedAt.cue=t+100*C.DAY;
+ assert.equal(C.mergeBackup(s,b).records[src.key].cue,'local');
+});
+test('credential-like cloud signed URL parameters and OAuth aliases are refused before local retention',()=>{
+ for(const q of ['X-Goog-Signature=x','X-Goog-Credential=x','AWSAccessKeyId=x','accessToken=x','id_token=x','refresh_token=x','client_secret=x','sessionid=x','oauth_token=x']){
+   assert.equal(C.identify('https://example.invalid/file?'+q),null,q);
+   assert.equal(C.identify('https://example.invalid/file#'+q),null,q);
+ }
+ assert(C.identify('https://example.invalid/read?page=2'));
+});
+test('old stored unsafe recent references do not survive sanitization or default backups',()=>{
+ const s=C.newState(),safe=C.identify('https://example.invalid/ordinary').key,unsafe='https://example.invalid/file?accessToken=opaque';
+ s.recent=[safe,unsafe];s.recentPresented=[unsafe,safe];const b=C.backupState(s);
+ assert.deepEqual(b.state.recent,[safe]);assert.deepEqual(b.state.recentPresented,[safe]);
 });
