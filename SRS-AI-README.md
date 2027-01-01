@@ -179,3 +179,6 @@ Failed cards in the four-hour repair window retain their existing recovery pool.
 
 ## Source-balanced route difficulty (wave 40)
 Route diagnostics keep raw delayed grade counts but adaptive repair uses at most two effective observations per distinct source, retaining the within-source success ratio. A gradual confidence gate requires breadth as well as effective sample size before route difficulty moves away from the prior. Forced and assisted grades do not contribute. The conditional opportunity balance and 25% within-AI uniform floor remain unchanged. This is a bounded route-repair heuristic, not a measurement of content quality or human proficiency.
+
+## Soft postponement after explicit skips (wave 41)
+Skipping a stable item during ordinary AI review now adds a bounded, local 30-minute postponement. It leaves the item's due date, grade, stability and all recall evidence untouched. During this time the scheduler prefers other eligible items; explicit single-item pools may still offer their only destination. Preview and forced runs do not record a postponement. Direct explicit grading clears that item's postponement. The capped recent list is excluded from portable backups, never uploaded, and simply expires. Synthetic queue tests measure repeated presentations, not actual human behavior or recall.
