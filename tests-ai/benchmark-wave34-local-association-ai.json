@@ -1,0 +1,91 @@
+{
+  "kind": "synthetic adjacency and scheduling allocation; not actual retained knowledge",
+  "seeds": [
+    7200,
+    7201,
+    7202,
+    7203,
+    7204,
+    7205,
+    7206,
+    7207,
+    7208,
+    7209,
+    7210,
+    7211,
+    7212,
+    7213,
+    7214,
+    7215,
+    7216,
+    7217,
+    7218,
+    7219,
+    7220,
+    7221,
+    7222,
+    7223,
+    7224,
+    7225,
+    7226,
+    7227,
+    7228,
+    7229,
+    7230,
+    7231,
+    7232,
+    7233,
+    7234,
+    7235,
+    7236,
+    7237,
+    7238,
+    7239
+  ],
+  "baselineSha256": "e1b90f0e7cc35333ceac086152d6ee096a308f408997f4ae7490d4c05491eb8d",
+  "candidateSha256": "128b92aadd3b79d3c908488267e402dd649a0947200237d3e7c4746bf4a0916f",
+  "results": [
+    {
+      "scenario": "explicit topic labels",
+      "previous": {
+        "transitions": 119,
+        "switches": 101.28,
+        "topicSwitches": 77.15,
+        "assoc": 14.93,
+        "ordinary": 83.9,
+        "explore": 21.18,
+        "miss": 0
+      },
+      "candidate": {
+        "transitions": 119,
+        "switches": 100.9,
+        "topicSwitches": 76.88,
+        "assoc": 24.05,
+        "ordinary": 74.68,
+        "explore": 21.28,
+        "miss": 0
+      }
+    },
+    {
+      "scenario": "no labels, collection variety only",
+      "previous": {
+        "transitions": 119,
+        "switches": 104.3,
+        "topicSwitches": 0,
+        "assoc": 14.93,
+        "ordinary": 83.9,
+        "explore": 21.18,
+        "miss": 0
+      },
+      "candidate": {
+        "transitions": 119,
+        "switches": 104.25,
+        "topicSwitches": 0,
+        "assoc": 24.05,
+        "ordinary": 74.68,
+        "explore": 21.28,
+        "miss": 0
+      }
+    }
+  ]
+}

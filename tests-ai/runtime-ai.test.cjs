@@ -238,3 +238,19 @@ test('association context survives actual receipt only for validated distinct lo
  p=page('allv3-ai.html?preview=1',local,session);a=boot(p);a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
  p=page('allv3-ai.html',local,session);a=boot(p);a.deliver(bKey,{reason:'association-review',association:{anchorKey:bKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
 });
+test('local explicit selector uses associative due route only for ordinary non-preview non-forced runs',async()=>{
+ const now=Date.now(),local=new Store(),keys=[1,2,3,4,5].map(n=>'https://github.com/example/stash'+n+'/issues/1');
+ const crypto={getRandomValues(a){a.fill(0);return a},randomUUID(){return webcrypto.randomUUID()}};
+ for(const forced of [null,3]){
+  const session=new Store(),p=page('allv3-ai.html',local,session,{crypto}),a=boot(p),C=p.context.SRSCore,s=C.newState();
+  keys.forEach((key,i)=>{const r=C.grade(s,C.identify(key),'good','seed-'+i,now-2*C.DAY,'study');r.due=now-C.MINUTE;r.topic='topic '+i});
+  C.grade(s,C.identify(keys[0]),'good','anchor',now-5*C.MINUTE,'delayed');a.saveState(s);a.newRun({max:11,forced});
+  await a.explicitPick(keys.slice(1),{association:true});
+  const receipt=a.readPending();assert(receipt);assert.equal(receipt.reason,forced?'due-review':'association-review');assert.equal(receipt.association?.anchorKey,forced?undefined:keys[0]);assert(keys.slice(1).includes(receipt.source.key));
+ }
+});
+test('forced route rejects directly supplied associative receipt hints',()=>{
+ const p=page('allv3-ai.html'),a=boot(p),C=p.context.SRSCore,now=Date.now(),s=C.newState(),aKey='https://example.invalid/a',bKey='https://example.invalid/b';
+ for(const [key,topic] of [[aKey,'one'],[bKey,'two']]){const r=C.grade(s,C.identify(key),'good','grade-'+topic,now-2*C.DAY,'study');r.topic=topic;r.due=now-C.MINUTE}
+ a.saveState(s);a.newRun({max:11,forced:3});a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
+});
