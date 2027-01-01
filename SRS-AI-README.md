@@ -287,3 +287,6 @@ The AI-only fresh registry loader admits a complete snapshot only after validati
 
 ### Preview navigation isolation
 Dry-run receipts, active run and study-session lists now use an independent tab-local namespace with their own retention limits; preview cannot evict real receipts or replace a resumable real session. Receipt mode and ID are checked before use, so removing the preview parameter cannot authorize a real grade, including stale previously shared preview metadata. The regular session namespace is unchanged for existing real reviews. Preview dashboard makes its read-only mode explicit and hides the private guided-draw link; the real route remains available through ordinary invocation. No learning state is written in preview.
+
+### Bounded unfinished review continuity
+Within each isolated real or preview tab namespace, the receipt cap remains 32 and the resumable study-session cap remains eight. Completed, missing or invalid entries leave first; unfinished reviews and sessions remain resumable when older completed alternatives can be pruned. If every older entry is genuinely unfinished, the oldest is still evicted to preserve strict storage bounds. No durable grade or schedule is changed, and the focused-session completion rules remain identical.
