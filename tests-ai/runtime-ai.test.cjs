@@ -438,3 +438,16 @@ test('expanded comparison reopening serializes duplicate requests and leaves ori
  const real=C.discoveryBridge;C.discoveryBridge=(state,source)=>real(state,source,Date.now(),()=>0);await a.deliver(target.url,{reason:'new-or-ungraded'});assert.equal(a.readPending().association.kind,'passive-discovery');
  const q=page(p.moves[0],local,session,extras),b=boot(q),before=await b.loadStateAsync(),results=await Promise.all(Array.from({length:50},()=>b.recordComparisonOpenLocked()));assert.equal(results.filter(Boolean).length,1);const after=await b.loadStateAsync();assert.equal(after.stats.opened,before.stats.opened+1);assert.equal(after.stats.graded,0);assert.equal(after.records[anchor.key].exposures,before.records[anchor.key].exposures+1);assert.equal(after.records[anchor.key].due,before.records[anchor.key].due);assert.equal(local.getItem('srs-ai-v1:learning'),raw);assert(!after.records[target.key]);
 });
+
+test('actual review direct link logs an assisted opening without delaying the browser link or inflating recall',async()=>{
+ for(const preview of [false,true]){
+  const local=new Store(),session=new Store(),p=page('allv3-ai.html'+(preview?'?preview=1':''),local,session),a=boot(p),C=p.context.SRSCore,key='https://github.com/example/stash/issues/1';
+  if(!preview){const s=C.newState();C.grade(s,C.identify(key),'good','seed',Date.now()-C.DAY,'study');assert(a.saveState(s))}
+  a.deliver(key);const url=p.moves[0],elements=new Map(),mk=id=>({id,href:'',hidden:false,disabled:false,checked:false,value:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},append(){},querySelectorAll(){return[]},setAttribute(){},removeAttribute(){},focus(){}}),el=id=>{if(!elements.has(id))elements.set(id,mk(id));return elements.get(id)},good=mk('grade-good');good.dataset={grade:'good'};
+  const doc={currentScript:{src:origin+'common/srs-router-ai.js'},referrer:'',getElementById:el,querySelectorAll:s=>s==='[data-grade]'?[good]:[],createElement:()=>mk('created'),addEventListener(){}};
+  const q=page(url,local,session,{document:doc,addEventListener(){},setTimeout,clearTimeout}),b=boot(q);const source=el('source'),inline=[...read('srs-review-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());assert(inline);await q.exec(inline[2]);assert.equal(source.href,key);assert.equal(typeof source.handlers.click,'function');
+  let prevented=0;const event={type:'click',button:0,defaultPrevented:false,preventDefault(){prevented++}};await source.handlers.click(event);await source.handlers.click(event);assert.equal(prevented,0);const state=b.loadState();
+  if(preview){assert.equal(local.length,0);assert(!b.readPending().opened);continue}
+  assert.equal(state.stats.opened,1);assert(b.readPending().opened);assert(!b.readPending().preRecall);assert.match(el('status').textContent,/assisted study/);assert.equal(state.stats.graded,1);assert(!good.disabled);assert(b.gradePending('good'));assert.equal(b.loadState().events.at(-1).evidence,'study');
+ }
+});
