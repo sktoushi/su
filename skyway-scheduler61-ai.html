@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+<meta name="color-scheme" content="dark">
+<style>/* GitHub dark first paint */
+html, body { color-scheme: dark; background-color: #0d1117 !important; }
+body { color: #c9d1d9 !important; }
+:where(a) { color: #58a6ff; }
+:where(a:visited) { color: #a371f7; }
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coding Horror Randomizer</title>
+  <script src="common/failover-cache-ai.js"></script>
+  <script src="common/skyway-scheduler-utils-ai.js"></script>
+  <script src="common/config-loader-ai.js"></script>
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
+<script>
+const urls = [
+    "https://ryspare25.github.io/ref2603/viewer-pdfjs-4chan2.html?fileName=markup-and-profit.pdf"
+];
+
+function secureRandomIndex(max) {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    return array[0] % max;
+}
+
+function generateTargetURL() {
+    return urls[secureRandomIndex(urls.length)];
+}
+
+FailoverCache.redirect('skyway-scheduler61', generateTargetURL, {
+    cacheSize: 2,
+    maxTotalCached: 30,
+    resetThreshold: 50
+});
+</script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+</head>
+
+<body>
+<p>Redirecting...</p>
+</body>
+</html>
