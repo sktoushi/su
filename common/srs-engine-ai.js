@@ -420,6 +420,24 @@ function associationContext(anchor,target){
  if((!at||!bt)&&a.family!==b.family)return {anchorKey:anchor.key,kind:'variety'};
  return null;
 }
+// A discovery prompt is a local, optional bridge, not a semantic match or a
+// changed destination. Only actual recent successful grades can anchor it.
+function discoveryAssociationContext(anchor,source,candidate=null){
+ if(!anchor||!source||anchor.key===source.key||anchor.reviews<1||candidate?.reviews>0)return null;
+ const a=identify(anchor.key),b=identify(source.key);
+ if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==source.key||a.family===b.family)return null;
+ return {anchorKey:anchor.key,kind:'discovery'};
+}
+function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
+ const current=state.records[source?.key];
+ if(!source?.gradable||current?.reviews>0||current?.exposures>0||current?.blockedUntil>now)return null;
+ const anchor=recentAssociationAnchor(state,now);
+ const event=(state.events||[]).find(e=>e.key===anchor?.key&&e.at===anchor?.lastGradeAt&&!e.routeForced&&['good','easy'].includes(e.grade));
+ if(!anchor||!event||event.at>now||event.at<now-45*MINUTE)return null;
+ const hint=discoveryAssociationContext(anchor,source,current);
+ if(!hint||rng()>=.18)return null;
+ return hint;
+}
 function pickAssociationDue(due,state,rng,now){
  if(due.length<3||due.some(r=>(r.lastScheduledGrade||r.lastGrade)==='again'&&now-(r.lastGradeAt||r.last)<=4*60*MINUTE))return null;
  const anchor=recentAssociationAnchor(state,now);if(!anchor)return null;
@@ -560,5 +578,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
