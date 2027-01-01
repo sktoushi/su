@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),{webcrypto}=require('node:crypto');
+const root=path.resolve(__dirname,'..'),origin='https://sktoushi.github.io/su/',engine=fs.readFileSync(path.join(root,'common/srs-engine-ai.js'),'utf8'),map=fs.readFileSync(path.join(root,'common/srs-route-map-ai.js'),'utf8'),newRouter=fs.readFileSync(path.join(root,'common/srs-router-ai.js'),'utf8'),oldRouter=fs.readFileSync(process.argv[2]||'../wave79-before-router.js','utf8');
+class Store{constructor(){this.map=new Map()}get length(){return this.map.size}getItem(k){return this.map.get(String(k))??null}setItem(k,v){this.map.set(String(k),String(v))}removeItem(k){this.map.delete(String(k))}key(i){return [...this.map.keys()][i]??null}}
+function boot(router,pathname,local,session){const location=new URL(pathname,origin),moves=[];location.replace=u=>moves.push(String(u));location.assign=location.replace;const sandbox={URL,URLSearchParams,Date,Math,Map,Set,Proxy,console,location,document:{currentScript:{src:origin+'common/srs-router-ai.js'},referrer:'',addEventListener(){}},crypto:webcrypto,localStorage:local,sessionStorage:session,navigator:{},indexedDB:{open:n=>n}};sandbox.window=sandbox;const c=vm.createContext(sandbox);for(const x of [engine,map,router])vm.runInContext(x,c);return {a:c.AISRS,moves}}
+function run(router){
+ const local=new Store(),session=new Store();let {a,moves}=boot(router,'srs-dashboard-ai.html',local,session),unfinished=a.startStudySession(5,'mixed',7);a.newRun({max:7,studyId:unfinished.id});a.deliver('https://example.invalid/unfinished');const url=moves[0],id=a.readPending().id;
+ for(let i=0;i<40;i++){({a,moves}=boot(router,'allv3-ai.html',local,session));a.deliver('https://example.invalid/settled/'+i);a=boot(router,moves[0],local,session).a;assert(a.skipPending())}
+ a=boot(router,'srs-dashboard-ai.html',local,session).a;
+ for(let i=0;i<12;i++){const done=a.startStudySession(5,'mixed',2);session.setItem('srs-ai-v1:study-session:'+done.id,JSON.stringify({...done,completed:5,done:true,gradeReceipts:[]}))}
+ const p=boot(router,url,local,session).a;return {unfinishedReceiptPreserved:p.readPending()?.id===id,unfinishedSessionPreserved:p.getStudySession(unfinished.id)?.id===unfinished.id,capsPreserved:JSON.parse(session.getItem('srs-ai-v1:receipts-in-tab')).length===32&&JSON.parse(session.getItem('srs-ai-v1:study-sessions')).length===8}
+}
+const totals={old:{unfinishedReceiptPreserved:0,unfinishedSessionPreserved:0,capsPreserved:0},next:{unfinishedReceiptPreserved:0,unfinishedSessionPreserved:0,capsPreserved:0}};
+for(let i=0;i<10;i++)for(const [router,label] of [[oldRouter,'old'],[newRouter,'next']])for(const [k,v] of Object.entries(run(router)))totals[label][k]+=Number(v);
+assert.equal(totals.next.unfinishedReceiptPreserved,10);assert.equal(totals.next.unfinishedSessionPreserved,10);
+console.log(JSON.stringify({tabFixtures:10,settledReceiptsEach:40,completedSessionsEach:12,...totals},null,2));

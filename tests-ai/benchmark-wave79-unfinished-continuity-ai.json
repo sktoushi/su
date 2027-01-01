@@ -1,0 +1,15 @@
+{
+  "tabFixtures": 10,
+  "settledReceiptsEach": 40,
+  "completedSessionsEach": 12,
+  "old": {
+    "unfinishedReceiptPreserved": 0,
+    "unfinishedSessionPreserved": 0,
+    "capsPreserved": 10
+  },
+  "next": {
+    "unfinishedReceiptPreserved": 10,
+    "unfinishedSessionPreserved": 10,
+    "capsPreserved": 10
+  }
+}

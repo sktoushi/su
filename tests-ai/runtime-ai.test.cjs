@@ -355,3 +355,15 @@ test('removing preview parameter from a dry-run receipt cannot produce a real gr
  // Explicitly copied legacy preview metadata remains ungradable in real mode.
  session.setItem('srs-ai-v1:receipt:'+pending.id,JSON.stringify(pending));assert.equal(a.readPending(),null);
 });
+test('settled receipts leave bounded tab history before an older unfinished review',()=>{
+ const local=new Store(),session=new Store();let p=page('allv3-ai.html',local,session),a=boot(p);a.deliver('https://example.invalid/unfinished');const original=p.moves[0],id=a.readPending().id;
+ for(let i=0;i<40;i++){p=page('allv3-ai.html',local,session);a=boot(p);a.deliver('https://example.invalid/settled/'+i);p=page(p.moves[0],local,session);a=boot(p);assert(a.skipPending())}
+ p=page(original,local,session);a=boot(p);assert.equal(a.readPending().id,id);assert(!a.readPending().graded);assert(a.openPending());assert(a.gradePending('good'));assert.equal(a.loadState().stats.graded,1);
+ assert.equal(JSON.parse(session.getItem('srs-ai-v1:receipts-in-tab')).length,32);
+});
+test('completed or expired study sessions leave first; an older unfinished session remains resumable',()=>{
+ const local=new Store(),session=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p),unfinished=a.startStudySession(5,'mixed',7);
+ for(let i=0;i<12;i++){const done=a.startStudySession(5,'mixed',2),key='srs-ai-v1:study-session:'+done.id;
+ session.setItem(key,JSON.stringify({...done,completed:5,done:true,gradeReceipts:[]}))}
+ assert(a.getStudySession(unfinished.id));assert.equal(a.getStudySession(unfinished.id).completed,0);assert.equal(JSON.parse(session.getItem('srs-ai-v1:study-sessions')).length,8);
+});
