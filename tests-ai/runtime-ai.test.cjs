@@ -297,3 +297,11 @@ test('passive revisit receipt is only labeled when latest local evidence still q
   const r=a.readPending();assert.equal(r.source.key,src.key);assert.equal(r.reason,scenario==='eligible'?'passive-revisit':scenario==='graded'?'early-practice':preview?'new-or-ungraded':'exploration-revisit');assert.equal(a.loadState().stats.graded,s.stats.graded);
  }
 });
+test('actual receipt carries a passive comparison only after verified automatic passive re-exposure',()=>{
+ const crypto={getRandomValues(a){a.fill(0);return a},randomUUID(){return webcrypto.randomUUID()}};
+ for(const [forced,preview] of [[null,false],[3,false],[null,true]]){
+  const p=page('allv3-ai.html'+(preview?'?preview=1':''),new Store(),new Store(),{crypto}),a=boot(p),C=p.context.SRSCore,s=C.newState(),now=Date.now(),anchor=C.identify('https://github.com/example/stash1/issues/11'),target=C.identify('https://github.com/example/stash2/issues/12');
+  C.noteOpen(s,anchor,now-8*C.DAY);C.noteOpen(s,anchor,now-5*C.DAY);C.noteOpen(s,target,now-2*C.DAY);a.saveState(s);a.newRun({max:11,forced,preview});a.deliver(target.key,{reason:'passive-revisit'});
+  const r=a.readPending();assert.equal(r.source.key,target.key);assert.equal(r.association?.kind,!forced&&!preview?'passive-connection':undefined);assert.equal(r.association?.anchorKey,!forced&&!preview?anchor.key:undefined);assert.equal(a.loadState().stats.graded,0);
+ }
+});

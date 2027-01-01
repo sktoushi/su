@@ -1,0 +1,29 @@
+{
+  "kind": "synthetic optional mental prompts, not demonstrated insight efficacy",
+  "results": [
+    {
+      "mode": "spaced",
+      "opportunities": 12000,
+      "passiveRevisits": 1346,
+      "comparisons": 260,
+      "distinctAnchors": 20,
+      "allDestinationsExact": true
+    },
+    {
+      "mode": "massed",
+      "opportunities": 12000,
+      "passiveRevisits": 1346,
+      "comparisons": 0,
+      "distinctAnchors": 0,
+      "allDestinationsExact": true
+    },
+    {
+      "mode": "stale",
+      "opportunities": 12000,
+      "passiveRevisits": 1346,
+      "comparisons": 0,
+      "distinctAnchors": 0,
+      "allDestinationsExact": true
+    }
+  ]
+}
