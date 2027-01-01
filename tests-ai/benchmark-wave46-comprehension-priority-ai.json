@@ -1,0 +1,95 @@
+{
+  "kind": "synthetic review allocation; self-report is not measured learning outcome",
+  "results": [
+    {
+      "scenario": "timely",
+      "draws": 10000,
+      "baseline": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "candidate": {
+        "all assessed": 2251,
+        "one gap": 2594,
+        "three gaps": 2945,
+        "unknown": 2210
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "debt",
+      "draws": 10000,
+      "baseline": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "candidate": {
+        "all assessed": 2251,
+        "one gap": 2594,
+        "three gaps": 2945,
+        "unknown": 2210
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "no assessment",
+      "draws": 10000,
+      "baseline": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "candidate": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": true
+    },
+    {
+      "scenario": "assisted only",
+      "draws": 10000,
+      "baseline": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "candidate": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": true
+    },
+    {
+      "scenario": "forced only",
+      "draws": 10000,
+      "baseline": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "candidate": {
+        "all assessed": 2539,
+        "one gap": 2583,
+        "three gaps": 2403,
+        "unknown": 2475
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": true
+    }
+  ]
+}
