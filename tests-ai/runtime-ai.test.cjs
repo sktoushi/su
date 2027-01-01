@@ -400,3 +400,17 @@ test('real max-11 scheduler records a declined global gate for a subsequent regi
  let observed=0;C.globalDueDecision=()=>{observed++;return{selection:null,share:.55}};
  const inline=[...read('all503020-scheduler-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());assert(inline);p.exec(inline[2]);assert(await awaitMove(p));assert.equal(observed,1);assert.equal(C.reviewGatePrior(a.getRun(),revision,Date.now()),.55);
 });
+
+test('actual reveal retains prior reread time and excludes it from long-gap model calibration',()=>{
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ const local=new Store(),session=new Store(),key='https://github.com/example/stash/issues/1';let p=page('allv3-ai.html',local,session,{Date:SimDate}),a=boot(p),C=p.context.SRSCore,s=C.newState();
+ C.grade(s,C.identify(key),'good','seed',tick,'study');tick+=3*C.DAY-20*C.MINUTE;C.noteOpen(s,C.identify(key),tick);assert(a.saveState(s));tick+=20*C.MINUTE;a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);
+ assert(a.openPending(true,.9));assert.equal(a.readPending().priorExposureAt,tick-20*C.MINUTE);assert(a.readPending().preRecall);assert(a.gradePending('good'));const e=a.loadState().events.at(-1);assert.equal(e.evidence,'delayed');assert.equal(e.afterReexposure,true);assert.equal(e.predicted,null);assert.equal(e.lagRatio,null);assert.equal(e.confidence,.9);
+});
+test('an intervening reveal in another tab downgrades unsettled older grade to study',()=>{
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ const local=new Store(),session1=new Store(),session2=new Store(),key='https://github.com/example/stash/issues/1';let p=page('allv3-ai.html',local,session1,{Date:SimDate}),a=boot(p),C=p.context.SRSCore,s=C.newState();C.grade(s,C.identify(key),'good','seed',tick,'study');assert(a.saveState(s));tick+=C.DAY;
+ a.deliver(key);p=page(p.moves[0],local,session1,{Date:SimDate});a=boot(p);assert(a.openPending(true));assert(a.readPending().preRecall);
+ tick+=2*C.MINUTE;let q=page('allv3-ai.html',local,session2,{Date:SimDate}),b=boot(q);b.deliver(key);q=page(q.moves[0],local,session2,{Date:SimDate});b=boot(q);assert(b.openPending(false));
+ tick+=C.MINUTE;assert(a.gradePending('good'));assert.equal(a.loadState().events.at(-1).evidence,'study');
+});
