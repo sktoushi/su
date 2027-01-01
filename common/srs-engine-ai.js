@@ -279,13 +279,23 @@ function practicePlan(source,record,preferred='adaptive'){
  else if(record?.reviews>0){const schedulingGrade=record.lastScheduledGrade||record.lastGrade;if(schedulingGrade==='again')id='reconstruct';else if(schedulingGrade==='hard')id='contrast';else if(hasGap(record,1))id='reconstruct';else if(hasGap(record,2))id='transfer';else if(hasGap(record,4))id='boundary';else{let choices=record.lastGrade==='easy'?['boundary','teach','transfer']:['transfer','contrast','teach'];id=choices[(record.reviews||0)%choices.length];if(id===record.lastPractice)id=choices[(choices.indexOf(id)+1)%choices.length]}}
  const plan=PRACTICE[id];return {id,label:plan.label,prompt:plan.prompt,cue:record?.cue||'',requiresRecall:!!record?.reviews&&source?.gradable!==false};
 }
+function recoveryWindow(r,now=Date.now()){
+ if(!r||(r.lastScheduledGrade||r.lastGrade)!=='again')return false;
+ const since=r.lastScheduleAt||r.lastGradeAt||r.last;
+ return Number.isFinite(since)&&since<=now&&now-since<=4*60*MINUTE;
+}
 function selectDue(records,state,now=Date.now(),rng=randomUnit){
  const due=records.filter(r=>reviewPriority(r,now)>0); if(!due.length)return null;
  const recover=[],timely=[],old=[];
- for(const r of due){if((r.lastScheduledGrade||r.lastGrade)==='again'&&now-(r.lastGradeAt||r.last)<=4*60*MINUTE)recover.push(r);if(now-r.due<=Math.max(2*r.interval,4*60*MINUTE))timely.push(r);else old.push(r)}
+ for(const r of due){if(recoveryWindow(r,now))recover.push(r);if(now-r.due<=Math.max(2*r.interval,4*60*MINUTE))timely.push(r);else old.push(r)}
  let pools=[];
- if(recover.length)pools.push({value:{records:recover,mode:'recovery'},weight:30});
- if(timely.length)pools.push({value:{records:timely,mode:'timely'},weight:50});
+ // Shift at most eight percentage points of the existing due budget
+ // from timely to recovery when lapses approach the four-hour boundary.
+ // Debt keeps its original allocation; no new review draws are created.
+ const nearExpiry=recover.filter(r=>now-(r.lastScheduleAt||r.lastGradeAt||r.last)>=180*MINUTE).length;
+ const boost=Math.min(8,nearExpiry*2);
+ if(recover.length)pools.push({value:{records:recover,mode:'recovery'},weight:30+boost});
+ if(timely.length)pools.push({value:{records:timely,mode:'timely'},weight:50-boost});
  if(old.length)pools.push({value:{records:old,mode:'debt'},weight:20});
  let pool=weightedPick(pools,rng)||{records:due,mode:'debt'};
  const last=state.recent.slice(-5),recentFamily=new Map(),recentTopic=new Map();
@@ -293,7 +303,9 @@ function selectDue(records,state,now=Date.now(),rng=randomUnit){
  const weighted=pool.records.map(r=>{
   const relative=Math.max(0,(now-r.due)/Math.max(r.interval,10*MINUTE));
   const fair=Math.max(.32,1/(1+.22*(recentFamily.get(r.family)||0)+.32*(recentTopic.get(r.topic?.toLowerCase())||0)));
-  let score=pool.mode==='recovery'?1/(1+(now-r.due)/(60*MINUTE)):pool.mode==='timely'?(1+.2*Math.min(3,r.lapses))/(1+.35*relative)*(1+.2*finite(r.calibrationGap)):reviewPriority(r,now);
+  // Preserve the early repair preference, but add a bounded urgency ramp
+  // only in the final 80 minutes of the recovery window.
+  let score=pool.mode==='recovery'?1/(1+(now-r.due)/(60*MINUTE))+1.2*clamp((now-r.due-150*MINUTE)/(80*MINUTE),0,1):pool.mode==='timely'?(1+.2*Math.min(3,r.lapses))/(1+.35*relative)*(1+.2*finite(r.calibrationGap)):reviewPriority(r,now);
   return {value:r,weight:Math.max(.01,score*fair)};
  });
  const picked=weightedPick(weighted,rng);return picked?{record:picked,mode:pool.mode}:null;
@@ -439,7 +451,7 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  return hint;
 }
 function pickAssociationDue(due,state,rng,now){
- if(due.length<3||due.some(r=>(r.lastScheduledGrade||r.lastGrade)==='again'&&now-(r.lastGradeAt||r.last)<=4*60*MINUTE))return null;
+ if(due.length<3||due.some(r=>recoveryWindow(r,now)))return null;
  const anchor=recentAssociationAnchor(state,now);if(!anchor)return null;
  const prior=(state.events||[]).slice(-24).map(e=>e.key),pairs=new Set();
  for(let i=1;i<prior.length;i++)if(prior[i]!==prior[i-1])pairs.add(JSON.stringify([prior[i],prior[i-1]].sort()));
@@ -578,5 +590,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,recentAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
