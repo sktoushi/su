@@ -48,7 +48,7 @@ function loadState(){
  let parsed;try{parsed=JSON.parse(raw)}catch{if(preview)return CORE.newState();stateError='The local learning snapshot is not valid JSON. It has not been overwritten.';throw Error(stateError)}
  if(!parsed||parsed.version!==CORE.VERSION||!parsed.records||typeof parsed.records!=='object'||Array.isArray(parsed.records)){if(preview)return CORE.newState();stateError='The local learning snapshot has an unsupported format. It has not been overwritten.';throw Error(stateError)}
  const safe=CORE.sanitizeState(parsed);if(Object.values(parsed.records).filter(r=>Number(r?.reviews)>0).length!==Object.values(safe.records).filter(r=>r.reviews>0).length){if(preview)return CORE.newState();stateError='The local snapshot contains graded records that cannot be validated within this storage mode. No data was overwritten.';throw Error(stateError)}
- return safe;
+ if(!preview)reconcileStudySessions(safe);return safe;
 }
 function lastStateError(){return stateError}
 function recoverySnapshot(){return rawGet(nativeLocal,STATE_KEY)}
@@ -61,7 +61,7 @@ function storageModule(){if(window.SRSStorage)return Promise.resolve(window.SRSS
 let expandedCache=null;
 function copyExpanded(value){try{return structuredClone(value)}catch{return JSON.parse(JSON.stringify(value))}}
 async function expandedRead(){if(!realDB)throw Error('Expanded IndexedDB is unavailable; the original snapshot remains unchanged');const adapter=await storageModule();if(expandedCache&&await adapter.revision(db,EXPANDED_DB)===expandedCache.revision)return {revision:expandedCache.revision,state:copyExpanded(expandedCache.state)};const fresh=await adapter.load(db,EXPANDED_DB);expandedCache=fresh;return {revision:fresh.revision,state:copyExpanded(fresh.state)}}
-async function loadStateAsync(){if(!expandedActive())return loadState();return (await expandedRead()).state}
+async function loadStateAsync(){if(!expandedActive())return loadState();const state=(await expandedRead()).state;reconcileStudySessions(state);return state}
 async function expandedWrite(state,revision,dirtyKeys=null){const adapter=await storageModule();const nextRevision=await adapter.save(db,EXPANDED_DB,state,revision,dirtyKeys);expandedCache=Object.keys(state.records).length>CORE.EXPANDED_RECORDS?null:{revision:nextRevision,state};delete state._pruned;return true}
 function enableExpanded(){if(preview)return Promise.resolve({ok:false,reason:'Preview never activates persistent storage'});if(!realDB||!nativeLocal||!navigator.locks?.request)return Promise.resolve({ok:false,reason:'This browser does not provide the required IndexedDB and cross-tab locks'});return withStateLock(async()=>{try{if(expandedActive())return {ok:true,already:true};const adapter=await storageModule(),original=loadState(),migrated=await adapter.activate(db,EXPANDED_DB,original);if(!rawSet(nativeLocal,MODE_KEY,'expanded-v1'))return {ok:false,reason:'Verified copy created, but activation marker could not be saved. Original snapshot retained.'};return {ok:true,records:Object.keys(migrated.records).length}}catch(e){return {ok:false,reason:String(e?.message||e)}}});}
 
@@ -84,6 +84,15 @@ function activeStudySession(){
 function startStudySession(goal=10,mode='mixed',max=11,topic='',gapBit=null){if(typeof CORE.newStudySession!=='function')return null;const s=CORE.newStudySession(runId(),goal,mode,max,Date.now(),preview,topic,gapBit);if(!s)return null;const raw=getJSON(nativeSession,STUDY_LIST,[]),list=Array.isArray(raw)?raw.filter(x=>typeof x==='string'):[];list.push(s.id);while(list.length>8)rawRemove(nativeSession,STUDY_PREFIX+list.shift());return putJSON(nativeSession,STUDY_PREFIX+s.id,s)&&putJSON(nativeSession,STUDY_LIST,list)?s:null}
 function resumeRoute(){const prior=getJSON(nativeSession,SESSION_KEY,null),study=getStudySession(prior?.studyId),max=study?.max??Math.max(1,Math.min(11,Math.floor(Number(prior?.max||params.get('max'))||11))),u=new URL('all503020-scheduler-ai.html',ROOT);u.searchParams.set('max',String(max));u.searchParams.set('mode','ai');u.searchParams.set('entry','1');if(study&&!study.done)u.searchParams.set('study',study.id);if(preview)u.searchParams.set('preview','1');return u.href}
 function settleStudy(p,kind){const s=getStudySession(p?.run?.studyId);if(!s)return null;const next=CORE.settleStudySession(s,p.id,kind);if(next)putJSON(nativeSession,STUDY_PREFIX+s.id,next);return next}
+// Durable grade event is authoritative; recover session progress if a tab was
+// closed between saving the learning state and saving session metadata.
+function reconcileStudySessions(state){if(preview)return;const list=getJSON(nativeSession,STUDY_LIST,[]);if(!Array.isArray(list))return;
+ for(const id of list.slice(-8)){let study=getStudySession(id);if(!study||study.done)continue;const original=study.completed;for(const event of state.events||[]){if(event.studyId!==id||event.at<study.started||event.at>Date.now())continue;study=CORE.settleStudySession(study,event.id,'grade');if(study.done)break}if(study.completed!==original)putJSON(nativeSession,STUDY_PREFIX+id,study)}
+}
+// A previously cached AI core may not yet expose the new helper.
+function receiptSettled(s,id){return typeof CORE.receiptSettled==='function'?CORE.receiptSettled(s,id):typeof id!=='string'||!id.trim()||id.length>100||(s.receipts||[]).includes(id)||(s.events||[]).some(e=>e.id===id)}
+function reconcilePendingGrade(state,p){const event=(state.events||[]).find(e=>e.id===p.id&&e.key===p.source?.key&&e.at>=p.created);if(event&&(!event.studyId||event.studyId===p.run?.studyId)){settleStudy(p,'grade');p.graded=true;savePending(p);return true}return false}
+
 function newRun(opts={}){const study=getStudySession(opts.studyId),run={id:runId(),started:Date.now(),trace:[],max:study?.max??Math.max(1,Math.min(11,Math.floor(Number(opts.max)||2))),preview:!!opts.preview,forced:opts.forced??null,nextMode:opts.nextMode??'adaptive',studyId:study?.id??null};putJSON(nativeSession,SESSION_KEY,run);return run}
 function getRun(){let r=getJSON(nativeSession,SESSION_KEY,null);if(!r||!Array.isArray(r.trace)||Date.now()-r.started>20*60*1000||r.preview!==preview)r=newRun({max:r?.max||params.get('max')||11,preview,studyId:r?.studyId});return r;}
 function appendTrace(label){const r=getRun();r.trace.push(String(label).slice(0,220));r.trace=r.trace.slice(-24);putJSON(nativeSession,SESSION_KEY,r);return r}
@@ -128,17 +137,17 @@ function rememberReceipt(p){const list=getJSON(nativeSession,RECEIPT_LIST_KEY,[]
 function readPending(){const receipt=params.get('receipt');if(receipt){if(!/^[0-9a-z-]{8,80}$/i.test(receipt))return null;return getJSON(nativeSession,RECEIPT_PREFIX+receipt,null)}return getJSON(nativeSession,PENDING_KEY,null)}
 function savePending(p){const current=getJSON(nativeSession,PENDING_KEY,null);let ok=putJSON(nativeSession,RECEIPT_PREFIX+p.id,p);if(!current||current.id===p.id)ok=putJSON(nativeSession,PENDING_KEY,p)&&ok;return ok}
 function gradeChange(s,grade,cue,topic,practice,rubric=null,answerKey){
- const p=readPending();if(!p||preview||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
- if(s.receipts.includes(p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
+ const p=readPending();if(!p||preview)return null;if(reconcilePendingGrade(s,p)||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
+ if(receiptSettled(s,p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
  const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
- const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
+ const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,studyId:p.run?.studyId,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
  if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof answerKey==='string')r.answerKey=answerKey.trim().slice(0,600);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);if(typeof practice==='string')r.lastPractice=practice.slice(0,40);return {p,r};
 }
-function finishGrade(change){change.p.graded=true;savePending(change.p);settleStudy(change.p,'grade');return change.r}
+function finishGrade(change){settleStudy(change.p,'grade');change.p.graded=true;savePending(change.p);return change.r}
 function gradePending(...args){if(expandedActive())return null;const s=loadState(),change=gradeChange(s,...args);if(!change||!saveState(s))return null;return finishGrade(change)}
 function gradePendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return gradePending(...args);return expandedRead().then(async ({state,revision})=>{const change=gradeChange(state,...args);if(!change)return null;await expandedWrite(state,revision,[change.r.key]);return finishGrade(change)})})}
 function openChange(s,preRecall=false,confidence=null){
- const p=readPending();if(!p||preview)return null;if(p.opened)return {p,write:false};const old=s.records[p.source.key],now=Date.now();if(s.receipts.includes(p.id))return null;
+ const p=readPending();if(!p||preview)return null;if(p.opened)return {p,write:false};const old=s.records[p.source.key],now=Date.now();if(receiptSettled(s,p.id))return null;
  const openedReceipts=s.openedReceipts||(s.openedReceipts=[]),wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-Math.max(old.lastGradeAt||0,old.last||0)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
  if(!wasOpened){CORE.noteOpen(s,p.source,now);openedReceipts.push(p.id);s.openedReceipts=openedReceipts.slice(-400)}
  p.opened=true;p.openedAt=now;return {p,write:!wasOpened};
@@ -146,7 +155,7 @@ function openChange(s,preRecall=false,confidence=null){
 function finishOpen(change){savePending(change.p);return change.p.source.url}
 function openPending(...args){if(expandedActive())return null;const s=loadState(),change=openChange(s,...args);if(!change||change.write&&!saveState(s))return null;return finishOpen(change)}
 function openPendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return openPending(...args);return expandedRead().then(async ({state,revision})=>{const change=openChange(state,...args);if(!change)return null;if(change.write)await expandedWrite(state,revision,change.p.source.gradable===false?[]:[change.p.source.key]);return finishOpen(change)})})}
-function skipChange(s,unavailable=false){const p=readPending();if(!p||preview||p.graded)return null;if(s.receipts.includes(p.id)){p.graded=true;savePending(p);return null}if(unavailable){if(p.source.gradable!==false){if(!CORE.markUnavailable(s,p.source)){stateError='Unavailable status not saved: all learning slots contain graded records. Skip this source without blocking it, or expand storage.';return null}}else s.stats.unavailable++;}else s.stats.skipped++;s.receipts.push(p.id);s.receipts=s.receipts.slice(-400);return p}
+function skipChange(s,unavailable=false){const p=readPending();if(!p||preview)return null;if(reconcilePendingGrade(s,p)||p.graded)return null;if(receiptSettled(s,p.id)){p.graded=true;savePending(p);return null}if(unavailable){if(p.source.gradable!==false){if(!CORE.markUnavailable(s,p.source)){stateError='Unavailable status not saved: all learning slots contain graded records. Skip this source without blocking it, or expand storage.';return null}}else s.stats.unavailable++;}else s.stats.skipped++;s.receipts.push(p.id);s.receipts=s.receipts.slice(-400);return p}
 function finishSkip(p){p.graded=true;savePending(p);settleStudy(p,'skip');return true}
 function skipPending(...args){if(expandedActive())return false;const s=loadState(),p=skipChange(s,...args);if(!p||!saveState(s))return false;return finishSkip(p)}
 function skipPendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return skipPending(...args);return expandedRead().then(async ({state,revision})=>{const p=skipChange(state,...args);if(!p)return false;await expandedWrite(state,revision,args[0]&&p.source.gradable!==false?[p.source.key]:[]);return finishSkip(p)})})}
