@@ -124,3 +124,7 @@ A successful early assisted check preserves both the scheduled due date and its 
 ## Capacity-safe exposure and unavailable behavior (wave 23)
 
 A full store of explicitly graded sources is never expanded or pruned to make room for an ungraded exposure. Opening a new source remains possible and counts as an exposure, but no new source record is allocated until there is room. If an unavailable marker cannot be saved, the interface explicitly says so and permits an ordinary skip or opt-in storage expansion. At mixed capacity, only the oldest ungraded records are evicted; existing graded records remain intact. Tests use invented source URLs and include the complete simulated review receipt flow.
+
+## Pre-reveal timing and causal calibration (wave 24)
+
+Recall observations are timestamped at the moment the source or answer is revealed, not the eventual grade button. Reading or contemplating the answer for hours cannot make the earlier independent attempt look longer or harder. The grade completion timestamp still controls the next scheduled interval and transaction ordering; model fitting only uses observations settled before the recall itself. The archive receipt, CSV deck, and local study lab share the same evidence-time policy. Explicit invalid or too-recent reveal times are treated as assisted study, never as independent delayed evidence. Older stored events remain readable and distinguish unknown historical observation times. These checks use synthetic time shifts and no learner records.
