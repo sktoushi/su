@@ -1,0 +1,80 @@
+{
+  "kind": "synthetic routing and anchor integrity, not measured learner outcome",
+  "results": [
+    {
+      "scenario": "successful",
+      "opportunities": 4000,
+      "baseline": {
+        "association": 494,
+        "due": 1996,
+        "none": 2004
+      },
+      "candidate": {
+        "association": 494,
+        "due": 1996,
+        "none": 2004
+      },
+      "exactUnchanged": true
+    },
+    {
+      "scenario": "failed",
+      "opportunities": 4000,
+      "baseline": {
+        "association": 494,
+        "due": 1996,
+        "none": 2004
+      },
+      "candidate": {
+        "association": 0,
+        "due": 1996,
+        "none": 2004
+      },
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "hard",
+      "opportunities": 4000,
+      "baseline": {
+        "association": 494,
+        "due": 1996,
+        "none": 2004
+      },
+      "candidate": {
+        "association": 0,
+        "due": 1996,
+        "none": 2004
+      },
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "postponed",
+      "opportunities": 4000,
+      "baseline": {
+        "association": 494,
+        "due": 1996,
+        "none": 2004
+      },
+      "candidate": {
+        "association": 0,
+        "due": 1996,
+        "none": 2004
+      },
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "superseded",
+      "opportunities": 4000,
+      "baseline": {
+        "association": 491,
+        "due": 1983,
+        "none": 2017
+      },
+      "candidate": {
+        "association": 0,
+        "due": 1983,
+        "none": 2017
+      },
+      "exactUnchanged": false
+    }
+  ]
+}
