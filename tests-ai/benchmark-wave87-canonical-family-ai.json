@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic canonical source metadata repair; no actual user data or cognition measurement",
+  "oldWrong": 1000,
+  "newWrong": 0,
+  "controls": 1000,
+  "validMutation": 1000,
+  "largeValid": {
+    "records": 50000,
+    "exactTrials": 6,
+    "baselineMeanMs": 507.29,
+    "candidateMeanMs": 485.85
+  }
+}
