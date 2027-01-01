@@ -1,0 +1,6 @@
+{
+  "fixtures": 200,
+  "newestLostBefore": 200,
+  "newestLostAfter": 0,
+  "chronologicalControlsExactlyEqual": 200
+}
