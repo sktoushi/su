@@ -367,3 +367,15 @@ test('completed or expired study sessions leave first; an older unfinished sessi
  session.setItem(key,JSON.stringify({...done,completed:5,done:true,gradeReceipts:[]}))}
  assert(a.getStudySession(unfinished.id));assert.equal(a.getStudySession(unfinished.id).completed,0);assert.equal(JSON.parse(session.getItem('srs-ai-v1:study-sessions')).length,8);
 });
+test('manual and focused receipts are scoped while mixed sessions remain ordinary',()=>{
+ const key='https://github.com/example/stash/issues/7';
+ for(const mode of ['manual','due','mixed','topic']){
+ const local=new Store(),session=new Store();let p=page('allv3-ai.html',local,session),a=boot(p),C=p.context.SRSCore;
+ const state=C.newState();C.grade(state,C.identify(key),'good','seed',Date.now()-2*C.DAY,'study');a.saveState(state);
+ if(mode==='manual')a.reviewIndependently(key);else{const study=a.startStudySession(5,mode,7,mode==='topic'?'fixture':'');a.newRun({max:7,studyId:study.id});a.deliver(key)}
+ p=page(p.moves[0],local,session);a=boot(p);assert(a.openPending(true));assert(a.gradePending('good'));const e=a.loadState().events.at(-1);assert.equal(e.evidence,'delayed');assert.equal(!!e.routeScoped,mode!=='mixed',mode);
+ }
+});
+test('guided handoff passes only the canonical verified issue URL and marks the selected review scoped',async()=>{
+ const raw='https://github.com/sktoushi/stash12/issues/1?utm_source=synthetic&context=private-fixture',p=fullPage('srs-guided-ai.html#'+new URLSearchParams({source:raw}));p.context.history={replaceState(){p.context.location.hash=''}};actualScripts(p,'srs-guided-ai.html');const target=await awaitMove(p);assert(target);const r=p.context.AISRS.readPending();assert.equal(r.source.url,'https://github.com/sktoushi/stash12/issues/1');assert.equal(r.source.key,r.source.url);assert.equal(r.run.scoped,true);assert(!JSON.stringify(r).includes('private-fixture'));
+});

@@ -1,0 +1,9 @@
+{
+  "scopedFixtureCount": 200,
+  "eventsPerFixture": 60,
+  "globalAdjustmentBefore": 200,
+  "globalAdjustmentAfter": 0,
+  "routeWeightAdjustmentBefore": 200,
+  "routeWeightAdjustmentAfter": 0,
+  "ordinaryControlsExact": 200
+}
