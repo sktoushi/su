@@ -61,3 +61,84 @@ test('topic profile counts only graded owner-labelled records and exact topic fo
 test('contrast and cross-topic challenge draw only actual explicit cue/topic pairs, never claim a connection',()=>{const s=C.newState(),n=1700000000000;assert.equal(C.connectionPair(s),null);for(const [key,topic,cue] of [['https://github.com/a/stash1/issues/1','risk','Define loss'],['https://github.com/a/stash2/issues/2','risk','Explain uncertainty'],['https://github.com/a/stash3/issues/3','management','What is a bottleneck?']]){const r=C.grade(s,C.identify(key),'good','g'+key,n,'study');r.topic=topic;r.cue=cue}const c=C.connectionPair(s,'contrast',()=>0,n+2*C.DAY);assert.equal(c.first.topic,c.second.topic);assert.notEqual(c.first.key,c.second.key);assert.match(c.prompt,/distinction/);const t=C.connectionPair(s,'transfer',()=>0,n+2*C.DAY);assert.notEqual(t.first.topic,t.second.topic);assert.match(t.prompt,/No connection is assumed/);assert.equal(C.connectionPair(s,'unsupported'),null)});
 test('playlist containers and explicit image search are ungraded discovery, stable individual media stays eligible',()=>{assert.equal(C.identify('https://music.youtube.com/playlist?list=example').gradable,false);assert.equal(C.identify('https://www.youtube.com/watch?v=abc&list=xyz').gradable,true);const image=C.identify('https://www.google.com/search?q=car&udm=2');assert.equal(image.kind,'visual');assert.equal(image.gradable,false)});
 test('same-host HTTP legacy link is upgraded to guarded HTTPS AI, external origins remain external',()=>{const map={'a.html':'a-ai.html'},base='https://sktoushi.github.io/su/b-ai.html';const r=C.routeLocal('http://sktoushi.github.io/su/a.html',map,base);assert.equal(r.kind,'ai');assert.equal(r.url,'https://sktoushi.github.io/su/a-ai.html');assert.equal(C.routeLocal('https://other.github.io/su/a.html',map,base).kind,'external')});
+
+test('self-authored answer keys remain local, capped, and absent from default backups',()=>{
+ const s=C.newState(),src=C.identify('https://github.com/example/notes/issues/1');C.grade(s,src,'good','g1',1000,'study');
+ s.records[src.key].cue='What is the causal mechanism?';s.records[src.key].answerKey='A bounded reference answer';s.records[src.key].topic='synthetic';
+ assert.equal(C.sanitizeState(s).records[src.key].answerKey,'A bounded reference answer');
+ assert.equal(C.backupState(s).state.records[src.key].answerKey,'');
+ assert.equal(C.backupState(s,true).state.records[src.key].answerKey,'A bounded reference answer');
+ const merged=C.mergeBackup(s,C.backupState(s));assert.equal(merged.records[src.key].answerKey,'A bounded reference answer');
+ const transferred=C.mergeBackup(C.newState(),C.backupState(s,true));assert.equal(transferred.records[src.key].answerKey,'A bounded reference answer');
+ s.records[src.key].answerKey='x'.repeat(650);assert.equal(C.sanitizeState(s).records[src.key].answerKey.length,600);
+ assert(!JSON.stringify(C.practicePlan(src,s.records[src.key])).includes('x'.repeat(100)));
+});
+test('sensitive key fragments and spoofed media hostnames are recognized correctly',()=>{
+ for(const u of ['https://example.org/callback#code=opaque','https://example.org/a#x-amz-signature=secret','https://example.org/a#api%5Fkey=secret'])assert.equal(C.identify(u),null);
+ assert(C.identify('https://example.org/tutorial#code'));
+ assert.equal(C.identify('https://notyoutube.com/watch?v=1').kind,'reference');
+ assert.equal(C.identify('https://music.youtube.com/watch?v=1').kind,'media');
+});
+test('early assisted success cannot compress or postpone a mature independent review',()=>{
+ const s=C.newState(),src=C.identify('https://github.com/example/notes/issues/3'),n=10*D;
+ C.grade(s,src,'good','a',n,'study');C.grade(s,src,'easy','b',n+D,'delayed');
+ const r=s.records[src.key],due=r.due,stability=r.stability,interval=r.interval;
+ assert(due>n+D+6*C.MINUTE);
+ C.grade(s,src,'good','c',n+D+C.MINUTE,'study');
+ assert.equal(r.due,due);assert.equal(r.stability,stability);assert.equal(r.interval,interval);
+ assert.equal(r.lastScheduledGrade,'easy');assert.equal(r.lastGrade,'good');assert.equal(r.lastEvidence,'study');assert.equal(r.delayedAttempts,1);assert.equal(r.studyChecks,2);
+});
+test('assisted success before a failed card is due retains its repair signal',()=>{
+ const s=C.newState(),src=C.identify('https://github.com/example/notes/issues/4'),n=10*D;
+ const r=C.grade(s,src,'again','a',n,'study'),due=r.due;
+ C.grade(s,src,'good','b',n+C.MINUTE,'study');assert.equal(r.due,due);assert.equal(r.lastScheduledGrade,'again');assert.equal(C.practicePlan(src,r).id,'reconstruct');
+ assert.equal(C.sanitizeState(s).records[src.key].lastScheduledGrade,'again');
+});
+test('early assisted failure can bring review forward but never move an existing earlier due date later',()=>{
+ const s=C.newState(),src=C.identify('https://github.com/example/notes/issues/5'),n=10*D;
+ const r=C.grade(s,src,'again','a',n,'study'),due=r.due;C.grade(s,src,'hard','b',n+C.MINUTE,'study');assert.equal(r.due,due);
+ const s2=C.newState(),v=C.grade(s2,src,'easy','a',n,'study'),before=v.due;
+ C.grade(s2,src,'again','b',n+C.MINUTE,'study');assert(v.due<before);assert.equal(v.lastScheduledGrade,'again');
+});
+test('seven-day workload partitions unique graded sources exactly once; unavailable sources are separate',()=>{
+ const s=C.newState(),n=10*D;const rows=[[-8*D,0],[-C.MINUTE,0],[C.MINUTE,0],[D,0],[D+C.MINUTE,0],[7*D,0],[7*D+C.MINUTE,0],[-D,2*D]];
+ for(let i=0;i<rows.length;i++){const a=C.identify('https://github.com/example/notes/issues/'+(50+i)),r=C.grade(s,a,'good','work-'+i,n-D,'study');r.due=n+rows[i][0];r.blockedUntil=rows[i][1]?n+rows[i][1]:0}
+ const w=C.reviewWorkload(s,n);assert.equal(w.dueNow,2);assert.equal(w.olderDebt,1);assert.equal(w.blocked,1);assert.equal(w.later,1);assert.deepEqual(w.buckets.map(x=>x.count),[2,1,0,0,0,0,1]);assert.equal(w.graded,8);assert.equal(w.dueNow+w.blocked+w.later+w.buckets.reduce((t,x)=>t+x.count,0),w.graded);
+});
+test('dashboard atlas is an audited AI-only local utility route',()=>{
+ const r=C.routeLocal('srs-route-atlas-ai.html',{},'https://sktoushi.github.io/su/srs-dashboard-ai.html');assert.equal(r.kind,'ai');
+});
+test('gap-focused review uses only explicit latest comprehension assessments and exact dimension',()=>{
+ const s=C.newState(),n=10*D,rows=[null,1,2,4,7,0];
+ for(let i=0;i<rows.length;i++){const a=C.identify('https://github.com/example/notes/issues/'+(100+i)),r=C.grade(s,a,'again','g-'+i,n-D,'study',{rubric:rows[i]});r.due=n-C.MINUTE}
+ const profile=C.gapProfile(s,n);assert.deepEqual(profile.map(x=>x.known),[5,5,5]);assert.deepEqual(profile.map(x=>x.due),[3,3,3]);
+ for(const bit of [1,2,4])for(let i=0;i<30;i++){const out=C.pickKnownDue(s,seed(i+1),n,'',bit),r=s.records[out.key];assert.notEqual(r.lastRubric,null);assert.equal(r.lastRubric&bit,0)}
+ assert.equal(C.pickKnownDue(s,()=>0,n,'',8),null);assert.equal(C.gapPractice(2),'transfer');
+ const session=C.newStudySession('fixture-gap-123',5,'gap',3,n,false,'',4);assert.equal(session.gapBit,4);assert.equal(C.settleStudySession(session,'r1','grade',n).gapBit,4);
+ assert.equal(C.newStudySession('fixture-gap-123',5,'gap',3,n,false,'',8),null);
+});
+test('local history search normalizes cues and topics, pages deterministically, and never searches or reveals answer keys',()=>{
+ const s=C.newState(),n=10*D;for(let i=0;i<25;i++){const src=C.identify('https://github.com/example/notes/issues/'+(200+i));const r=C.grade(s,src,'good','history-'+i,n-D+i*C.MINUTE,'study');r.cue=i===10?'区別：危機とリスク':'Risk and application';r.topic=i===10?'日本語':'Ｐｒｏｊｅｃｔ planning';r.answerKey='SECRET fixture';r.due=i%2?n+D:n-C.MINUTE}
+ const ungraded=C.identify('https://github.com/example/notes/issues/500');C.noteOpen(s,ungraded,n);
+ const norm=C.searchLearned(s,'PROJECT planning',{limit:20},n);assert.equal(norm.total,24);assert.equal(norm.items.length,20);assert.equal(C.searchLearned(s,'PROJECT planning',{limit:20,offset:20},n).items.length,4);
+ assert.equal(C.searchLearned(s,'危機').items[0].key,'https://github.com/example/notes/issues/210');
+ assert.equal(C.searchLearned(s,'SECRET fixture').total,0);assert(!JSON.stringify(norm).includes('SECRET fixture'));assert.equal(C.searchLearned(s,'500').total,0);
+ assert.equal(C.searchLearned(s,'',{dueOnly:true},n).total,13);
+ assert.equal(C.searchLearned(s,'https://github.com/example/notes/issues/210').items[0].key,'https://github.com/example/notes/issues/210');
+});
+test('cached local search uses the same exact results, excludes reference answers and evaluates due at query time',()=>{
+ const s=C.newState(),n=10*D,src=C.identify('https://github.com/example/notes/issues/991'),r=C.grade(s,src,'good','cache',n,'study');r.cue='Mechanism';r.topic='risk';r.answerKey='fixture answer';r.due=n+C.MINUTE;
+ const index=C.learnedSearchIndex(s);assert(!JSON.stringify(index).includes('fixture answer'));
+ assert.deepEqual(C.searchLearnedIndex(index,'risk',{},n),C.searchLearned(s,'risk',{},n));
+ assert.equal(C.searchLearnedIndex(index,'risk',{dueOnly:true},n).total,0);
+ assert.equal(C.searchLearnedIndex(index,'risk',{dueOnly:true},n+C.MINUTE).total,1);
+});
+test('explicit weighted source pool preserves configured membership, due evidence and discovery weighting',()=>{
+ const s=C.newState(),n=10*D,a='https://github.com/example/notes/issues/1',b='https://github.com/example/notes/issues/2',pdf='https://example.org/view-now.html?fileName=notes.pdf';
+ const entries=[a,b,{url:pdf,weight:3}];let count=0,r=seed(515);
+ for(let i=0;i<20000;i++){const p=C.pickExplicit(entries,s,{},r,n);assert([a,b,pdf].includes(p.url));count+=p.url===pdf;}
+ assert(Math.abs(count/20000-.6)<.015);
+ const known=C.grade(s,C.identify(a),'again','rec',n-D,'study');known.due=n-C.MINUTE;assert.equal(C.pickExplicit(entries,s,{},()=>0,n).url,a);assert.equal(C.pickExplicit(entries,s,{},()=>0,n).reason,'due-review');
+ known.blockedUntil=n+D;for(let i=0;i<20;i++)assert.notEqual(C.pickExplicit(entries,s,{},seed(i),n).url,a);
+ assert.equal(C.identify(pdf).gradable,false);assert.equal(C.grade(s,C.identify(pdf),'good','no',n),null);
+});

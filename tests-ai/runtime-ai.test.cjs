@@ -93,3 +93,76 @@ test('return link from a deep practice route keeps active session and max withou
 test('topic-focused session keeps its private label in tab state and selects only exact labeled due source',async()=>{const local=new Store(),session=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p),s=a.loadState();const n=Date.now()-2*86400000;for(const [i,t] of [[1,'risk'],[2,'management']]){const u=p.context.SRSCore.identify('https://github.com/a/stash1/issues/'+i),r=p.context.SRSCore.grade(s,u,'good','topic'+i,n,'study');r.topic=t;}a.saveState(s);const study=a.startStudySession(5,'topic',11,'management');assert(study.id);p=fullPage('all503020-scheduler-ai.html?mode=ai&entry=1&study='+study.id,local,session);actualScripts(p,'all503020-scheduler-ai.html');const moved=await awaitMove(p);assert(moved.includes('srs-review-ai'));assert(!moved.includes('management'));assert.equal(p.context.AISRS.readPending().source.key,'https://github.com/a/stash1/issues/2')});
 test('malformed local snapshot is surfaced and never overwritten by a normal grade or draw; preview remains read-only',()=>{const key='srs-ai-v1:learning',raw='{invalid JSON',local=new Store([[key,raw]]),session=new Store();let p=page('allv3-ai.html',local,session),a=boot(p);assert.throws(()=>a.loadState(),/not valid JSON/);assert.equal(a.recoverySnapshot(),raw);assert.equal(a.choosePathLocked(3),null);assert.match(a.lastStateError(),/not valid JSON/);assert.equal(local.getItem(key),raw);p=page('allv3-ai.html?preview=1',local,new Store());a=boot(p);assert.equal(a.loadState().stats.graded,0);assert.equal(local.getItem(key),raw)});
 test('a valid-looking snapshot with invalid graded records is blocked instead of pruned',()=>{const raw=JSON.stringify({version:1,records:{'https://example.invalid/lesson':{reviews:2,last:'invalid',due:1000}}}),local=new Store([['srs-ai-v1:learning',raw]]),a=boot(page('srs-dashboard-ai.html',local));assert.throws(()=>a.loadState(),/graded records/);assert.equal(a.recoverySnapshot(),raw)});
+
+test('optional answer key is written only with the explicit grade, without appearing in the route receipt',()=>{
+ const local=new Store(),session=new Store(),source='https://github.com/example/notes/issues/2';
+ let p=page('allv3-ai.html',local,session),a=boot(p);a.newRun({max:11});a.deliver(source);
+ p=page(p.moves[0],local,session);a=boot(p);assert.equal(a.gradePending('good','Cue','topic','discover',null,'private fixture answer'),null);
+ assert(![...session.map.values()].some(v=>v.includes('private fixture answer')));
+ assert(a.openPending());let result=a.gradePending('good','Cue','topic','discover',null,'private fixture answer');
+ assert.equal(result.answerKey,'private fixture answer');assert.equal(a.loadState().records[source].answerKey,'private fixture answer');
+ assert(![...session.map.values()].some(v=>v.includes('private fixture answer')));
+ assert.equal(a.gradePending('good','Cue','topic','discover',null,'different answer'),null);assert.equal(a.loadState().records[source].answerKey,'private fixture answer');
+ p=page('allv3-ai.html',local,session);a=boot(p);a.deliver(source);p=page(p.moves[0],local,session);a=boot(p);assert(a.openPending());assert(a.gradePending('hard','Cue','topic','discover',null,''));assert.equal(a.loadState().records[source].answerKey,'');
+});
+test('review answer key starts hidden and is populated only by source-open handling',()=>{
+ const html=read('srs-review-ai.html');assert.match(html,/<details id="answer-key-details" hidden>/);assert.match(html,/let keyInitialized=false;const enable=\(\)=>\{[\s\S]*?\$\('answer-key'\)\.value=r\?\.answerKey\|\|''[\s\S]*?\$\('answer-key-details'\)\.hidden=false/);
+ assert.match(html,/null,\$\('answer-key'\)\.value\)/);
+});
+test('quota failure in path selection cannot silently count an unsaved route',()=>{
+ const local=new Store();local.setItem=()=>{throw Error('quota')};const p=page('all503020-scheduler-ai.html',local,new Store());const a=boot(p);assert.equal(a.choosePath(11),null);assert.match(a.lastStateError(),/storage could not save/);assert.equal(local.length,0);
+});
+test('paused session resumes most recent valid unfinished tab session, excluding completed and preview states',()=>{
+ const session=new Store(),local=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p);
+ assert.equal(a.activeStudySession(),null);
+ const first=a.startStudySession(10,'mixed',3);assert.equal(a.activeStudySession().id,first.id);
+ const second=a.startStudySession(5,'topic',7,'Synthetic');assert.equal(a.activeStudySession().id,second.id);
+ a.newRun({max:7,studyId:second.id});assert.equal(a.activeStudySession().id,second.id);
+ p=page('srs-dashboard-ai.html?preview=1',local,session);a=boot(p);assert.equal(a.activeStudySession(),null);
+ p=page('srs-dashboard-ai.html',local,session);a=boot(p);assert.equal(a.activeStudySession().id,second.id);
+ const exactKey=[...session.map.keys()].find(k=>k.endsWith(second.id));assert(exactKey);
+ const completed=JSON.parse(session.getItem(exactKey));completed.completed=completed.goal;session.setItem(exactKey,JSON.stringify(completed));
+ assert.equal(a.activeStudySession().id,first.id);
+});
+test('a source seen moments ago cannot be counted as independent delayed recall even if the last grade is old',()=>{
+ const local=new Store(),session=new Store(),src='https://github.com/example/notes/issues/8';
+ let p=page('allv3-ai.html',local,session),a=boot(p);a.deliver(src);
+ p=page(p.moves[0],local,session);a=boot(p);assert(a.openPending());assert(a.gradePending('good'));
+ let s=a.loadState();s.records[src].lastGradeAt=Date.now()-60*60000;s.records[src].last=Date.now()-60000;a.saveState(s);
+ p=page('allv3-ai.html',local,session);a=boot(p);a.deliver(src);p=page(p.moves[0],local,session);a=boot(p);
+ assert(a.openPending(true,.9));assert.equal(a.readPending().preRecall,false);
+ assert.equal(a.gradePending('good').lastEvidence,'study');assert.equal(a.loadState().stats.delayedAttempts,0);
+});
+test('invalid explicitly forced route halts rather than silently drawing another version',async()=>{
+ const p=fullPage('all503020-scheduler-ai.html?max=3&version=4&preview=1');actualScripts(p,'all503020-scheduler-ai.html');await new Promise(r=>setTimeout(r,30));
+ assert.equal(p.moves.length,0);assert.match(p.context.document.getElementById('status').textContent,/integer from 1 to 3/);
+});
+test('restricted max keeps mixed adaptive selection on its original first-tier route family',async()=>{
+ const local=new Store(),session=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p);
+ const src=p.context.SRSCore.identify('https://github.com/sktoushi/stash12/issues/1'),state=a.loadState();p.context.SRSCore.grade(state,src,'again','initial',Date.now()-86400000,'study');a.saveState(state);
+ p=fullPage('all503020-scheduler-ai.html?max=3&mode=ai&entry=1',local,session);actualScripts(p,'all503020-scheduler-ai.html');const target=await awaitMove(p);assert.match(new URL(target).pathname,/all503020v[1-3]-ai\.html$/);
+});
+test('actual scheduler honors exact comprehension-gap session and does not select unknown evidence',async()=>{
+ const local=new Store(),session=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p),s=a.loadState();
+ for(const [i,rubric] of [[1,null],[2,7],[3,1]]){const src=p.context.SRSCore.identify('https://github.com/example/notes/issues/'+i),rec=p.context.SRSCore.grade(s,src,'again','g'+i,Date.now()-86400000,'study',{rubric});rec.due=Date.now()-60000}
+ a.saveState(s);const focus=a.startStudySession(5,'gap',3,'',2);assert.equal(focus.gapBit,2);
+ p=fullPage('all503020-scheduler-ai.html?max=3&mode=ai&entry=1&study='+focus.id,local,session);actualScripts(p,'all503020-scheduler-ai.html');const url=await awaitMove(p);
+ assert(new URL(url).pathname.endsWith('srs-review-ai.html'));const receipt=p.context.AISRS.readPending();assert(receipt.source.key.endsWith('/3'));assert.equal(receipt.run.max,3);
+});
+test('intentional learned-source receipt does not increment automatic route-selection evidence',()=>{
+ const local=new Store(),session=new Store(),key='https://github.com/example/notes/issues/811';let p=page('srs-dashboard-ai.html',local,session),a=boot(p),s=a.loadState();
+ p.context.SRSCore.grade(s,p.context.SRSCore.identify(key),'good','first',Date.now()-86400000,'study');a.saveState(s);a.deliver(key,{reason:'manual-known-review'});
+ p=page(p.moves[0],local,session);a=boot(p);assert.equal(a.readPending().reason,'manual-known-review');assert.equal(a.readPending().source.key,key);assert.equal(Object.keys(a.loadState().versionPicks).length,0);
+});
+test('independent dashboard recall cannot accidentally increment a paused focused session',()=>{
+ const local=new Store(),session=new Store(),key='https://github.com/example/notes/issues/911';let p=page('srs-dashboard-ai.html',local,session),a=boot(p),s=a.loadState();
+ p.context.SRSCore.grade(s,p.context.SRSCore.identify(key),'good','first',Date.now()-86400000,'study');a.saveState(s);
+ const paused=a.startStudySession(5,'gap',3,'',2);a.newRun({max:3,studyId:paused.id});a.reviewIndependently(key,{reason:'manual-known-review',max:7});
+ p=page(p.moves[0],local,session);a=boot(p);assert.equal(a.readPending().run.studyId,null);assert.equal(a.readPending().run.max,7);assert.equal(a.activeStudySession().id,paused.id);
+ assert(a.openPending());assert(a.gradePending('good'));assert.equal(a.getStudySession(paused.id).completed,0);
+});
+test('exact static AI clones deliver a guarded preview receipt without learning writes',async()=>{
+ for(const file of ['stash-wisdom-randomizer-ai.html','subliminal-psychology-randomizer-ai.html','ls2027-ai.html']){
+  const p=fullPage(file+'?preview=1');actualScripts(p,file);const target=await awaitMove(p);assert(target,file);assert.equal(new URL(target).pathname,'/su/srs-review-ai.html');assert.equal(new URL(target).searchParams.get('preview'),'1');assert.equal(p.local.length,0);
+ }
+});

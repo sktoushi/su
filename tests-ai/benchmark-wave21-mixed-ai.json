@@ -1,0 +1,186 @@
+{
+  "title": "Synthetic mixed assisted and delayed learning sensitivity",
+  "configSha256": "500bd4c64f40ae9774e334a458e1db14515ade2aa86f0a237c58315462331b88",
+  "baselineSha256": "cac26e900bccfd17b45974a52fb554069a4c1d63ba06318d8d5b443646c8266b",
+  "candidateSha256": "f0fba76c84386f15abe58be978dc337a44d43187429ef29659d942df4ce42e23",
+  "seeds": [
+    2801,
+    2802,
+    2803,
+    2804,
+    2805
+  ],
+  "days": 30,
+  "results": [
+    {
+      "scenario": {
+        "pace": 10,
+        "initial": 40,
+        "base": 0.75,
+        "assisted": 0.2
+      },
+      "baseline": {
+        "delayed": 173.6,
+        "successfulDelayed": 65.4,
+        "distinctDelayedSuccess": 37.8,
+        "novel": 70.6,
+        "earlyStudy": 55.8,
+        "earlyCompression": 14.6,
+        "earlyPostponement": 41.2,
+        "earlySuccessfulCompression": 10.4,
+        "earlyWeakPostponement": 2.2,
+        "dueBacklog": 110.2,
+        "expectedRecallProxy": 3.36
+      },
+      "candidate": {
+        "delayed": 171.4,
+        "successfulDelayed": 63.4,
+        "distinctDelayedSuccess": 36.4,
+        "novel": 70,
+        "earlyStudy": 58.6,
+        "earlyCompression": 5,
+        "earlyPostponement": 0,
+        "earlySuccessfulCompression": 0,
+        "earlyWeakPostponement": 0,
+        "dueBacklog": 108.2,
+        "expectedRecallProxy": 3.71
+      }
+    },
+    {
+      "scenario": {
+        "pace": 20,
+        "initial": 80,
+        "base": 1.5,
+        "assisted": 0.2
+      },
+      "baseline": {
+        "delayed": 344.8,
+        "successfulDelayed": 179.8,
+        "distinctDelayedSuccess": 87,
+        "novel": 136.4,
+        "earlyStudy": 118.8,
+        "earlyCompression": 35,
+        "earlyPostponement": 83.8,
+        "earlySuccessfulCompression": 25.6,
+        "earlyWeakPostponement": 2.2,
+        "dueBacklog": 215.2,
+        "expectedRecallProxy": 16.12
+      },
+      "candidate": {
+        "delayed": 344.6,
+        "successfulDelayed": 187,
+        "distinctDelayedSuccess": 86.8,
+        "novel": 136.2,
+        "earlyStudy": 119.2,
+        "earlyCompression": 8.4,
+        "earlyPostponement": 0,
+        "earlySuccessfulCompression": 0,
+        "earlyWeakPostponement": 0,
+        "dueBacklog": 209.8,
+        "expectedRecallProxy": 19.75
+      }
+    },
+    {
+      "scenario": {
+        "pace": 40,
+        "initial": 100,
+        "base": 3,
+        "assisted": 0.2
+      },
+      "baseline": {
+        "delayed": 710.4,
+        "successfulDelayed": 459.2,
+        "distinctDelayedSuccess": 194.2,
+        "novel": 253.8,
+        "earlyStudy": 235.8,
+        "earlyCompression": 100.2,
+        "earlyPostponement": 135.6,
+        "earlySuccessfulCompression": 82,
+        "earlyWeakPostponement": 5,
+        "dueBacklog": 345.8,
+        "expectedRecallProxy": 61.66
+      },
+      "candidate": {
+        "delayed": 710.4,
+        "successfulDelayed": 458.6,
+        "distinctDelayedSuccess": 185.6,
+        "novel": 253.8,
+        "earlyStudy": 235.8,
+        "earlyCompression": 18.6,
+        "earlyPostponement": 0,
+        "earlySuccessfulCompression": 0,
+        "earlyWeakPostponement": 0,
+        "dueBacklog": 328,
+        "expectedRecallProxy": 69.09
+      }
+    },
+    {
+      "scenario": {
+        "pace": 20,
+        "initial": 200,
+        "base": 1.5,
+        "assisted": 0.4
+      },
+      "baseline": {
+        "delayed": 270.8,
+        "successfulDelayed": 142.4,
+        "distinctDelayedSuccess": 72.8,
+        "novel": 96.6,
+        "earlyStudy": 232.6,
+        "earlyCompression": 54,
+        "earlyPostponement": 177.4,
+        "earlySuccessfulCompression": 34,
+        "earlyWeakPostponement": 6,
+        "dueBacklog": 294,
+        "expectedRecallProxy": 13.22
+      },
+      "candidate": {
+        "delayed": 267.4,
+        "successfulDelayed": 141.6,
+        "distinctDelayedSuccess": 71,
+        "novel": 96.4,
+        "earlyStudy": 236.2,
+        "earlyCompression": 21.2,
+        "earlyPostponement": 0,
+        "earlySuccessfulCompression": 0,
+        "earlyWeakPostponement": 0,
+        "dueBacklog": 293.6,
+        "expectedRecallProxy": 13.95
+      }
+    },
+    {
+      "scenario": {
+        "pace": 20,
+        "initial": 80,
+        "base": 1.5,
+        "assisted": 0.05
+      },
+      "baseline": {
+        "delayed": 413.8,
+        "successfulDelayed": 217.6,
+        "distinctDelayedSuccess": 102.4,
+        "novel": 157.6,
+        "earlyStudy": 28.6,
+        "earlyCompression": 14.8,
+        "earlyPostponement": 13.8,
+        "earlySuccessfulCompression": 12.2,
+        "earlyWeakPostponement": 0.8,
+        "dueBacklog": 230.6,
+        "expectedRecallProxy": 19.22
+      },
+      "candidate": {
+        "delayed": 413.8,
+        "successfulDelayed": 211.4,
+        "distinctDelayedSuccess": 99.8,
+        "novel": 157.6,
+        "earlyStudy": 28.6,
+        "earlyCompression": 3,
+        "earlyPostponement": 0,
+        "earlySuccessfulCompression": 0,
+        "earlyWeakPostponement": 0,
+        "dueBacklog": 228.2,
+        "expectedRecallProxy": 19.92
+      }
+    }
+  ]
+}

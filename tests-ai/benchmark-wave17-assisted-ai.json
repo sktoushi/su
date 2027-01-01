@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "recordCount": 100,
+    "compressed": 100,
+    "postponed": 0,
+    "unchanged": 0,
+    "dueWithin24hBefore": 0,
+    "dueWithin24hAfter": 100,
+    "weakReviewPostponed": 20,
+    "weakReviewUnchangedOrEarlier": 0,
+    "delayedEvidenceAdded": 0
+  },
+  "candidate": {
+    "recordCount": 100,
+    "compressed": 0,
+    "postponed": 0,
+    "unchanged": 100,
+    "dueWithin24hBefore": 0,
+    "dueWithin24hAfter": 0,
+    "weakReviewPostponed": 0,
+    "weakReviewUnchangedOrEarlier": 20,
+    "delayedEvidenceAdded": 0
+  }
+}
