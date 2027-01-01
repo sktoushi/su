@@ -1,0 +1,13 @@
+{
+  "kind": "synthetic temporal data integrity, not actual retention",
+  "sequences": 1000,
+  "validExact": 1000,
+  "staleMutations": {
+    "baseline": 1000,
+    "candidate": 0
+  },
+  "massedFalseDelayed": {
+    "baseline": 1000,
+    "candidate": 0
+  }
+}

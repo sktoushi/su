@@ -324,3 +324,11 @@ test('external expanded mutation callback and returned grade cannot subsequently
  assert(await a.updateState(s=>{alias=s;s.prefs.reviewShare=.65;return s},[]));alias.prefs.reviewShare=.25;assert.equal((await a.loadStateAsync()).prefs.reviewShare,.65);
  await a.explicitPick(['https://example.invalid/fresh']);await a.openPendingLocked();const graded=await a.gradePendingLocked('good','','','adaptive');const key=graded.key;graded.ease=1.3;assert.notEqual((await a.loadStateAsync()).records[key].ease,1.3);
 });
+test('actual router refuses an earlier device time before source opening or grade settlement',()=>{
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ const key='https://example.invalid/time-check',local=new Store(),session=new Store();
+ let p=page('allv3-ai.html',local,session,{Date:SimDate}),a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);assert(a.openPending());assert(a.gradePending('good'));
+ tick+=86400000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);
+ const before=a.loadState();tick-=2*86400000;assert.equal(a.openPending(),null);assert.match(a.lastStateError(),/Device clock/);assert.equal(a.loadState().records[key].last,before.records[key].last);
+ tick+=3*86400000;assert(a.openPending());const opened=a.loadState();tick-=60000;assert.equal(a.gradePending('again'),null);assert.match(a.lastStateError(),/Device clock/);assert.equal(a.loadState().records[key].due,opened.records[key].due);assert.equal(a.loadState().stats.graded,opened.stats.graded);
+});
