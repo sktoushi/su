@@ -161,9 +161,8 @@ function practicePlan(source,record,preferred='adaptive'){
 }
 function selectDue(records,state,now=Date.now(),rng=randomUnit){
  const due=records.filter(r=>reviewPriority(r,now)>0); if(!due.length)return null;
- const recover=due.filter(r=>r.lastGrade==='again'&&now-(r.lastGradeAt||r.last)<=4*60*MINUTE);
- const timely=due.filter(r=>now-r.due<=Math.max(2*r.interval,4*60*MINUTE));
- const old=due.filter(r=>!timely.includes(r));
+ const recover=[],timely=[],old=[];
+ for(const r of due){if(r.lastGrade==='again'&&now-(r.lastGradeAt||r.last)<=4*60*MINUTE)recover.push(r);if(now-r.due<=Math.max(2*r.interval,4*60*MINUTE))timely.push(r);else old.push(r)}
  let pools=[];
  if(recover.length)pools.push({value:{records:recover,mode:'recovery'},weight:30});
  if(timely.length)pools.push({value:{records:timely,mode:'timely'},weight:50});
@@ -204,7 +203,10 @@ function rangeList(config,group='repositories',opts={}){if(!config||typeof confi
  const suffix=name.match(/x(?:2|3|10)$/)?.[0]||'';const windowN=opts.windowBySuffix?.[suffix]??opts.lastN;if(windowN){start=Math.max(start,end-Math.max(1,Number(windowN))+1)}if(opts.weightBySuffix?.[suffix]!=null)weight*=clamp(finite(opts.weightBySuffix[suffix],1),.05,100);if(opts.recentFraction){start=Math.max(start,end-Math.max(1,Math.ceil((end-start+1)*opts.recentFraction))+1)}
  out.push({owner:v.username,name,start,end,weight,count:end-start+1,family:v.username.toLowerCase()+'/'+name.toLowerCase()})}
  if(!out.length)throw Error('No valid configured issues');return out;}
-function contains(ranges,key){let u;try{u=new URL(key)}catch{return false}const p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);return u.hostname==='github.com'&&p&&ranges.some(r=>r.owner.toLowerCase()===p[1].toLowerCase()&&r.name.toLowerCase()===p[2].toLowerCase()&&Number(p[3])>=r.start&&Number(p[3])<=r.end)}
+function rangeIndex(ranges){const idx=new Map();for(const r of ranges){let arr=idx.get(r.family);if(!arr){arr=[];idx.set(r.family,arr)}arr.push([r.start,r.end])}for(const [key,arr] of idx){arr.sort((a,b)=>a[0]-b[0]);const merged=[];for(const current of arr){const last=merged.at(-1);if(last&&current[0]<=last[1]+1)last[1]=Math.max(last[1],current[1]);else merged.push(current)}idx.set(key,merged)}return idx}
+function canonicalIssue(key){const p=typeof key==='string'&&key.match(/^https?:\/\/github\.com\/([a-z\d-]+)\/([a-z\d._-]+)\/issues\/(\d+)\/?(?:#(?:issuecomment-\d+|discussion_r\d+|issue-\d+))?$/i);if(!p)return null;const issue=Number(p[3]);return Number.isSafeInteger(issue)?{family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue}:null}
+function containsIndexed(idx,key){const p=canonicalIssue(key);if(!p)return false;return !!idx.get(p.family)?.some(([start,end])=>p.issue>=start&&p.issue<=end)}
+function contains(ranges,key){return containsIndexed(rangeIndex(ranges),key)}
 // Explicit graded recall competes with a healthy, nonzero exploration lane. Selection is bounded by live ranges; no content/proficiency inferred from issue numbers.
 function issueParts(key){try{const u=new URL(key),p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);if(u.hostname!=='github.com'||!p||u.hash)return null;return {family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue:Number(p[3])}}catch{return null}}
 function availableRanges(ranges,state,recent,now,excludeGraded){
@@ -230,9 +232,10 @@ function chooseEligible(choices,profile,recent,rng){
 }
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
  const ranges=rangeList(config,group,options),recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),eligible=ranges.reduce((a,x)=>a+x.count,0);
- const due=Object.values(state.records).filter(r=>contains(ranges,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
  const chooseDue=()=>{const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
- if(due.length&&rng()<dueShare(state,due.length,options.reviewShare,now)){const p=chooseDue();if(p)return p}
+ const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
+ if(due.length&&rng()<dueShare(state,due.length,target,now)){const p=chooseDue();if(p)return p}
  const profile=options.profile||'balanced';
  let chosen=chooseEligible(availableRanges(ranges,state,recent,now,true),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
@@ -247,7 +250,7 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
  const ranges=names.flatMap(n=>{try{return rangeList(config,n)}catch{return []}});
  const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
- const due=Object.values(state.records).filter(r=>contains(ranges,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const idx=rangeIndex(ranges);const due=Object.values(state.records).filter(r=>containsIndexed(idx,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
  // For automatic scheduler actions only, honor a robust exploration floor;
  // forced per-version testing is completely unaffected.
  const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare,now)*.8);
@@ -270,5 +273,5 @@ function versionWeights(max,state,now=Date.now()){
 }
 function pickVersion(max,state,rng=randomUnit,now=Date.now()){return weightedPick(versionWeights(max,state,now),rng)}
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.origin!==base.origin&&!(u.hostname==='sktoushi.github.io'&&base.hostname==='sktoushi.github.io'))return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,routeLocal};
 });
