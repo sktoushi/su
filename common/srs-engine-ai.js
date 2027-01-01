@@ -421,13 +421,32 @@ function availableRanges(ranges,state,recent,now,excludeGraded,excludeOpened=fal
 
  return choices;
 }
-function chooseEligible(choices,profile,recent,rng,breadth=false){
+// The automatic novelty reserve can compensate for recent concentration
+// without inferring knowledge from browsing. Count only distinct presented
+// stable issues within the current eligible source ranges. This is a bounded
+// current-pool heuristic, not a claim about past route opportunity.
+function discoveryFamilyBalance(choices,state){
+ const weights=new Map(),observed=new Map(),neutral=new Map(),idx=rangeIndex(choices);
+ for(const r of choices)weights.set(r.family,(weights.get(r.family)||0)+Math.sqrt(r.available)*r.weight);
+ if(weights.size<2)return neutral;
+ const keys=[...new Set((state?.recentPresented?.length?state.recentPresented:state?.recent||[]).slice(-32))];
+ const counted=new Set();let n=0;for(const key of keys){const p=canonicalIssue(key),id=p&&p.family+'/'+p.issue;if(!p||counted.has(id)||!containsIndexed(idx,key)||!weights.has(p.family))continue;counted.add(id);observed.set(p.family,(observed.get(p.family)||0)+1);n++}
+ if(n<8)return neutral;
+ const total=[...weights.values()].reduce((a,b)=>a+b,0);
+ if(!(total>0))return neutral;
+ for(const [family,w] of weights){const expected=n*w/total,delta=((observed.get(family)||0)-expected)/Math.sqrt(expected+2);
+  neutral.set(family,clamp(Math.exp(-.35*clamp(delta,-2,2)),.60,1.35));
+ }
+ return neutral;
+}
+function chooseEligible(choices,profile,recent,rng,breadth=false,state=null){
  if(!choices.length)return null;
  const recentFamilies=new Map();for(const k of recent){const p=issueParts(k);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
  // Interleaving mixes configured size/probability with a smaller stratified
  // family opportunity component. The stationary configured weight remains dominant.
  const useStratified=breadth||(profile==='interleave'&&rng()<.20);
- const weights=choices.map(r=>{const factor=profile==='interleave'||breadth?Math.max(.45,1/(1+.18*(recentFamilies.get(r.family)||0))):1;return {value:r,weight:(useStratified?Math.sqrt(r.available):r.available)*r.weight*factor}});
+ const balance=breadth?discoveryFamilyBalance(choices,state):new Map();
+ const weights=choices.map(r=>{const factor=profile==='interleave'||breadth?Math.max(.45,1/(1+.18*(recentFamilies.get(r.family)||0))):1;return {value:r,weight:(useStratified?Math.sqrt(r.available):r.available)*r.weight*factor*(balance.get(r.family)||1)}});
  const range=weightedPick(weights,rng);if(!range)return null;
  let issue=range.start+Math.min(range.available-1,Math.floor(clamp(rng(),0,1-Number.EPSILON)*range.available));
  for(const excluded of range.excluded){if(excluded<=issue)issue++;else break}
@@ -454,7 +473,7 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  // preview routes leave this flag off. Never change the existing due gate.
  // An opened but ungraded source is exposure, not successful recall.
  const breadth=options.association===true&&rng()<.25;
- let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true,records),profile,recent,rng,true):null;
+ let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true,records),profile,recent,rng,true,state):null;
  if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true,false,records),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
  // All non-recent sources may already have a grade. Give due work priority
@@ -696,5 +715,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
