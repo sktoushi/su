@@ -200,3 +200,6 @@ An exact latest nonforced delayed self-assessment within 30 days can add 12% per
 
 ### Source-balanced fallback calibration
 Global and family curve fitting excludes forced-route outcomes. The simpler fallback correction also excludes forced outcomes, requires diversity, and caps each source at four effective observations. Raw nonforced diagnostic counts remain visible, alongside distinct sources and effective support. Individual forced grades can still settle an item; they do not adjust the global model. Synthetic controls validate interval behavior, not retention.
+
+### Successful association anchor only
+An automatic due-review or immediate discovery comparison requires the most recent exact nonforced Good/Easy receipt to agree with the local record within 45 minutes. Hard/Again, superseded or conflicting receipts, and recently postponed anchors revert to ordinary practice. Existing successful-anchor opportunities and due-share allocation are preserved.
