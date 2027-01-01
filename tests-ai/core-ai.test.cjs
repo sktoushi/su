@@ -233,3 +233,17 @@ test('due exposure cooldown remains effective after the short novelty list advan
  assert.equal(C.pickKnownDue(s,()=>0,n+20).key,second.key);
  assert.equal(C.pickKnownDue(s,()=>0,n+11*C.MINUTE).key,first.key);
 });
+
+test('a retained grade event rejects duplicate grade even after the shorter receipt list evicts it',()=>{
+ const s=C.newState(),n=1700000000000,source=C.identify('https://example.test/receipt/card');C.grade(s,source,'good','original',n,'study');s.receipts=Array.from({length:400},(_,i)=>'skip'+i);
+ assert.equal(C.grade(s,source,'easy','original',n+C.DAY,'delayed'),null);assert.equal(s.stats.graded,1);assert.equal(s.events.length,1);
+});
+test('an oversize or blank receipt cannot create learning evidence or advance a study goal',()=>{
+ const n=1700000000000,s=C.newState(),source=C.identify('https://example.test/receipt/long');const session=C.newStudySession('receipt-fixture-session',5,'due',3,n);
+ for(const id of [' '.repeat(3),'x'.repeat(101),'']){assert.equal(C.grade(s,source,'good',id,n,'study'),null);assert.equal(C.settleStudySession(session,id,'grade',n).completed,0)}assert.equal(s.stats.graded,0);assert.equal(Object.keys(s.records).length,0);
+});
+test('a long focused session cannot re-count an earlier grade after many skip receipts',()=>{
+ const n=1700000000000;let s=C.newStudySession('receipt-fixture-long',5,'mixed',11,n);
+ s=C.settleStudySession(s,'first-grade','grade',n);for(let i=0;i<160;i++)s=C.settleStudySession(s,'skip'+i,'skip',n+i+1);
+ assert.equal(s.completed,1);assert.equal(s.skipped,160);s=C.sanitizeStudySession(s,n+1000);assert.equal(C.settleStudySession(s,'first-grade','grade',n+1001).completed,1);
+});

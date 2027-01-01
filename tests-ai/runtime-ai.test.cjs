@@ -186,3 +186,30 @@ test('review receipt calibrates at the pre-source recall time rather than the ev
  a.openPending(true);tick+=6*60*60000;assert(a.gradePending('good'));const e=a.loadState().events.at(-1);
  assert.equal(e.evidence,'delayed');assert.equal(e.observedAt,openTime);assert.equal(e.at,tick);assert.equal(e.predicted,expected);
 });
+
+test('a persisted grade is reconciled to its exact focused session if settlement was interrupted',()=>{
+ const local=new Store(),session=new Store(),src='https://example.test/receipt/crash';let p=page('srs-dashboard-ai.html',local,session),a=boot(p),study=a.startStudySession(5,'mixed',3);a.newRun({max:3,studyId:study.id});a.deliver(src);
+ p=page(p.moves[0],local,session);a=boot(p);a.openPending(false);const pending=a.readPending(),s=a.loadState();
+ // Simulate interruption after durable learning state committed but before receipt/session bookkeeping.
+ assert(p.context.SRSCore.grade(s,pending.source,'good',pending.id,Date.now(),'study'));assert(a.saveState(s));assert.equal(a.getStudySession(study.id).completed,0);
+ assert.equal(a.gradePending('good'),null);assert.equal(a.loadState().stats.graded,1);assert.equal(a.readPending().graded,true);assert.equal(a.getStudySession(study.id).completed,1);
+});
+
+test('scheduler reconciles all durable session-linked grades before deciding a goal is unfinished',async()=>{
+ const local=new Store(),session=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p),study=a.startStudySession(5,'mixed',3),s=a.loadState(),now=Date.now();
+ for(let i=0;i<5;i++)assert(p.context.SRSCore.grade(s,p.context.SRSCore.identify('https://example.test/interrupted/'+i),'good','durable-'+i,now,'study',{studyId:study.id}));
+ assert(a.saveState(s));assert.equal(a.getStudySession(study.id).completed,0);
+ p=fullPage('all503020-scheduler-ai.html?max=3&mode=ai&entry=1&study='+study.id+'&version=2',local,session);actualScripts(p,'all503020-scheduler-ai.html');
+ await new Promise(r=>setTimeout(r,225));assert.equal(p.moves.length,0);assert.equal(p.context.AISRS.getStudySession(study.id).completed,5);assert.match(p.context.document.getElementById('status').textContent,/Session complete/);
+});
+
+test('durable grade recovery never credits an independent or different focused session',()=>{
+ const local=new Store(),session=new Store(),p=page('srs-dashboard-ai.html',local,session),a=boot(p),one=a.startStudySession(5,'mixed',3),two=a.startStudySession(5,'mixed',3),s=a.loadState(),C=p.context.SRSCore,now=Date.now();
+ C.grade(s,C.identify('https://example.test/recovery/one'),'good','one',now,'study',{studyId:one.id});C.grade(s,C.identify('https://example.test/recovery/two'),'good','two',now,'study',{studyId:two.id});C.grade(s,C.identify('https://example.test/recovery/independent'),'good','independent',now,'study');assert(a.saveState(s));a.loadState();a.loadState();
+ assert.equal(a.getStudySession(one.id).completed,1);assert.equal(a.getStudySession(two.id).completed,1);assert.equal(a.loadState().stats.graded,3);
+});
+
+test('new router remains functional if an earlier AI core was cached',()=>{
+ const local=new Store(),session=new Store();function oldCoreBoot(p){p.exec(read('common/srs-engine-ai.js'));p.exec('delete SRSCore.receiptSettled');p.exec(read('common/srs-route-map-ai.js'));p.exec(read('common/srs-router-ai.js'));return p.context.AISRS}
+ let p=page('allv3-ai.html',local,session),a=oldCoreBoot(p);a.newRun({max:11});a.deliver('https://example.test/cached-core');p=page('srs-review-ai.html',local,session);a=oldCoreBoot(p);assert(a.openPending());assert(a.gradePending('good'));assert.equal(a.loadState().stats.graded,1);
+});
