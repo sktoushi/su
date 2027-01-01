@@ -197,3 +197,6 @@ When the latest scheduled result is Good or Easy and the local evidence retains 
 
 ### Optional comprehension-gap weighting
 An exact latest nonforced delayed self-assessment within 30 days can add 12% per missing core-mechanism, application, or boundary dimension to ordinary due selection (maximum 36%). Missing, assisted, forced, stale, ambiguous, or superseded assessments are neutral. No typing, change to due time, or recovery-pool reallocation is required. This uses self-report, not measured comprehension.
+
+### Source-balanced fallback calibration
+Global and family curve fitting excludes forced-route outcomes. The simpler fallback correction also excludes forced outcomes, requires diversity, and caps each source at four effective observations. Raw nonforced diagnostic counts remain visible, alongside distinct sources and effective support. Individual forced grades can still settle an item; they do not adjust the global model. Synthetic controls validate interval behavior, not retention.
