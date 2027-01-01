@@ -6,3 +6,11 @@ test('recovery deadline weighting improves overdue lapse priority without ignori
 test('recovery window uses last actual scheduling event, not an early assisted grade',()=>{const a=mk(1,245);a.lastGradeAt=t-10*m;a.last=t-10*m;assert.equal(C.recoveryWindow(a,t),false);assert.equal(C.selectDue([a],C.newState(),t,()=>0).mode,'timely');const b=mk(2,15);assert(C.recoveryWindow(b,t));b.lastScheduleAt=t+m;assert.equal(C.recoveryWindow(b,t),false)});
 test('not-due and blocked candidates never enter review selection',()=>{const a=mk(1,15),b=mk(2,15);a.due=t+m;b.blockedUntil=t+m;assert.equal(C.selectDue([a,b],C.newState(),t,()=>0),null)});
 test('near-deadline reserve cannot consume the existing overdue-debt pool',()=>{const s=C.newState(),a=mk(1,235),timely={...mk(2,15),lastGrade:'good',lastScheduledGrade:'good',interval:1440*m,due:t-m},debt={...mk(3,15),lastGrade:'good',lastScheduledGrade:'good',interval:1440*m,due:t-6*C.DAY};for(const x of [.801,.86,.99]){const seq=[x,0];assert.equal(C.selectDue([a,timely,debt],s,t,()=>seq.shift()).mode,'debt')}});
+test('crowded near-deadline queue receives a bounded 12-point allocation while debt stays intact',()=>{
+ const s=C.newState(),recovery=Array.from({length:8},(_,i)=>mk(i+1,235)),timely={...mk(30,15),lastGrade:'good',lastScheduledGrade:'good',interval:1440*m,due:t-m},debt={...mk(31,15),lastGrade:'good',lastScheduledGrade:'good',interval:1440*m,due:t-6*C.DAY},pool=[...recovery,timely,debt];
+ for(const [roll,mode] of [[.40,'recovery'],[.43,'timely'],[.79,'timely'],[.81,'debt']]){let sequence=[roll,0];assert.equal(C.selectDue(pool,s,t,()=>sequence.shift()).mode,mode)}
+});
+test('sparse failures preserve existing recovery and timely boundaries',()=>{
+ const s=C.newState(),rec=mk(1,235),timely={...mk(2,15),lastGrade:'good',lastScheduledGrade:'good',interval:1440*m,due:t-m},debt={...mk(3,15),lastGrade:'good',lastScheduledGrade:'good',interval:1440*m,due:t-6*C.DAY};
+ for(const [roll,mode] of [[.31,'recovery'],[.33,'timely'],[.81,'debt']]){let sequence=[roll,0];assert.equal(C.selectDue([rec,timely,debt],s,t,()=>sequence.shift()).mode,mode)}
+});

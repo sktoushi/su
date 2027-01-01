@@ -1,9 +1,9 @@
 // Synthetic scheduling service, not a measurement of human recall.
-const C=require('../common/srs-engine-ai.js'),path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto');
+const path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto'),candidatePath=process.argv[3]?path.resolve(process.argv[3]):require.resolve('../common/srs-engine-ai.js'),C=require(candidatePath),holdout=process.argv[4]==='holdout';
 const B=process.argv[2]?require(path.resolve(process.argv[2])):null;
-const T=1700000000000, M=C.MINUTE, N=60, STEPS=96;
+const T=1700000000000, M=C.MINUTE, N=60, STEPS=holdout?120:96;
 const rand=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
-const cases=[{name:'sparse recovery',arrivals:.22,initial:3},{name:'moderate competing failures',arrivals:.48,initial:8},{name:'heavy competing failures',arrivals:.75,initial:16}];
+const cases=[{name:'sparse recovery',arrivals:holdout?.15:.22,initial:holdout?4:3},{name:'moderate competing failures',arrivals:holdout?.55:.48,initial:holdout?12:8},{name:'heavy competing failures',arrivals:holdout?.85:.75,initial:holdout?18:16}];
 function run(E,c,seed){
  const schedule=rand(seed),pick=rand(seed^0xabcd),s=E.newState(),rows=new Map();let serial=1,rescued=0,expired=0,late=0,ordinary=0,debt=0,miss=0,completed=0,eligibleGenerated=0,latencies=[];
  function add(kind,when,age=0){
@@ -31,4 +31,4 @@ function run(E,c,seed){
  return {rescued,expired,late,ordinary,debt,miss,completed,pending,generated,meanRecoveryWait:latencies.length?latencies.reduce((a,b)=>a+b,0)/latencies.length:0};
 }
 const avg=rows=>Object.fromEntries(Object.keys(rows[0]).map(k=>[k,Math.round(rows.reduce((s,r)=>s+r[k],0)/rows.length*100)/100]));
-console.log(JSON.stringify({kind:'synthetic recovery-window service, no human recall claim',seeds:N,steps:STEPS,caseResults:cases.map(c=>({scenario:c.name,baseline:B?avg(Array.from({length:N},(_,i)=>run(B,c,7400+i))):null,candidate:avg(Array.from({length:N},(_,i)=>run(C,c,7400+i)))})),engineHash:crypto.createHash('sha256').update(fs.readFileSync(require.resolve('../common/srs-engine-ai.js'))).digest('hex')},null,2));
+console.log(JSON.stringify({kind:'synthetic recovery-window service, no human recall claim',seeds:N,steps:STEPS,holdout,caseResults:cases.map(c=>({scenario:c.name,baseline:B?avg(Array.from({length:N},(_,i)=>run(B,c,(holdout?9300:7400)+i))):null,candidate:avg(Array.from({length:N},(_,i)=>run(C,c,(holdout?9300:7400)+i)))})),engineHash:crypto.createHash('sha256').update(fs.readFileSync(candidatePath)).digest('hex')},null,2));
