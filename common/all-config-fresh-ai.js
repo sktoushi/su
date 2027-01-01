@@ -7,14 +7,26 @@
   const KEY = 'su:all-config-fresh:v1:' + URL_CONFIG.pathname;
   const TTL = 120000;
   let memory, pending;
+  // Every branch uses one coherent, complete registry. Validate before the
+  // two-minute cache can distribute a malformed snapshot to other routes.
+  const MAX_GROUP_ISSUES=2000000, OWNER=/^[a-z\d][a-z\d-]{0,38}$/i, REPO=/^[a-z\d][a-z\d._-]{0,99}$/i;
   function validConfig(config) {
-    return config && typeof config === 'object' && !Array.isArray(config)
-      && config.repositories && typeof config.repositories === 'object'
-      && config.repositories3x && typeof config.repositories3x === 'object'
-      && config.repositories10x && typeof config.repositories10x === 'object';
+    if (!config || typeof config !== 'object' || Array.isArray(config)) return false;
+    for(const group of ['repositories','repositories2x','repositories3x','repositories10x']){
+      const rows=config[group];if(!rows||typeof rows!=='object'||Array.isArray(rows))return false;
+      let count=0;
+      for(const [name,info] of Object.entries(rows)){
+        if(!info||typeof info!=='object'||!REPO.test(name)||typeof info.username!=='string'||!OWNER.test(info.username))return false;
+        const start=Number(info.issueStartNumber??1),end=Number(info.issueEndNumber);
+        if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start)return false;
+        count+=end-start+1;if(count>MAX_GROUP_ISSUES)return false;
+      }
+      if(!count)return false;
+    }
+    return true;
   }
   function parse(record) {
-    if (!record || typeof record.text !== 'string' || typeof record.revision !== 'string'
+    if (!record || typeof record.text !== 'string' || typeof record.revision !== 'string' || !/^[a-f0-9]{64}$/.test(record.revision)
       || !Number.isFinite(record.checkedAt) || Date.now() < record.checkedAt
       || Date.now() - record.checkedAt >= TTL) return null;
     try {
@@ -68,13 +80,20 @@
   // Registry stores are compact; do not save an entire array of expanded GitHub URLs.
   function remapMemory(mem, previousRepos, issues) {
     if (!Array.isArray(mem.history)) return mem;
-    let old = [];
+    const reset=()=>({...mem,history:new Array(issues.length).fill(0),lastSeen:{}});
+    let expected=0;const ranges=[];
+    // Verify the prior identity count before expanding any previous range.
+    // A corrupt historical config must not trigger an unbounded URL loop.
     for (const [repo,info] of Object.entries(previousRepos || {})) {
+      if(!info||typeof info!=='object'||!REPO.test(repo)||typeof info.username!=='string'||!OWNER.test(info.username))return reset();
       const start=Number(info.issueStartNumber), end=Number(info.issueEndNumber);
-      if (!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start) return {...mem, history:new Array(issues.length).fill(0),lastSeen:{}};
-      for(let i=start;i<=end;i++) old.push('https://github.com/'+info.username+'/'+repo+'/issues/'+i);
+      if (!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start) return reset();
+      expected+=end-start+1;if(expected>mem.history.length||expected>MAX_GROUP_ISSUES)return reset();
+      ranges.push({repo,username:info.username,start,end});
     }
-    if (old.length !== mem.history.length) return {...mem,history:new Array(issues.length).fill(0),lastSeen:{}};
+    if(expected!==mem.history.length)return reset();
+    const old=[];
+    for(const {repo,username,start,end} of ranges)for(let i=start;i<=end;i++)old.push('https://github.com/'+username+'/'+repo+'/issues/'+i);
     if(old.length===issues.length && old.every((u,i)=>u===issues[i])) return mem;
     const index=new Map(old.map((u,i)=>[u,i])), history=new Array(issues.length).fill(0),lastSeen={};
     for(let i=0;i<issues.length;i++){
