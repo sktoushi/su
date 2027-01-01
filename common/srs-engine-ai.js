@@ -477,9 +477,16 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  return {url:selection.record.key,key:selection.record.key,reason:'due-review',reviewMode:selection.mode,group:'registry-union',due:due.length};
 }
 function routeEvidence(state,now=Date.now()){
- const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0}));
+ const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0,distinctDelayed:0,effectiveDelayed:0,effectiveSuccess:0}));
+ const samples=Array.from({length:11},()=>new Map());
  for(const e of cleanRouteDraws(state.routeDraws))if(e.at<=now){rows[e.version-1].recentDraws++;for(let i=0;i<e.max;i++){rows[i].eligibleDraws++;rows[i].expectedDraws+=1/e.max}}
- for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.evidence==='delayed'){row.delayed++;if(['good','easy'].includes(event.grade))row.success++}else if(event.evidence==='study')row.study++}
+ for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.evidence==='delayed'){row.delayed++;const ok=['good','easy'].includes(event.grade);if(ok)row.success++;
+   if(typeof event.key==='string'&&identify(event.key)?.key===event.key){const map=samples[version-1],entry=map.get(event.key)||{n:0,success:0};entry.n++;entry.success+=Number(ok);map.set(event.key,entry);}
+  }else if(event.evidence==='study')row.study++}
+ // A repeated outcome from the same source is not independent evidence of
+ // route-wide difficulty. Keep raw counts for transparency, but cap every
+ // source at two effective observations when adapting the route.
+ for(let i=0;i<rows.length;i++){const row=rows[i],map=samples[i];row.distinctDelayed=map.size;for(const v of map.values()){const weight=Math.min(1,2/v.n);row.effectiveDelayed+=v.n*weight;row.effectiveSuccess+=v.success*weight;}}
  return rows;
 }
 function versionWeights(max,state,now=Date.now()){
@@ -487,7 +494,9 @@ function versionWeights(max,state,now=Date.now()){
  const history=cleanRouteDraws(state.routeDraws).filter(e=>e.at<=now);
  const opportunity=(rows,v)=>{let expected=0,seen=0;for(const e of rows){if(e.max>=v){expected+=1/e.max;if(e.version===v)seen++}}return {expected,seen}};
  const raw=evidence.slice(0,max).map(row=>{
-   const gap=row.delayed>=6?(row.delayed-row.success+2)/(row.delayed+4):.5;
+   const support=clamp((row.effectiveDelayed-4)/8,0,1)*clamp((row.distinctDelayed-2)/4,0,1);
+   const posterior=(row.effectiveDelayed-row.effectiveSuccess+2)/(row.effectiveDelayed+4);
+   const gap=.5+support*(posterior-.5);
    const repair=.90+.20*gap;
    let balance,recency;
    if(history.length){
