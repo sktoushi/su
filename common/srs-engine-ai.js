@@ -711,12 +711,12 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
 }
 // Optional juxtaposition of two actual browsing encounters, not an
 // independently recalled lesson or semantic claim. No grades are required.
-function passiveAssociationContext(state,anchor,source,target,now=Date.now()){
+function passiveAssociationContext(state,anchor,source,target,now=Date.now()){return passiveAssociationCandidate(state,anchor,source,target,now,null)}
+function passiveAssociationCandidate(state,anchor,source,target,now,cached){
  if(!anchor||!source||!target||anchor.key===source.key||anchor.reviews>0||target.reviews>0||!(target.exposures>0)||passiveSpacedOpenCount(anchor)<2||anchor.blockedUntil>now)return null;
  if(anchor.last>now-DAY||anchor.last<now-60*DAY)return null;
- if((state.skipTimes||[]).some(x=>x.key===anchor.key&&x.at<=now&&now-x.at<SKIP_DELAY))return null;
- if((state.presentationTimes||[]).some(x=>x.key===anchor.key&&x.at<=now&&now-x.at<30*MINUTE))return null;
- const a=identify(anchor.key),b=identify(source.key);
+ if(cached?cached.cooling.has(anchor.key):(state.skipTimes||[]).some(x=>x.key===anchor.key&&x.at<=now&&now-x.at<SKIP_DELAY)||(state.presentationTimes||[]).some(x=>x.key===anchor.key&&x.at<=now&&now-x.at<30*MINUTE))return null;
+ const a=identify(anchor.key),b=cached?cached.targetSource:identify(source.key);
  if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==source.key||a.family===b.family)return null;
  return {anchorKey:anchor.key,kind:'passive-connection'};
 }
@@ -724,8 +724,11 @@ function passiveComparisonBridge(state,source,now=Date.now(),rng=randomUnit){
  const target=state.records[source?.key];
  if(!passiveRevisitEligible(target,state,now)||rng()>=.20)return null;
  const choices=[],shown=recentAssociationPairSet(state,now),anchorWeight=associationAnchorWeights(state,now);
+ const cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
+ for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
+ const cached={cooling,targetSource:identify(source.key)};
  for(const anchor of Object.values(state.records)){
-  const hint=passiveAssociationContext(state,anchor,source,target,now);
+  const hint=passiveAssociationCandidate(state,anchor,source,target,now,cached);
   if(hint&&!shown.has(comparisonPairId(hint.anchorKey,source.key)))choices.push({value:hint,weight:(1+Math.min(2,(now-anchor.last)/(14*DAY)))*anchorWeight(anchor.key)});
  }
  return weightedPick(choices,rng);
