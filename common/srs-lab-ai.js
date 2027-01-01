@@ -32,9 +32,9 @@ function schedule(card,value,opts={}){
  const rec=C.noteOpen(state,source,now);const lastAt=last?.at??0,priorInterval=Math.max(0,finite(card.interval)*C.DAY||(last?finite(last.due)-last.at:0));
  Object.assign(rec,{last:lastAt||now,lastGradeAt:lastAt,lastScheduleAt:Math.min(lastAt,finite(card.aiScheduleAt,lastAt)||lastAt),interval:priorInterval,stability:Math.max(0,finite(card.aiStability,priorInterval||C.DAY)),difficulty:Math.min(10,Math.max(1,finite(card.aiDifficulty,5))),rateScale:Math.min(1.25,Math.max(.80,finite(card.aiRateScale,1))),ease:Math.min(3.2,Math.max(1.3,finite(card.ease,2.3))),reviews:reps,lapses:Math.max(0,finite(card.aiActiveLapses,finite(card.lapses))),due:finite(card.due,now)});
  const evidence=opts.attempted&&reps>0&&lastAt>0&&revealedAt-lastAt>=10*C.MINUTE?'delayed':'study';
- const prediction=evidence==='delayed'&&!(rec.lastGradeAt>rec.lastScheduleAt)?C.prediction(rec,revealedAt):null,next=C.grade(state,source,value,receipt,now,evidence);
+ const next=C.grade(state,source,value,receipt,now,evidence,{recallAt:revealedAt});
  if(!next)return null;
- const history=[...(Array.isArray(card.history)?card.history:[]),{at:now,grade:value,due:next.due,aiEvidence:next.lastEvidence,aiPrediction:prediction,aiLagRatio:state.events.at(-1)?.lagRatio??null,aiReceipt:receipt,aiRevision:revision(card)}];
+ const history=[...(Array.isArray(card.history)?card.history:[]),{at:now,grade:value,due:next.due,aiEvidence:next.lastEvidence,aiPrediction:state.events.at(-1)?.predicted??null,aiObservedAt:state.events.at(-1)?.observedAt??null,aiLagRatio:state.events.at(-1)?.lagRatio??null,aiReceipt:receipt,aiRevision:revision(card)}];
  return {...card,updated:now,history,reps:Math.max(0,finite(card.reps))+1,lapses:Math.max(0,finite(card.lapses))+(value==='again'?1:0),aiActiveLapses:next.lapses,due:next.due,interval:next.interval/C.DAY,ease:next.ease,state:['again','hard'].includes(value)?'learning':'review',step:value==='hard'?1:0,aiRevision:revision(card),aiActiveReps:reps+1,aiStability:next.stability,aiScheduleAt:next.lastScheduleAt,aiDifficulty:next.difficulty,aiRateScale:next.rateScale};
 }
 function mergeCard(current,incoming){

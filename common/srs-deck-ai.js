@@ -75,7 +75,7 @@ function deckGrade(state,card,grade,receipt,now,revealAt,attempted){
  if(!card||card.reference||!Number.isFinite(revealAt)||revealAt>now||!receipt)return null;
  if(!state.records[card.key]&&Object.values(state.records).filter(r=>r.reviews>0).length>=C.MAX_RECORDS)return null;
  const old=state.records[card.key];const evidence=attempted&&old?.reviews&&revealAt-old.lastGradeAt>=10*C.MINUTE?'delayed':'study';
- return C.grade(state,card.source,grade,receipt,now,evidence);
+ return C.grade(state,card.source,grade,receipt,now,evidence,{recallAt:revealAt});
 }
 function progress(deck,state,now=Date.now()){let graded=0,due=0;for(let c of deck.cards){const r=state.records[c.key];if(r?.reviews){graded++;if(C.reviewPriority(r,now)>0)due++}}return {total:deck.cards.length,graded,due,references:deck.references.length}}
 return {parseCSV,dateCode,linkOnly,deckURL,digest,compileDeck,choose,deckGrade,progress};

@@ -131,7 +131,7 @@ function gradeChange(s,grade,cue,topic,practice,rubric=null,answerKey){
  const p=readPending();if(!p||preview||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
  if(s.receipts.includes(p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
  const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
- const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
+ const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
  if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof answerKey==='string')r.answerKey=answerKey.trim().slice(0,600);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);if(typeof practice==='string')r.lastPractice=practice.slice(0,40);return {p,r};
 }
 function finishGrade(change){change.p.graded=true;savePending(change.p);settleStudy(change.p,'grade');return change.r}
