@@ -1,0 +1,89 @@
+{
+  "kind": "synthetic recovery-window service, no human recall claim",
+  "seeds": 60,
+  "steps": 96,
+  "caseResults": [
+    {
+      "scenario": "sparse recovery",
+      "baseline": {
+        "rescued": 20.43,
+        "expired": 1.98,
+        "late": 1.32,
+        "ordinary": 54,
+        "debt": 20.25,
+        "miss": 0,
+        "completed": 96,
+        "pending": 1.28,
+        "generated": 23.7,
+        "meanRecoveryWait": 51.42
+      },
+      "candidate": {
+        "rescued": 21.05,
+        "expired": 1.32,
+        "late": 0.83,
+        "ordinary": 53.37,
+        "debt": 20.75,
+        "miss": 0,
+        "completed": 96,
+        "pending": 1.33,
+        "generated": 23.7,
+        "meanRecoveryWait": 59
+      }
+    },
+    {
+      "scenario": "moderate competing failures",
+      "baseline": {
+        "rescued": 29.15,
+        "expired": 16.92,
+        "late": 4.98,
+        "ordinary": 47.63,
+        "debt": 14.23,
+        "miss": 0,
+        "completed": 96,
+        "pending": 6.72,
+        "generated": 52.78,
+        "meanRecoveryWait": 65.65
+      },
+      "candidate": {
+        "rescued": 32,
+        "expired": 13.62,
+        "late": 4.25,
+        "ordinary": 44.83,
+        "debt": 14.92,
+        "miss": 0,
+        "completed": 96,
+        "pending": 7.17,
+        "generated": 52.78,
+        "meanRecoveryWait": 91.58
+      }
+    },
+    {
+      "scenario": "heavy competing failures",
+      "baseline": {
+        "rescued": 31.03,
+        "expired": 42.02,
+        "late": 8.43,
+        "ordinary": 45.83,
+        "debt": 10.7,
+        "miss": 0,
+        "completed": 96,
+        "pending": 12.82,
+        "generated": 85.87,
+        "meanRecoveryWait": 73.94
+      },
+      "candidate": {
+        "rescued": 36.45,
+        "expired": 35.85,
+        "late": 7.72,
+        "ordinary": 40.4,
+        "debt": 11.43,
+        "miss": 0,
+        "completed": 96,
+        "pending": 13.57,
+        "generated": 85.87,
+        "meanRecoveryWait": 107.28
+      }
+    }
+  ],
+  "engineHash": "583739d884442c2156a33ee995568c5bc59a5810ac4fac9eb2b57a458c1fa028"
+}
