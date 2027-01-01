@@ -175,3 +175,14 @@ test('full learning store still opens a new source but refuses to falsely save i
  assert.equal(a.skipPending(true),false);assert.match(a.lastStateError(),/all learning slots/);assert.equal(a.readPending().graded,false);assert.equal(a.loadState().stats.unavailable,0);
  assert(a.skipPending(false));assert.equal(a.readPending().graded,true);assert.equal(a.loadState().stats.skipped,1);assert.equal(Object.keys(a.loadState().records).length,C.MAX_RECORDS);
 });
+
+test('review receipt calibrates at the pre-source recall time rather than the eventual grade click',()=>{
+ let tick=1700000000000;class SimDate extends Date{static now(){return tick}}
+ const local=new Store(),session=new Store(),src='https://example.test/cards/reveal-timing';
+ let p=page('allv3-ai.html',local,session,{Date:SimDate}),a=boot(p);a.newRun({max:11});a.deliver(src);
+ p=page('srs-review-ai.html',local,session,{Date:SimDate});a=boot(p);a.openPending(false);assert(a.gradePending('good'));
+ tick+=24*60*60000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.newRun({max:11});a.deliver(src);
+ p=page('srs-review-ai.html',local,session,{Date:SimDate});a=boot(p);const expected=p.context.SRSCore.prediction(a.loadState().records[src],tick),openTime=tick;
+ a.openPending(true);tick+=6*60*60000;assert(a.gradePending('good'));const e=a.loadState().events.at(-1);
+ assert.equal(e.evidence,'delayed');assert.equal(e.observedAt,openTime);assert.equal(e.at,tick);assert.equal(e.predicted,expected);
+});

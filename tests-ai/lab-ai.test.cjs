@@ -20,3 +20,8 @@ test('repeated early study preserves the lab schedule anchor and excludes contam
  assert.equal(later.history.at(-1).aiEvidence,'delayed');assert.equal(later.history.at(-1).aiPrediction,null);assert.equal(later.history.at(-1).aiLagRatio,null);
  assert.equal(L.eventSample([later],t+C.DAY).length,0);
 });
+test('lab records a coherent lag and forecast when review settlement occurs hours after reveal',()=>{
+ const first=L.schedule(newCard(),'good',{now:t,revealedAt:t,receipt:'first'}),reveal=t+C.DAY;
+ const immediate=L.schedule(first,'good',{now:reveal,revealedAt:reveal,attempted:true,receipt:'instant'}),later=L.schedule(first,'good',{now:reveal+6*60*C.MINUTE,revealedAt:reveal,attempted:true,receipt:'later'});
+ assert.equal(later.interval,immediate.interval);assert.equal(later.history.at(-1).aiObservedAt,reveal);assert.equal(later.history.at(-1).aiPrediction,immediate.history.at(-1).aiPrediction);assert.equal(later.history.at(-1).aiLagRatio,immediate.history.at(-1).aiLagRatio);
+});

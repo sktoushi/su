@@ -178,3 +178,27 @@ test('full mixed capacity evicts only an ungraded record to make room for anothe
  const old=C.identify('https://example.test/card/old'),fresh=C.identify('https://example.test/card/new');C.noteOpen(s,old,now+2);
  assert(C.noteOpen(s,fresh,now+3));assert.equal(Object.keys(s.records).length,C.MAX_RECORDS);assert(!s.records[old.key]);assert(s.records[fresh.key]);assert.equal(Object.values(s.records).filter(x=>x.reviews>0).length,C.MAX_RECORDS-1);
 });
+
+test('delayed calibration and interval growth depend on pre-reveal recall time, not time spent reading',()=>{
+ const n=1700000000000,source=C.identify('https://example.test/cards/evidence-time'),base=C.newState();
+ C.grade(base,source,'good','first',n,'study');
+ const a=C.sanitizeState(base),b=C.sanitizeState(base),reveal=n+C.DAY,settle=reveal+6*60*C.MINUTE;
+ const expected=C.prediction(a.records[source.key],reveal);
+ C.grade(a,source,'good','a',reveal,'delayed',{recallAt:reveal});
+ C.grade(b,source,'good','b',settle,'delayed',{recallAt:reveal});
+ assert.equal(b.events.at(-1).predicted,expected);assert.equal(b.events.at(-1).lagRatio,a.events.at(-1).lagRatio);
+ assert.equal(b.records[source.key].interval,a.records[source.key].interval);assert.equal(b.records[source.key].due-a.records[source.key].due,settle-reveal);
+ assert.equal(b.events.at(-1).observedAt,reveal);assert.equal(C.sanitizeState(b).events.at(-1).observedAt,reveal);
+});
+test('supplied invalid or impossibly early recall timestamps cannot manufacture independent delayed evidence',()=>{
+ const n=1700000000000,source=C.identify('https://example.test/cards/time-validation'),s=C.newState();C.grade(s,source,'good','first',n,'study');
+ for(const bad of [n-1,n+1,n+2*C.DAY,NaN,null,'1700000000000']){const a=C.sanitizeState(s);C.grade(a,source,'good','bad',n+C.DAY,'delayed',{recallAt:bad});assert.equal(a.stats.delayedAttempts,0);assert.equal(a.events.at(-1).predicted,null)}
+});
+test('model fitting cannot use other grades settled after the observed recall time',()=>{
+ const n=1700000000000,source=C.identify('https://example.test/cards/causal-fit'),base=C.newState();C.grade(base,source,'good','first',n,'study');
+ const reveal=n+2*C.DAY,settle=reveal+6*60*C.MINUTE,a=C.sanitizeState(base),b=C.sanitizeState(base);
+ for(let i=0;i<80;i++)b.events.push({id:'other'+i,key:'https://example.test/cards/other'+i,at:reveal+i+1,evidence:'delayed',grade:'again',predicted:.99,lagRatio:1});
+ assert(C.calibration(b,settle).factor<1);assert.equal(C.calibration(b,reveal).n,0);
+ C.grade(a,source,'good','a',settle,'delayed',{recallAt:reveal});C.grade(b,source,'good','b',settle,'delayed',{recallAt:reveal});
+ assert.equal(b.records[source.key].interval,a.records[source.key].interval);assert.equal(b.records[source.key].stability,a.records[source.key].stability);
+});

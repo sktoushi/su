@@ -12,3 +12,8 @@ test('due only never admits a fresh card or claims a future one is due',async()=
 test('date and URL references cannot receive recall grades',async()=>{const d=await D.compileDeck('text,20241201\nhttps://example.com/page,20241201','fixture',webcrypto),s=C.newState();assert.equal(d.cards.length,0);for(const ref of d.references)assert.equal(D.deckGrade(s,ref,'good','x',now,now,true),null);assert.equal(s.stats.graded,0)});
 test('grade without attempted recall is study even after a long delay',async()=>{const d=await D.compileDeck('a,b','fixture',webcrypto),s=C.newState();D.deckGrade(s,d.cards[0],'good','1',now,now,true);assert.equal(D.deckGrade(s,d.cards[0],'good','2',now+2*C.DAY,now+2*C.DAY,false).lastEvidence,'study');assert.equal(s.stats.delayedAttempts,0)});
 test('a same-link archival row is retained as reference, not rejected as a trivial flashcard',async()=>{const d=await D.compileDeck('https://example.com/abc,https://example.com/abc','fixture',webcrypto);assert.equal(d.references.length,1);assert.equal(d.rejected,0)});
+test('CSV flashcard uses answer-reveal time rather than delayed grading time for model observation',async()=>{
+ const d=await D.compileDeck('alpha,beta','fixture',webcrypto),s=C.newState(),card=d.cards[0];D.deckGrade(s,card,'good','initial',now,now,false);
+ const reveal=now+C.DAY,settle=reveal+6*60*C.MINUTE,predicted=C.prediction(s.records[card.key],reveal);
+ D.deckGrade(s,card,'good','later',settle,reveal,true);const e=s.events.at(-1);assert.equal(e.observedAt,reveal);assert.equal(e.at,settle);assert.equal(e.predicted,predicted);
+});
