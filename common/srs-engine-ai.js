@@ -108,7 +108,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
   for(const e of raw.events){if(!e||!validReceipt(e.id)||!Number.isFinite(e.at)||e.at<0||!GRADES.includes(e.grade)||!['delayed','study','legacy-explicit'].includes(e.evidence)||ids.has(e.id))continue;
    const src=identify(e.key);if(src?.key!==e.key)continue;ids.add(e.id);valid.push({e,excludedDynamic:src.gradable===false});
   }
-  s.events=valid.sort((a,b)=>a.e.at-b.e.at).slice(-512).map(({e,excludedDynamic})=>({id:e.id,key:e.key,...(excludedDynamic?{excludedDynamic:true}:{}),at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,...(e.routeScoped===true?{routeScoped:true}:{}),lagRatio:typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
+  s.events=valid.sort((a,b)=>a.e.at-b.e.at).slice(-512).map(({e,excludedDynamic})=>({id:e.id,key:e.key,...(excludedDynamic?{excludedDynamic:true}:{}),at:e.at,studyId:validStudyId(e.studyId),observedAt:e.evidence==='delayed'&&typeof e.observedAt==='number'&&Number.isFinite(e.observedAt)&&e.observedAt>=0&&e.observedAt<=e.at?e.observedAt:null,grade:e.grade,evidence:e.evidence,...(e.evidence==='delayed'&&e.afterReexposure===true?{afterReexposure:true}:{}),predicted:!(e.evidence==='delayed'&&e.afterReexposure===true)&&e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null,confidence:e.evidence==='delayed'?validConfidence(e.confidence):null,rubric:validRubric(e.rubric),routeVersion:validRoute(e.routeVersion),routeForced:e.routeForced===true,...(e.routeScoped===true?{routeScoped:true}:{}),lagRatio:!(e.evidence==='delayed'&&e.afterReexposure===true)&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0?clamp(e.lagRatio,0,100):null}));}
  // Backfill old snapshots only from retained exact delayed events, never
  // from a latest rubric whose independent/assisted origin is unknown.
  for(const e of s.events){const r=s.records[e.key];if(r&&!e.excludedDynamic&&e.evidence==='delayed'&&validRubric(e.rubric)!==null&&e.at<=r.lastGradeAt&&e.at>=(r.lastDelayedRubricAt||0)){r.lastDelayedRubric=e.rubric;r.lastDelayedRubricAt=e.at}}
@@ -272,8 +272,8 @@ function consecutiveIndependentLapses(state,key,now=Date.now()){
  const events=(state.events||[]).filter(e=>e.key===key&&e.evidence==='delayed'&&e.at<=now&&e.at>=now-7*DAY).sort((a,b)=>b.at-a.at);
  let n=0;for(const event of events){if(event.routeForced||event.grade!=='again')break;n++;if(n>=2)break}return n;
 }
-function delayedSchedule(r,value,state,now){
- const before=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),elapsed=Math.max(0,now-(r.lastGradeAt||r.last)),ratio=clamp(elapsed/before,0,3);
+function delayedSchedule(r,value,state,now,priorExposureAt=0){
+ const before=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),elapsed=Math.max(0,now-Math.max(r.lastGradeAt||r.last,finite(priorExposureAt,0))),ratio=clamp(elapsed/before,0,3);
  const priorD=clamp(finite(r.difficulty,5),1,10),delta={again:1.35,hard:.55,good:-.25,easy:-.7}[value];
  const D=clamp(priorD+.04*(5-priorD)+delta,1,10),modifier=clamp(1+(5-D)*.075,.65,1.35);
  const curve=forgettingCurve(state,now,r.family);let S,interval,rateScale=curve.accepted?curve.scale:1;
@@ -301,14 +301,16 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
  // callers without a distinct reveal time must still satisfy the minimum
  // elapsed recall interval; a stale or massed attempt is a study check.
  const suppliedRecall=Object.prototype.hasOwnProperty.call(details||{},'recallAt'),candidate=suppliedRecall?details?.recallAt:now;
- const validRecall=typeof candidate==='number'&&Number.isFinite(candidate)&&candidate<=now&&candidate>=(r.lastGradeAt||0)+10*MINUTE;
+ const suppliedExposure=details?.priorExposureAt,validExposure=suppliedExposure==null||typeof suppliedExposure==='number'&&Number.isFinite(suppliedExposure)&&suppliedExposure>=0&&suppliedExposure<=candidate;
+ const priorExposureAt=validExposure&&Number.isFinite(suppliedExposure)&&suppliedExposure>(r.lastGradeAt||0)?suppliedExposure:0;
+ const validRecall=typeof candidate==='number'&&Number.isFinite(candidate)&&candidate<=now&&validExposure&&candidate>=Math.max(r.lastGradeAt||0,priorExposureAt)+10*MINUTE;
  const isDelayed=evidence==='delayed'&&r.reviews>0&&validRecall&&!recentRelatedPage(state,source.key,candidate);const isStudy=evidence==='study'||evidence==='delayed'&&!isDelayed;
  const observedAt=isDelayed?(suppliedRecall?candidate:now):null;
  const modelPrediction=isDelayed?prediction(r,observedAt):null,lagRatio=isDelayed?clamp(Math.max(0,observedAt-(r.lastGradeAt||r.last))/Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),0,100):null;
  const priorDue=r.due,priorStability=r.stability,priorScheduledGrade=r.lastScheduledGrade||r.lastGrade,priorScheduleAt=r.lastScheduleAt||r.lastGradeAt||r.last;
  // Assisted re-study can improve real recall but it is not an independent
  // calibration observation of the unchanged schedule. Keep observations distinct.
- const cleanCalibration=!(r.reviews>0&&r.lastGradeAt>priorScheduleAt);
+ const cleanCalibration=!(r.reviews>0&&(r.lastGradeAt>priorScheduleAt||priorExposureAt>priorScheduleAt));
  // Reading again is useful practice but not new evidence of long-term mastery.
  // An early successful assisted check cannot erase or postpone an existing review.
  const earlyAssisted=isStudy&&r.reviews>0&&priorDue>now;
@@ -322,11 +324,11 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
  else if(value==='hard'){r.ease=clamp(priorEase-.1,1.3,3.2);r.interval=r.reviews?Math.max(4*60*MINUTE,Math.min(previous*1.2,previous+DAY)):6*60*MINUTE;}
  else if(value==='good'){r.interval=r.reviews?Math.max(DAY,previous*r.ease):DAY;}
  else {r.ease=clamp(priorEase+.12,1.3,3.2);r.interval=r.reviews?Math.max(3*DAY,previous*(r.ease+.5)):3*DAY;}
- if(isDelayed){const update=delayedSchedule(r,value,state,observedAt);r.stability=update.stability;r.difficulty=update.difficulty;r.rateScale=update.rateScale;r.interval=update.interval;}else if(isStudy){r.stability=Math.min(finite(r.stability,0)||DAY,value==='again'?2*60*MINUTE:value==='hard'?6*60*MINUTE:value==='good'?12*60*MINUTE:DAY);}else r.stability=r.interval;
+ if(isDelayed){const update=delayedSchedule(r,value,state,observedAt,priorExposureAt);r.stability=update.stability;r.difficulty=update.difficulty;r.rateScale=update.rateScale;r.interval=update.interval;}else if(isStudy){r.stability=Math.min(finite(r.stability,0)||DAY,value==='again'?2*60*MINUTE:value==='hard'?6*60*MINUTE:value==='good'?12*60*MINUTE:DAY);}else r.stability=r.interval;
  if(isStudy){r.interval=Math.min(r.interval,value==='easy'?DAY:value==='good'?12*60*MINUTE:6*60*MINUTE);if(value==='good'||value==='easy')r.ease=priorEase;}
  if(keepSchedule){r.interval=previous;r.stability=priorStability;r.ease=priorEase;}
 
- state.skipTimes=(state.skipTimes||[]).filter(x=>x.key!==source.key);r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;if(r.blockedUntil>0||Number.isFinite(r.lastAvailabilityAt))r.lastAvailabilityAt=now;r.blockedUntil=0;delete r.availabilityStreak;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,...(details?.routeScoped===true?{routeScoped:true}:{}),lagRatio:isDelayed&&cleanCalibration?lagRatio:null});if(state.events.length>1&&state.events.at(-2).at>now)state.events.sort((a,b)=>a.at-b.at);state.events=state.events.slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
+ state.skipTimes=(state.skipTimes||[]).filter(x=>x.key!==source.key);r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;if(r.blockedUntil>0||Number.isFinite(r.lastAvailabilityAt))r.lastAvailabilityAt=now;r.blockedUntil=0;delete r.availabilityStreak;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,...(isDelayed&&priorExposureAt>0?{afterReexposure:true}:{}),predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,...(details?.routeScoped===true?{routeScoped:true}:{}),lagRatio:isDelayed&&cleanCalibration?lagRatio:null});if(state.events.length>1&&state.events.at(-2).at>now)state.events.sort((a,b)=>a.at-b.at);state.events=state.events.slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
 // Access decisions have their own chronology. A link problem is not a
 // witnessed reading session and must not silently restart passive spacing.
 function availabilityStamp(r){return Math.max(r?.lastGradeAt||0,Number.isFinite(r?.lastAvailabilityAt)?r.lastAvailabilityAt:r?.blockedUntil>0?Math.max(0,r.blockedUntil-7*DAY):0)}
