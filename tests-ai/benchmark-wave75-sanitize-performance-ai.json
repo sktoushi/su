@@ -1,0 +1,9 @@
+{
+  "records": 50000,
+  "invalidExtraRecords": 3,
+  "retainedEvents": 512,
+  "pairedExact": 8,
+  "rawStateUnchanged": true,
+  "meanBeforeMs": 678.88,
+  "meanAfterMs": 472.2
+}
