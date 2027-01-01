@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="../common/srs-arithmetic-ai.js?v=20270101-11"></script>
 <meta name="referrer" content="no-referrer">
 <script src="../common/srs-engine-ai.js"></script>
 <script src="../common/srs-route-map-ai.js"></script>
@@ -385,16 +386,7 @@ async function loadConfig(){
   return configValues;
 }
 
-function evalFormula(formula){
-  if(formula===undefined||formula===null||formula==='') return NaN;
-  if(typeof formula==='number') return formula;
-  let expr=String(formula);
-  for(const [k,v] of Object.entries(configValues)){
-    expr=expr.replace(new RegExp('\\b'+k+'\\b','g'),v);
-  }
-  try{ return Function('"use strict";return ('+expr+')')(); }
-  catch{ return NaN; }
-}
+function evalFormula(formula){return SRSArithmetic.evaluate(formula,configValues)}
 
 function showPortal(){
   getAllHistory().then(arr=>{
