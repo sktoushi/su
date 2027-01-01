@@ -245,3 +245,6 @@ The synthetic 21-day workload accepts separate seed, initial memory strength, si
 
 ### Temporal and direct-grade integrity
 Reject invalid or out-of-order timestamps for durable openings, grades and unavailable marks; the actual router also checks for device-clock reversals before creating a source receipt or settling an opening/grade. Direct delayed attempts without an explicit reveal timestamp still require at least ten minutes since the previous grade; shorter attempts are study checks, not independent recall. Valid chronological scheduling remains intact.
+
+### Stable evidence identity
+Local routing and intermediate shuffle pages in the SU repository are not stable review material. Fixed-page reading links, content-hashed CSV flashcard identities, and the exact local lab adapter retain their recall functions. Existing saved navigation records and grade receipts remain readable in backups and historical totals, but are excluded from eligible due work, recent recall statistics, calibration, forgetting curves, route adaptation and association anchors. No historical data is deliberately discarded.
