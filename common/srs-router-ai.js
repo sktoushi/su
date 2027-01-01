@@ -42,8 +42,18 @@ function makeMemoryIDB(){
 
 let realDB=null;try{realDB=window.indexedDB}catch{}
 const db=preview||!realDB?makeMemoryIDB():{open(name,...v){return realDB.open(PREFIX+'db:'+String(name),...v)},deleteDatabase(name){return realDB.deleteDatabase(PREFIX+'db:'+String(name))},cmp(...a){return realDB.cmp(...a)},async databases(){if(!realDB.databases)return [];return (await realDB.databases()).filter(x=>x.name?.startsWith(PREFIX+'db:')).map(x=>({...x,name:x.name.slice((PREFIX+'db:').length)}))}};
-function loadState(){return CORE.sanitizeState(getJSON(nativeLocal,STATE_KEY,CORE.newState()))}
-function saveState(s){if(preview||expandedActive())return false;return putJSON(nativeLocal,STATE_KEY,CORE.sanitizeState(s))}
+let stateError='';
+function loadState(){
+ const raw=rawGet(nativeLocal,STATE_KEY);if(raw==null)return CORE.newState();
+ let parsed;try{parsed=JSON.parse(raw)}catch{if(preview)return CORE.newState();stateError='The local learning snapshot is not valid JSON. It has not been overwritten.';throw Error(stateError)}
+ if(!parsed||parsed.version!==CORE.VERSION||!parsed.records||typeof parsed.records!=='object'||Array.isArray(parsed.records)){if(preview)return CORE.newState();stateError='The local learning snapshot has an unsupported format. It has not been overwritten.';throw Error(stateError)}
+ const safe=CORE.sanitizeState(parsed);if(Object.values(parsed.records).filter(r=>Number(r?.reviews)>0).length!==Object.values(safe.records).filter(r=>r.reviews>0).length){if(preview)return CORE.newState();stateError='The local snapshot contains graded records that cannot be validated within this storage mode. No data was overwritten.';throw Error(stateError)}
+ return safe;
+}
+function lastStateError(){return stateError}
+function recoverySnapshot(){return rawGet(nativeLocal,STATE_KEY)}
+
+function saveState(s){if(preview||expandedActive()){stateError=expandedActive()?'Expanded storage is active; use a refreshed review page.':'Preview does not save learning evidence.';return false}const ok=putJSON(nativeLocal,STATE_KEY,CORE.sanitizeState(s));if(!ok)stateError='Browser local storage could not save the change. Existing durable data was not intentionally replaced.';return ok}
 function expandedActive(){return !preview&&rawGet(nativeLocal,MODE_KEY)==='expanded-v1'}
 function storageMode(){return expandedActive()?'expanded':'local'}
 let expandedModulePromise=null;
@@ -58,8 +68,9 @@ function enableExpanded(){if(preview)return Promise.resolve({ok:false,reason:'Pr
 function withStateLock(work){
  // Legacy browser fallback stays functional; all modern same-origin AI tabs
  // serialize the read-modify-write sequence using one explicit lock.
- if(preview||!navigator.locks?.request)return work();
- try{return navigator.locks.request(STATE_KEY,{mode:'exclusive'},work).catch(()=>null)}catch{return null}
+ stateError='';const fail=e=>{stateError=String(e?.message||'Learning state unavailable').slice(0,240);return null};
+ if(preview||!navigator.locks?.request){try{const r=work();return r&&typeof r.then==='function'?r.catch(fail):r}catch(e){return fail(e)}}
+ try{return navigator.locks.request(STATE_KEY,{mode:'exclusive'},work).catch(fail)}catch(e){return fail(e)}
 }
 function updateState(change,dirtyKeys=null){if(preview||typeof change!=='function')return false;return withStateLock(()=>{if(expandedActive())return expandedRead().then(({state,revision})=>expandedWrite(change(state)||state,revision,dirtyKeys));const state=loadState();const next=change(state)||state;return saveState(next)})}
 
@@ -76,7 +87,7 @@ function mapURL(raw){try{return CORE.routeLocal(raw,MAP,location.href,ROOT_PATH)
 function carry(u){const v=new URL(u);if(preview)v.searchParams.set('preview','1');if(v.pathname.endsWith('/all503020-scheduler-ai.html')&&!v.searchParams.has('entry'))v.searchParams.set('recursive','1');return v.href}
 let navigationCommitted=false,navigationQueued=false;
 function hardNavigate(u,replace=true){if(navigationCommitted)return null;navigationCommitted=true;if(replace)location.replace(u);else location.assign(u);return u;}
-function showError(message,raw){const render=()=>{const box=document.createElement('main');box.setAttribute('role','alert');box.style.cssText='max-width:32rem;margin:10vh auto;padding:1rem;line-height:1.6;font:1rem system-ui;color:#e6edf3;background:#0d1117';const h=document.createElement('h1');h.textContent='AI route paused';const p=document.createElement('p');p.textContent=message;const a=document.createElement('a');a.href=new URL('all503020-scheduler-ai.html?max=11&mode=ai',ROOT).href;a.textContent='Choose another AI route';a.style.color='#58a6ff';box.append(h,p,a);if(raw){const dest=new URL(raw,location.href);if(dest.protocol==='https:'||dest.protocol==='http:'){const br=document.createElement('p'),l=document.createElement('a');l.href=dest.href;l.rel='noopener noreferrer';l.textContent='Open original manually';l.style.color='#58a6ff';br.append(l);box.append(br)}}document.body.replaceChildren(box);};if(document.body)render();else document.addEventListener('DOMContentLoaded',render,{once:true});return null;}
+function showError(message,raw){const render=()=>{const box=document.createElement('main');box.setAttribute('role','alert');box.style.cssText='max-width:32rem;margin:10vh auto;padding:1rem;line-height:1.6;font:1rem system-ui;color:#e6edf3;background:#0d1117';const h=document.createElement('h1');h.textContent='AI route paused';const p=document.createElement('p');p.textContent=message;const a=document.createElement('a');a.href=new URL('all503020-scheduler-ai.html?max=11&mode=ai',ROOT).href;a.textContent='Choose another AI route';a.style.color='#58a6ff';box.append(h,p,a);if(raw&&CORE.identify(raw,location.href)){const dest=new URL(raw,location.href);if(dest.protocol==='https:'||dest.protocol==='http:'){const br=document.createElement('p'),l=document.createElement('a');l.href=dest.href;l.rel='noopener noreferrer';l.textContent='Open original manually';l.style.color='#58a6ff';br.append(l);box.append(br)}}document.body.replaceChildren(box);};if(document.body)render();else document.addEventListener('DOMContentLoaded',render,{once:true});return null;}
 function deliver(raw,options={}){
  if(navigationCommitted||navigationQueued)return null;
  const source=CORE.identify(raw,location.href);if(!source)return showError('This destination cannot be retained safely. No learning record was created.',raw);
@@ -109,7 +120,7 @@ function gradeChange(s,grade,cue,topic,practice,rubric=null){
  const p=readPending();if(!p||preview||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
  if(s.receipts.includes(p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
  const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
- const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r)return null;
+ const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
  if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);if(typeof practice==='string')r.lastPractice=practice.slice(0,40);return {p,r};
 }
 function finishGrade(change){change.p.graded=true;savePending(change.p);settleStudy(change.p,'grade');return change.r}
@@ -128,7 +139,7 @@ function skipChange(s,unavailable=false){const p=readPending();if(!p||preview||p
 function finishSkip(p){p.graded=true;savePending(p);settleStudy(p,'skip');return true}
 function skipPending(...args){if(expandedActive())return false;const s=loadState(),p=skipChange(s,...args);if(!p||!saveState(s))return false;return finishSkip(p)}
 function skipPendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return skipPending(...args);return expandedRead().then(async ({state,revision})=>{const p=skipChange(state,...args);if(!p)return false;await expandedWrite(state,revision,args[0]&&p.source.gradable!==false?[p.source.key]:[]);return finishSkip(p)})})}
-window.AISRS=Object.freeze({localStorage:local,sessionStorage:session,indexedDB:db,routeURL:raw=>mapURL(raw).url,replace:raw=>navigate(raw,true),assign:raw=>navigate(raw,false),open,deliver,registryPick,choosePath,choosePathLocked,newRun,getRun,getStudySession,startStudySession,resumeRoute,readPending,savePending,loadState,loadStateAsync,saveState,updateState,withStateLock,storageMode,enableExpanded,gradePending,gradePendingLocked,openPending,openPendingLocked,skipPending,skipPendingLocked,showError,preview,root:ROOT.href,version:1});
+window.AISRS=Object.freeze({localStorage:local,sessionStorage:session,indexedDB:db,routeURL:raw=>mapURL(raw).url,replace:raw=>navigate(raw,true),assign:raw=>navigate(raw,false),open,deliver,registryPick,choosePath,choosePathLocked,newRun,getRun,getStudySession,startStudySession,resumeRoute,readPending,savePending,loadState,loadStateAsync,saveState,updateState,withStateLock,storageMode,enableExpanded,lastStateError,recoverySnapshot,gradePending,gradePendingLocked,openPending,openPendingLocked,skipPending,skipPendingLocked,showError,preview,root:ROOT.href,version:1});
 // All anchors generated after startup are normalized when clicked. No hidden navigation or network collection.
 document.addEventListener('click',e=>{const a=e.target?.closest?.('a[href]');if(!a||a.hasAttribute('download')||a.getAttribute('href')?.startsWith('#'))return;const r=mapURL(a.href);if(r.kind==='ai'){a.href=carry(r.url)}else if(r.kind==='unknown-local'){e.preventDefault();showError('That local path was not audited for AI routing.',r.url)}},true);
 })();
