@@ -1,0 +1,10 @@
+# Legacy navigation and mobile rendering safeguards
+Owner-authorized scope: redirect safety and lighter mobile loading screens only. Baseline: `0fc2a3a63649350ef387e8e84dbb32dfb2c5ec4c` (Wave 95 AI release).
+
+- 17 fixed-destination adapters had unconditional zero-delay meta refresh and JavaScript replace to the identical URL. Normal scripting now initiates only the existing JS replace; the original meta refresh is retained for no-script use and recreated on a synchronous navigation refusal. Existing manual links remain.
+- Scheduler and legacy v4/v5/v6 loading routes retain their original randomization, cache calls, delays, error branches, and target expressions. A single per-document navigation guard exposes a manual link to the already selected URL. It never redraws on navigation refusal.
+- v1 initializes the existing exact manual link before automatic navigation; v3 and v7 provide the already-selected link on synchronous browser navigation failure. Existing selection-error behavior remains.
+- Four heavy loader pages use one mobile viewport gutter, bounded card width, no decorative shadow or progress shimmer on mobile, and reduced-motion support, without new network resources. This is a rendering-cost reduction by construction, not measured mobile timing.
+- Six retry-style image adapters with a timed self-refresh were intentionally left unchanged because their refresh behavior is part of the existing fallback. Other mapped pages were left unchanged.
+
+The proof manifest documents every intentional reversible edit and all 333 original source hashes. The test reverses only those exact edits and verifies the old hash for every mapped original, then executes actual scripts for 17 fixed redirects, 4 guard helpers, 1,000 paired seeded weighted-route cases, and navigation-refusal fallbacks. No user state, external source requests, actual learning draws or private records are used. The 75/25 lane splitter remains untouched. Actual performance claims require device measurements.

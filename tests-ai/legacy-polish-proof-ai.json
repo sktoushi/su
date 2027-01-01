@@ -1,0 +1,642 @@
+{
+  "baselineCommit": "0fc2a3a63649350ef387e8e84dbb32dfb2c5ec4c",
+  "scope": "legacy navigation and mobile loading screens only",
+  "mappedSourceHashes": {
+    "2512-Structured-Psalms.html": "c6da8c9303417e1abad2e28d0b67ddd851d39f28c06ddcaeb5617f0f6dfba5ec",
+    "Proverbs.html": "b03731458fb7ad6eec44b30506dcb94f1567f3d903319e79419cedaa4f3f14e6",
+    "all.html": "b3647d387047cce6b03475aa977fd2b20a6b7d076997ed6ec029e54ee80648a8",
+    "all503020-scheduler.html": "707616120062159a084f3f984c8dd701b31c898da4bb765d5da8a33bd56a32c0",
+    "all503020v1.html": "220ae1bc78043af4cf5c7ad288bdf09266f9da5197b2a1dbe899eabe27c5cfc0",
+    "all503020v10.html": "9a0390a140f445762351a7ddc5901e298ffd68386fea7e0193d776eed46cebe5",
+    "all503020v11.html": "35346e5192ed3d2c8e97a470308d8eeb4270261b8479df6f3835bac6fbfe0381",
+    "all503020v2.html": "6a610428c58c58180d587d18f83f6946df0fa31ce5bcffbc76f8f0dcfc73766a",
+    "all503020v3.html": "5033c65f0f8a23c2457549fb29503148d7c7a033472e10b95e65993e5520f59c",
+    "all503020v4.html": "db46de73b49942eb18173e98106621d99d83e11ead6c86d08ecd5969a1c48271",
+    "all503020v5.html": "db46de73b49942eb18173e98106621d99d83e11ead6c86d08ecd5969a1c48271",
+    "all503020v6.html": "db46de73b49942eb18173e98106621d99d83e11ead6c86d08ecd5969a1c48271",
+    "all503020v7.html": "b4ef468c9e801bfee09eadf15732f6c1eee83b9ae0488a3f94c320dd8458d145",
+    "all503020v8.html": "791a8f5f1d7dbf13fd69ef11beec7f3f6d53aeeff5277c86b1a4ae9c6d104bfc",
+    "all503020v9.html": "0931165b4a926997d3c95a0e7c5276947f96b878c64be71fbcac51e17f9fd698",
+    "allrecent.html": "cc33d9c7138adf2840a0d5ca2a20edfd14191b60a749190d26080c03c0640fb1",
+    "allrecent100.html": "148f4591b8982f589853c31b9e18fb5d2ed76010f193a5a11cbb6c49e116c3a6",
+    "allrecent100books.html": "0b4066e6b1aa463fb9ad4e7f6ea1e3284ef183943353061c6a4007f2777919f0",
+    "allrecentbooks445.html": "5db4494e7e9e69c317493db24bd7ebdad27f5f70ac96910ebe6dfbda46300461",
+    "allv-10x-1.html": "e1c91064cc679a25d9e2f5e56e18ec38c856b83826aa68d4cf1257e0521e4b48",
+    "allv-10x-10.html": "a52225aa96af167e9e62ba0959926ebd939a9e17ffac53af19eac369ed3f9287",
+    "allv-10x-11.html": "f9953c87c2fbc2ad72d2c27d1e29d7f8f658143ffd8df4a7dff9122148d6c7af",
+    "allv-10x-12.html": "2d4678ac120067adc648d9c13efa4fa7e18ac2fb1e3224e771e8cd8967483c9d",
+    "allv-10x-13.html": "4811bfa53fe81d5843164b8342ded9bbedc9555b1dcf1b76bacef6bdcd5ecb55",
+    "allv-10x-14.html": "fcf7732dffada3e8c2c3077ebf22c071086caa6a693916e364cd7d80b94853e8",
+    "allv-10x-15.html": "703c3a8226e2ba31da902716d7acbc9982d183bb862a831903058c042e0bd61f",
+    "allv-10x-16.html": "6a041eec062cd862be4c663c1f176dcbe44a41a959cd357c5fb7cea6ae6c7896",
+    "allv-10x-17.html": "36e67779bc8caa60c7b7767051eec3a87e1b1ca654846fc4f653c8a6160e7b4c",
+    "allv-10x-18.html": "bf6dbf387c6b9c2b96517becbcef52ce2a9af74977ac4a4dca0faee6403ca508",
+    "allv-10x-19.html": "4811bfa53fe81d5843164b8342ded9bbedc9555b1dcf1b76bacef6bdcd5ecb55",
+    "allv-10x-2.html": "b99eda76a46c7f3f771df895a62d8bb5b13976a3cb23e6daa07976f840b336f4",
+    "allv-10x-20.html": "fcf7732dffada3e8c2c3077ebf22c071086caa6a693916e364cd7d80b94853e8",
+    "allv-10x-21.html": "703c3a8226e2ba31da902716d7acbc9982d183bb862a831903058c042e0bd61f",
+    "allv-10x-22.html": "6a041eec062cd862be4c663c1f176dcbe44a41a959cd357c5fb7cea6ae6c7896",
+    "allv-10x-23.html": "36e67779bc8caa60c7b7767051eec3a87e1b1ca654846fc4f653c8a6160e7b4c",
+    "allv-10x-24.html": "bf6dbf387c6b9c2b96517becbcef52ce2a9af74977ac4a4dca0faee6403ca508",
+    "allv-10x-25.html": "00347598fcf29955918eaef9693a358c00d69a8fb9b10c54f3adab7a6b976cbc",
+    "allv-10x-26.html": "483c415b6a5f3d930d97c5e5aa6ed417c750273c489d07d486add8499ccdeeed",
+    "allv-10x-27.html": "f8b03147d19094e90c5a6a7ab29b568730fac7c49d78959238f174f3954394c3",
+    "allv-10x-28.html": "f8b03147d19094e90c5a6a7ab29b568730fac7c49d78959238f174f3954394c3",
+    "allv-10x-29.html": "f8b03147d19094e90c5a6a7ab29b568730fac7c49d78959238f174f3954394c3",
+    "allv-10x-3.html": "316ccc453d3d9a3d54c2e6dfb287dcffac6e132b936e5aa77d640244ba2dc13d",
+    "allv-10x-4.html": "02361b675f6ed71eb48f79552d984cb2424b3c945b65688f08989ca03b94c173",
+    "allv-10x-5.html": "aa805db96e31d98e105ee4ea2cf85ab390636f621a48a6e32c4875b9741b6cc6",
+    "allv-10x-6.html": "1f8bb25a5d769cafcd42aa6369c6d40c5f77db50157bc2f079fc86cab37433aa",
+    "allv-10x-7.html": "5d002b08f4633b56b053e319c2f5aaeabcac33a6cbf8233ee5902ad84f633773",
+    "allv-10x-8.html": "8dc4793f1653b55b16715f65e34cba7be0f8fcb983dc91cbc22f07f03fc86a6d",
+    "allv-10x-9.html": "483c415b6a5f3d930d97c5e5aa6ed417c750273c489d07d486add8499ccdeeed",
+    "allv-2x-1.html": "cef79472df674c1283a188bfb83fde25a4f15064d0cb09dc1fc00ff4d65e79f3",
+    "allv-2x-10.html": "dd7b3e97b7dd5ebe3ee12df7d73a975666c15390913e36fa4d87c1c17281a6cd",
+    "allv-2x-11.html": "17afd18266bad75d3285a6a01d1d8c72c40f4b144f3ca361af5c6ff957d6fa1d",
+    "allv-2x-12.html": "2d4678ac120067adc648d9c13efa4fa7e18ac2fb1e3224e771e8cd8967483c9d",
+    "allv-2x-13.html": "0cdb1603fda1f79d2efe9f2813ab786b0744155f9b541e3ce08adeeb3e50720c",
+    "allv-2x-14.html": "217a86ea2256d260c1dac1417e99b96be2830a9f6230f2d6fb9dc8621060241c",
+    "allv-2x-15.html": "1c8a64143dd7221c1b17125f77adb75c613e27dc7924ec3c91194199fa6a4f11",
+    "allv-2x-16.html": "774ea75d37056f2e234cc9598ea4aaaecbd8236fefe960ed9cddf591bb3601f6",
+    "allv-2x-17.html": "8b3060a2f39e45d2e369d475b4d53c713c139066aa33b7bfeae085b2fe574851",
+    "allv-2x-18.html": "813f493fa8318c9c32c8f8d89fe5cde1ee528928bca41341185b9f3094985f7d",
+    "allv-2x-19.html": "0cdb1603fda1f79d2efe9f2813ab786b0744155f9b541e3ce08adeeb3e50720c",
+    "allv-2x-2.html": "935ded2abde6b7cf200bc5b1b56c3588ce77e3613f2c05ecd34f74fe226fddb5",
+    "allv-2x-20.html": "217a86ea2256d260c1dac1417e99b96be2830a9f6230f2d6fb9dc8621060241c",
+    "allv-2x-21.html": "1c8a64143dd7221c1b17125f77adb75c613e27dc7924ec3c91194199fa6a4f11",
+    "allv-2x-22.html": "774ea75d37056f2e234cc9598ea4aaaecbd8236fefe960ed9cddf591bb3601f6",
+    "allv-2x-23.html": "8b3060a2f39e45d2e369d475b4d53c713c139066aa33b7bfeae085b2fe574851",
+    "allv-2x-24.html": "813f493fa8318c9c32c8f8d89fe5cde1ee528928bca41341185b9f3094985f7d",
+    "allv-2x-25.html": "54456f44a5c1242ec4f059fb80c13cf2a23702ce6a46826cf808535f5776403b",
+    "allv-2x-26.html": "56a2169300ca210c33264899301569008571c57fb2fbb513adfedc377144c606",
+    "allv-2x-27.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv-2x-28.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv-2x-29.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv-2x-3.html": "b9fe55b3d86e5de17013c3161720cf0f8f5464808c08807b952ddf2a414859c0",
+    "allv-2x-4.html": "f91dab28b5241fdf509f42148382a3507e71f86f0a9a81075e3c8d8192cd4615",
+    "allv-2x-5.html": "dd80cb4ba6d9de9a0bca470dc9cfaa4380090fc580a15be8d67f6e763d95c0b3",
+    "allv-2x-6.html": "678448794327dc6df05bb516339288d7891715a4d64470f0ff558b0145a3fb64",
+    "allv-2x-7.html": "100a6f955acd1cf038d1d57e8aa874056b300b6fdfd5d90fccfd54327b6f9b19",
+    "allv-2x-8.html": "323099c02abff9da3b3d49bc712d189a74587c610e6ca970eac63cb9964f1282",
+    "allv-2x-9.html": "56a2169300ca210c33264899301569008571c57fb2fbb513adfedc377144c606",
+    "allv-3x-1.html": "52af6aface012f01b1cea4d5c91c23fd4e7e472395bdfee50f77f89e62a8a501",
+    "allv-3x-10.html": "0155bdab25dd83f2fd9c7775f87687dccd9a1e68ec958032f9daea8817fd268e",
+    "allv-3x-11.html": "c2e037d9d0f563ee935f0b30a9604848b277e33e40f32afb76f03abfb2464c61",
+    "allv-3x-12.html": "2d4678ac120067adc648d9c13efa4fa7e18ac2fb1e3224e771e8cd8967483c9d",
+    "allv-3x-13.html": "203d3ed526103992120fa9bdffad2f83bd6e21faceaaca03d826277232377c39",
+    "allv-3x-14.html": "a8116b7bfc971689a1e086e2d5206fe40f4692fa5ea777801db8361a0a16af12",
+    "allv-3x-15.html": "655ae382480322acf697e1f67687ffdf74579f66b038caabfad6dcab6db912ab",
+    "allv-3x-16.html": "4905fb3d9c2f7acddeb13fe8ec92f94e5f76be27b7072a3e7a6b6e805afb2aa1",
+    "allv-3x-17.html": "f0cf6db635ab488f0bcba786e0e391842839493357bed0ac594b4fbac31415c1",
+    "allv-3x-18.html": "e56a0d6003b31ec899ef231b53f0c6d68f995569de1973aa4a836c90293b337b",
+    "allv-3x-19.html": "203d3ed526103992120fa9bdffad2f83bd6e21faceaaca03d826277232377c39",
+    "allv-3x-2.html": "73d554ff37dd2e5534b47e2fcd6d5ed96169bb9fcd750d11e7b10a52622f0954",
+    "allv-3x-20.html": "a8116b7bfc971689a1e086e2d5206fe40f4692fa5ea777801db8361a0a16af12",
+    "allv-3x-21.html": "655ae382480322acf697e1f67687ffdf74579f66b038caabfad6dcab6db912ab",
+    "allv-3x-22.html": "4905fb3d9c2f7acddeb13fe8ec92f94e5f76be27b7072a3e7a6b6e805afb2aa1",
+    "allv-3x-23.html": "f0cf6db635ab488f0bcba786e0e391842839493357bed0ac594b4fbac31415c1",
+    "allv-3x-24.html": "e56a0d6003b31ec899ef231b53f0c6d68f995569de1973aa4a836c90293b337b",
+    "allv-3x-25.html": "aa8f0b9dee9bff0eb6c6cb1ec255ac5fe95cbd40de4aca397adec059b2103736",
+    "allv-3x-26.html": "c36ac64a6522fd60fef4556a370130c5d0f16557734142d297e54cbb5f782d47",
+    "allv-3x-27.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv-3x-28.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv-3x-29.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv-3x-3.html": "823860acb5e625aed5af34b8c25868f4965e5d085058e5424150796fc0d4870b",
+    "allv-3x-4.html": "2c427f4f8001b7fae89fbad514b35d22074908cf9d2d6e8c24fa1eb3b295c079",
+    "allv-3x-5.html": "cdf89c8bcc442a346dd360dbd2c522837750648e932380835d16352f8e3d26e4",
+    "allv-3x-6.html": "63535e032571a5e7339a51acabcbb6637a4c7668bac5f4ecedefbce7970b5b53",
+    "allv-3x-7.html": "ed95ff1264f6aed17cf515788cda9a113c17d0cecc3c72e31682f730277c9be9",
+    "allv-3x-8.html": "c44513f4865962e2bc768205c48e3b74a942403d69c818fff7aea63b4267d2cd",
+    "allv-3x-9.html": "0b9c54acd22b6c8a0461bfc39209392d0fb516f49ed81f4ddedc62463253629c",
+    "allv1.html": "6d689567dc87284ca7fe808898a20ae03c7775ef100ea20db7aa41687e234d4b",
+    "allv10.html": "580947a36c9414aa8e3bca5f16846e2cc9cf135b1356a4767fe6a1db90d12780",
+    "allv11.html": "d27d1108311ccf98f5528bb17f974846aeedd9813b0f924f8b75961d968d506a",
+    "allv12.html": "2d4678ac120067adc648d9c13efa4fa7e18ac2fb1e3224e771e8cd8967483c9d",
+    "allv13.html": "06b6e5269665a05e32eece519e99d5f05f0753c11568e9fc0f370116b5c94dbe",
+    "allv14.html": "121eb1dd821881aa9c3fb36ba48ddfc219566894275e415ba001d69336993c77",
+    "allv15.html": "b140d23c577edb877639f4f737823a1518bfbf6eb53216247e40df552bb34055",
+    "allv16.html": "bba098b5092951a2dcf9323542c66d708b4d6727d9f41f771c69de4900b26cb8",
+    "allv17.html": "c7f48b305111e4118f3307b8e2947b018b95fa87b992dda12cc7630fb8005eba",
+    "allv18.html": "99a933a4c44ba1d4db371314ce175e2d3773a37d9ed4ca542b220477fe75d0b6",
+    "allv19.html": "06b6e5269665a05e32eece519e99d5f05f0753c11568e9fc0f370116b5c94dbe",
+    "allv2.html": "86625934a62eccf0c79ca03cc771f0dc10bffa491777184d6632dd670d044254",
+    "allv20.html": "121eb1dd821881aa9c3fb36ba48ddfc219566894275e415ba001d69336993c77",
+    "allv21.html": "b140d23c577edb877639f4f737823a1518bfbf6eb53216247e40df552bb34055",
+    "allv22.html": "bba098b5092951a2dcf9323542c66d708b4d6727d9f41f771c69de4900b26cb8",
+    "allv23.html": "c7f48b305111e4118f3307b8e2947b018b95fa87b992dda12cc7630fb8005eba",
+    "allv24.html": "99a933a4c44ba1d4db371314ce175e2d3773a37d9ed4ca542b220477fe75d0b6",
+    "allv25.html": "580947a36c9414aa8e3bca5f16846e2cc9cf135b1356a4767fe6a1db90d12780",
+    "allv26.html": "48a44add7ff6fd61cf7f9d085bfacbc51ccb9446c22f6b8500f4983762407bc3",
+    "allv27.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv28.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv29.html": "6ec3bfbf77edcc783b37c8504603ce3bcf5b3808e9087737d68053665a60a93a",
+    "allv3.html": "e4c9c9a04df8a0d8cd7b6c6a95e39d4f4d6a61eba433facee1a5ae7d32b3576d",
+    "allv4.html": "a183cd7c67b9428798aa4e9410c2b27b9a89c8f7cd5a37c0cf053589162cbc2f",
+    "allv5.html": "3c596c24bfc9440e5170d5f8951f86c1d192b33d43caaf6d6348a143951a3f82",
+    "allv6.html": "a2c62540b39bc82283718f569d91402e12bed8bcca4304c52f117e4bf3bbdfee",
+    "allv7.html": "55797ff0e1e0d462bd93470ade895c13280a4a9a4f359c1111eac2278a060774",
+    "allv8.html": "0c4d04d119355694cacd647a89b52f5956d32c587dcaee9df8bf06ddcb250c1d",
+    "allv9.html": "48a44add7ff6fd61cf7f9d085bfacbc51ccb9446c22f6b8500f4983762407bc3",
+    "berkshire-transcripts.html": "802c86d64a948ef0241a2c3b5dd318b3817b0e84ecf2d1416b60521e769d31d5",
+    "bucket.html": "4177c7771fe853c4c514d27557f4b235bd418065c5a5e937ebc8420acc7c393a",
+    "bucket/bucket-multiverse.html": "63aee1a8707ec25fe1d25a52187c45ceb12a60071ac86701115931d1db7999b1",
+    "canonical-stash3.html": "42f66e6d7440540d54b551e9558c51e5cc8faf5572af0b9692768a23a359104e",
+    "canonical-stash5.html": "f052bcc902266525b3ffb8d3197030a47da5e0f9d6e74dc80b63c5436d6ef20d",
+    "coke.html": "456f6bff42ef0f23f90f088fde06ac5fc6e80c43422074d19eb2dd254c9b853a",
+    "common/all-config-fresh.js": "cf66e0339e4f1092d0a1a8b54087767aadddb9419b21647851b636a6238973e0",
+    "common/color-utils.js": "fdceea76c6a25c1c4ade945bac107a972212744c70102efd996c0c2dff75901e",
+    "common/config-loader.js": "2637e5cd7d5537a55e703b94bdde90d07dad3c12f1ea2a803bdfb2b28374c41b",
+    "common/failover-cache.js": "ecd2c833e3ef45d593b4b5d2b2d9ff7a7519256471d29922e1e09e532db71f4c",
+    "common/history-utils.js": "4e759065ada88589fcb949ce0f89152aaaaf84b80a07e7ca20cc0211593efe0b",
+    "common/random-utils.js": "0951477baddd302e3fc160d0df8324d1eeafab47f3d9cdf85e205805e08dba4c",
+    "common/skyway-scheduler-utils.js": "5f4b8ccd6401756049f5bb1144c4b4fe2f6075c77a5c44dafee4cbc6e8a5bec4",
+    "common/skyway-utils.js": "155e5cc0ef69a6da8b89b0ca92e7341b1a36aee573f96d9104d7c5d5111da75f",
+    "common/stash-excess-detector.js": "2567c172fe76fa5fca90709aacad4c89f3c8f014abbe5b166621dce4fa575a5f",
+    "config.js": "569d62f397f77a523ea5b0a26ec45b5c7627778a44fd52677999bbf50b9e455c",
+    "dsm3.html": "0daa7d04ea52252cce9077b84a6da4dc5f242a56dbe80b532c1b795f04043a41",
+    "five-star-knowledge-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "flashcards.html": "326d472b4363f4b971e531e0dc41b7d4bec0d13d52b1a532bfb2adc7038ddcd7",
+    "four-star-knowledge-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "game-theory-randomizer-stash2to3.html": "53152990e2de6cde1f09f6589b0f7afe98094ddff57345b2e6259e17d142df9a",
+    "games-of-strategy-dixit.html": "3684f4523a903ab9cee8b9ca15c8c7b84d23430a260f103c54cddc5a16c2d966",
+    "google-images.html": "4083a59c3b8980ff26dcc1d7a56bf711a4f8b519cb494d0383482889f8ea501b",
+    "hw-img-p20-2i-2018-2023.html": "b57af529a991d3f5256caf9dce4b6afe94da306520e38676974712860bdb4e54",
+    "img-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "img-scheduler.html": "98b3fd9450f9d80a38cbf5bfc3abcb6fe47e281f09b9278632a341c504a13f7c",
+    "img-scheduler1.html": "4bfc68ecf0f5e2bdb3128f8709e6935b4b664adb6f666b9efc4399220e0be1d1",
+    "incerto-4books-taleb.html": "4c2facf8d4ad8d762c149f948aad1110785a15a97edb5f116973b745f816d278",
+    "incerto-taleb.html": "08fc7d6891d063451f97dd3b75dcc7ec4977e7aeed30f4f7b5b90c68c8a6e997",
+    "introduction-to-psychology.html": "a19fad146db9cf7e7112b5f2ab12d00adc39274abf688e6d80603d25af902b93",
+    "issue-randomizer-username-repo-start-end.html": "c61b8a484a14cf67bc055d97218580b367acfb0bb2f68784da86b96b24c76ee4",
+    "kmarx-capital.html": "1f27868becb57779609748f13b07efbc526bfad2d67a6d8390983a17ff392e5e",
+    "lc300.html": "f70066deed372ec07fbf79f6335434fdfd426bbf293d154904af032a256bc262",
+    "lc300seq.html": "4085873e4a6256453bdb9cc0a0e225a68f211ce8cccef0e661d4778227773fd1",
+    "log-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "log426.html": "9dc9963d39786c32e5fbb5e6db7667637f79fae856e6f965834cb4f128332753",
+    "looptube-jp.html": "bd53e3753a47876af483870b0c774981488c49243569b5ff5a4097fad9b3ca59",
+    "looptube.html": "4d7eeb51dfc74fd7a1231e6a4378980cf30e42b9b82b32941065581888bd3f96",
+    "ls2027.html": "a0dc3e41d1be482ed19a374e63703756b7ce741710a4dbcc0588f3084f71c33f",
+    "maxmemorizer.html": "adf8446e39c462d9b107921b39cf4ce43d40b28412e657ed65a1d81d0e44f6ad",
+    "one-star-knowledge-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "patch-20260710-img.html": "d2855006026be1bec7f15f2337f40a3226e550aa5e023c21ea9f9a2862862902",
+    "patch-20260717-img.html": "836147587465c832c6b7702177f1533c7b4cb311a8e5b07010d77a4f717ec297",
+    "patch-20260717-md.html": "db3197b8813e89abba155796df4f6cbf88ce62916ed54e044b9716c9f933b984",
+    "patch-20260724-md.html": "33d43c7ca0e74f4ebe16aa2ec99685fb79a25b51ca8d24b5b211f0fc23fe2c72",
+    "patch-20260728-md.html": "8e56291122abd2edd355977f4ba6d9007dd5edfad2fee9d4bcc2c78df2965106",
+    "patch-20260801-md.html": "5d8b8911096f74d149cb61317400b35ba7b2f90c5a28bea07f6332bc2298217d",
+    "pmchicken2025.html": "26b6e28467e3ba8396064417d7db9751ad461ea5df846f039c7498e20ab7c2d2",
+    "political_capital_study_lab.html": "40572c7ea06f111a5fd9cbdfadf1668bb415b4c92e76d819b842f50bae9741f0",
+    "project-management-randomizer-stash2to5.html": "0d2c8a2028e5eb361affef3814fec799e1e476abb33a3e4aa2d644ab95f5477e",
+    "pse202511v2.html": "1e87637833c4c9347bcb46c7e009966bc3a15a273dcb8ff5393813c1baa85cfc",
+    "public-repo-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "redirect-sktoushi-claude2026.html": "37885a471224b6a031375aba371585c74c1bb1c990bcf65bd85aa919c1ad0ecb",
+    "redirect0915-35-22-15-12-10-6.html": "313bc929da4c74812ace3e4f85552900c9ffc62f7bc5f9501255984fd96482fc",
+    "redirect0915-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "redirect0915-inhouse1.html": "61d444372154823edda43c55768c67094eaa5f8252785e44f095b6b57279400b",
+    "redirect0915-percentile-slicer.html": "35fd863162d3e15f5bc182ff69b48fdb29303d8632ae3b3fbd856514183f3b75",
+    "redirect0915-random-1-2-3-4-5-6-7-8-7-6-5-4-3-2-1.html": "313bc929da4c74812ace3e4f85552900c9ffc62f7bc5f9501255984fd96482fc",
+    "redirect0915-random-6-10-12-15-22-35.html": "313bc929da4c74812ace3e4f85552900c9ffc62f7bc5f9501255984fd96482fc",
+    "redirect0915-random-8-7-6-5-4-3-2-1-2-3-4-5-6-7-8.html": "313bc929da4c74812ace3e4f85552900c9ffc62f7bc5f9501255984fd96482fc",
+    "redirect0915-random.html": "e94c913405745d43d34777f910ec0a6a940f81ebf5f68ded1978a26b0b248595",
+    "redirect0915-resource-allocator.html": "3143724d05250fc090f6168c7c107e31ea0879da47087e87c092fd7748bffef2",
+    "redirect0915-scaled.html": "8533d964bfadeddecad6c4a5b5eab5a17d4231501364ce26ee5be794b6008d17",
+    "redirect0915-scaler.html": "615b27a86c39d3569a5895954196169238591d78c0c3b3f6d98482b2d44ddd03",
+    "redirect0915-yearly.html": "7f0dbe6bce7f3d096f0df0977b3d896452720b62b8db3498313eae48f532bf5b",
+    "reverse-book-randomizer.html": "a3d2ed51094c5532c582bb9f9d413800d79d9867b78ed2e1d7d95d4267751bd0",
+    "reverse-issue-randomizer.html": "8f5e6dee76cafebf8d0b0f44d56141f552577f08f79b201e69407c912c29814e",
+    "ryspare-psei-202510.html": "a401b7c99771a99033e1c7ac16424644f8b3c0c2068b53cacd039837f1ac55d0",
+    "ryspare25-files7.html": "9d097c3215abc40ed418e54107bf5c8137f376cb43aeee64582177838d6c9d55",
+    "skyway-csv-randomizer.html": "29053d305e3dfb82d805d80aa8425745008c4042062a89ae6e0dc27075213bb5",
+    "skyway-replica-202506.html": "3e9bed46249b2da3dfa2e36cf6d5fa6ae0fc42c38867cdb03a2acc66173cf424",
+    "skyway-scheduler-dejavu.html": "fb44ebd3b46b317905e0193102b9322887191e8f89f667d1f706251a5dac3793",
+    "skyway-scheduler.html": "20ee68d9ef35352702ce0b08fe5e2ef10374795a15c835a5221d7dd7cb2d61a9",
+    "skyway-scheduler1.html": "0c52459f3ab4cbac72bacf99c992ec4571342eda5a969fa6e3906b00faa939c3",
+    "skyway-scheduler10.html": "7e84bb8e3cf5f2c3dcaff547d805cb00a004c4d814b676e712fb66b444642e05",
+    "skyway-scheduler11.html": "cabbceb60c55984df6d881b6b2c580b9232a5f8a66570ee10584de545fc5a2a0",
+    "skyway-scheduler12.html": "fcc6fcacf3d6553e191c0abaa24a49543d15d249e05dfad569c5c5c7180a28b2",
+    "skyway-scheduler13.html": "0beac954b9e51dd54934a7165038dab80e13e79d4cc66146ee231436b19c95b4",
+    "skyway-scheduler14.html": "0ecc7e9db8f54a59be128577a7703cd687f38b160c705f30a97b8403ec28698c",
+    "skyway-scheduler15.html": "0e56c3d2256db64f4d7036a31bdecd53b3ac5e1017206839437bfacd823b4079",
+    "skyway-scheduler16.html": "600088bdb766fbd734f7c8db000b67f634c5f0311cb0edefb41cc2990af16c8a",
+    "skyway-scheduler17.html": "a71a7e241e188152cc42a008237b64ddeca9158678e58b876a9f6cf101ee818b",
+    "skyway-scheduler18.html": "24e6cc7843d0b040f9e902b15bb54cc9826d199087a35d9c844c38c8b8540537",
+    "skyway-scheduler19.html": "0b986571fac6549e794223e332898461d61af6cd77fa7b746dae40347d7ab613",
+    "skyway-scheduler2-math.html": "00271356884ce12a8bfa37d2d7a22f88de6705e2551c0d96a2f71fb2ed245b64",
+    "skyway-scheduler2-mood.html": "1e12e3847159a06ac28a633a242230c6fa08cf7aecaff676392fba7d9cf6500e",
+    "skyway-scheduler2.html": "9d495c6eb757f47aa10ed5be7ad121af87731ba88f0a4a68e030bc0051674957",
+    "skyway-scheduler20.html": "07b8b012687d9f275524a6e22db41beccab4c25f2377501de566795048ac2c29",
+    "skyway-scheduler21.html": "f8e5e2197696b2db0f6ad6596e3bd9b15384f5f65e5f7addecb3b30531c32647",
+    "skyway-scheduler22.html": "46ac872604f82d210c9938db10b5f18939d11988df9143e05076f4eebc67ebc1",
+    "skyway-scheduler23.html": "e56a6866c27d3abf57ff59ef32205ccdfd2d2c02dbe8a008382da40c5ddc0a42",
+    "skyway-scheduler24.html": "5dd539806deed4f00c82d7ff800d3b3f48c1927252450bb5bac4fffb374413fe",
+    "skyway-scheduler25.html": "fab4139cd63181b7912a43ec35faed3ce716b5533f792495188fa17f81b49c7b",
+    "skyway-scheduler26.html": "3e96633376c8723648f4a73a67bb974c2904137c5ee9b0f118d23392d5a183c1",
+    "skyway-scheduler27.html": "96d67847c4038a66e20a008d7cec92da601bb19ffdd158868ed8e7aaa6df9cf2",
+    "skyway-scheduler28.html": "0c52459f3ab4cbac72bacf99c992ec4571342eda5a969fa6e3906b00faa939c3",
+    "skyway-scheduler29.html": "6f51db62ec408d9037ac09518855ed1e36343e1885b7483b5db3c495177cea23",
+    "skyway-scheduler3.html": "5f9db8c7fe59533c9cb968a1d22193721d2677c144339af1ebca60884f0865ee",
+    "skyway-scheduler30.html": "bc7ef49574481b660e3a1eb2e647f5ccf44dc4b2e769e40230fa1f39976acdb9",
+    "skyway-scheduler31.html": "1593d8f0bcd1f0a098e4c6510318945acd32c18b07b1f21516c00d4c8731e78e",
+    "skyway-scheduler32.html": "8cd608ff4354a01ab7e05da8b62b74fc1d523e3a3b25d78cca3a7d94b57e64c0",
+    "skyway-scheduler33.html": "2876db9d5de4b78fdbc5582e46cd874143cc5c8bdd4b95e1a8205c5f8e1680aa",
+    "skyway-scheduler34.html": "d1220920695d3017aa490bcd5fdb81c0948be187cf9c5cba1fce3be73dcb90c2",
+    "skyway-scheduler35.html": "190775c8eabeedb5ba8583fb0a1618674c2118963403ada05e06a21a53287306",
+    "skyway-scheduler36.html": "b6258444da21905f8b39cb26866767e155b930d686850cea9069f85ae772f72e",
+    "skyway-scheduler37.html": "9cf69429f143f11d9ddf33245e30bad67d6b8019296919678df32f7b9022d455",
+    "skyway-scheduler38.html": "205ac1cb3b7e536adcb49c4594462dfe17798808a13bcbd3c8e4f97b47aa6830",
+    "skyway-scheduler39.html": "15710cdbe4106a186ffb6d5dbad769a6ad969a18bcd7673c667cab7bab40fd0c",
+    "skyway-scheduler4.html": "a915b8013001ed6c3b9a7d8d69289cb2818104f4b438114c9084ad7cabb1f89f",
+    "skyway-scheduler40.html": "a89597b0a581acc70bcb22877e42313b8db5d76a056e6bd421b69ffe59831fcf",
+    "skyway-scheduler41.html": "1cc3942ec10a45c5ee267bd053c3cbc89160ec92acf628e5e48e9a394ea6328a",
+    "skyway-scheduler42.html": "11feb05faa2d140d2f1d1f0bf0e64d081ed6c286d32c36a150674677dbf7bb42",
+    "skyway-scheduler43.html": "136aea4dd9ca557592b3d390cd3d4eda6a8610e2fa432ea9d3d462838578ff8d",
+    "skyway-scheduler44.html": "9e25bcc003633231583a32464d47d2f8f8bbcad702bc7972790e372563adccce",
+    "skyway-scheduler45.html": "8e44a4c9c7f1d9efa7fb46053663ac5598dee0eb31aff5a01f1bd86cb2d527ec",
+    "skyway-scheduler46.html": "86b3d8d5f9069e7944de9a2c99f1722b637a795e3d7b017acbcdf745d7376df5",
+    "skyway-scheduler47.html": "b47a34576ced2e74703813279704d21baec46af6e630255fb62b59dd3bcdd17c",
+    "skyway-scheduler48.html": "74d136a584113664e1ae6f097c6da9857c8fa4ecaa659bfc1cad7920595c06d7",
+    "skyway-scheduler49.html": "a31aace1755036be7f277b979fa31eb333666e58729d8e0ca11d562148c30a17",
+    "skyway-scheduler5.html": "1364c47067e76da2b72d46dff540480b9cfd702bc5b59f37cc94bf89ef1b0865",
+    "skyway-scheduler50.html": "2d6271e06b071ff64472d5e8bd4cfeab283a9ae22646e99fbd3d7a5b81dfb851",
+    "skyway-scheduler51.html": "0fa7c46df22d3ea19085671b43fe919ac9240fff2e8222bc8ce494ad10c0eeb6",
+    "skyway-scheduler52.html": "05004838e26cdae8dc8079010d8654c971558532c9852b304b63ba447878ae3c",
+    "skyway-scheduler53.html": "6b6a85a30ec9d3d62ed7fbc4d38b6c98f83611687b0daea51efeda00e7a35a0d",
+    "skyway-scheduler54.html": "1a0a38843e9cb606a22f8d1fb4569b7eb589d22a16bd641e8d4f6d3b0cf613ac",
+    "skyway-scheduler55.html": "834636fe32c475046454b31f94d0f8339f46cb382a92e14c8cf734cd85bec584",
+    "skyway-scheduler56.html": "5d894e790ebe6d907e788b28938da98505d85a41099f492ce0c7a1e9992cb8f0",
+    "skyway-scheduler57.html": "cd5dcb0692103de7f66431b1f67deb1c78786091e1f6827f35c8f4deebd82370",
+    "skyway-scheduler58.html": "99660d7c20d4f411a7c0f5e1be6c5f80b0359da12e8cc1f1ccb0942d62ebbfc2",
+    "skyway-scheduler59.html": "d7470af1bc7c3718309bf6ac2d9d5e2b3e333e37423f1fed70c21f4115d1f4c9",
+    "skyway-scheduler6-gold.html": "356b4bab5048dd95d69531a7c80e983ac1bc590ccc18d9426f997b732fce752f",
+    "skyway-scheduler6.html": "0256fbe7d5e9f819cc9bcc70c42b12e0208e926b9f54aba03febc9356a298914",
+    "skyway-scheduler60.html": "ea44da4c5d7ab3614de90b6f2da9e6d712b66364253507a8404459bd9c7c7cee",
+    "skyway-scheduler61.html": "de13d7f1154acfadcc9552f71ae456b2d712762fc2d3416df7b1d8119d5c230a",
+    "skyway-scheduler62.html": "e47a9c06395069b5325ba41e171180f3e0bb6e19f575d669a83f9a6bc832ae68",
+    "skyway-scheduler63.html": "618e1e102b98f12569c813366656e93565b05d93e867b4f092aa69c422e806ea",
+    "skyway-scheduler64.html": "618e1e102b98f12569c813366656e93565b05d93e867b4f092aa69c422e806ea",
+    "skyway-scheduler65.html": "618e1e102b98f12569c813366656e93565b05d93e867b4f092aa69c422e806ea",
+    "skyway-scheduler66.html": "618e1e102b98f12569c813366656e93565b05d93e867b4f092aa69c422e806ea",
+    "skyway-scheduler67.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler68.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler69.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler7.html": "32b660505c2bc1723672421f30fec6c22e98ff9290099ef5f8b399d52729c1d3",
+    "skyway-scheduler70.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler71.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler72.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler73.html": "291a7a9f49d0d7dd2e083581d8441f09b29a10f9029401acf6274a73f8c61915",
+    "skyway-scheduler74.html": "41b2f953ec1b498a3c3987514e65a5239dd126b205e9a08243ef946443d5fc0e",
+    "skyway-scheduler75.html": "41b2f953ec1b498a3c3987514e65a5239dd126b205e9a08243ef946443d5fc0e",
+    "skyway-scheduler76.html": "41b2f953ec1b498a3c3987514e65a5239dd126b205e9a08243ef946443d5fc0e",
+    "skyway-scheduler77.html": "41b2f953ec1b498a3c3987514e65a5239dd126b205e9a08243ef946443d5fc0e",
+    "skyway-scheduler78.html": "41b2f953ec1b498a3c3987514e65a5239dd126b205e9a08243ef946443d5fc0e",
+    "skyway-scheduler79.html": "07edf375d29238bd8ad34240d16e3b7e68c189957a2b3fa409abba10d7c1f911",
+    "skyway-scheduler8.html": "2a6c779a42882e22ca5b1f2ba1c4be1c62d7844e93c72ec6e6c119e0369e23c2",
+    "skyway-scheduler80.html": "a3f53aa0c027709ca7f7f4dbb82dcf1f9a1c4b7f4b2288a04c4d1b3a81ecd4a0",
+    "skyway-scheduler81.html": "190abee9e0b624b5ac8fa149ae5244f39ca4fa8357d728c1ee038f7a3b79d5dc",
+    "skyway-scheduler82.html": "0fa7c46df22d3ea19085671b43fe919ac9240fff2e8222bc8ce494ad10c0eeb6",
+    "skyway-scheduler83.html": "94e68c7c893323ba2b9e19938881b59afafe02e0cc425da17c8b8415ab4a498e",
+    "skyway-scheduler84.html": "94e68c7c893323ba2b9e19938881b59afafe02e0cc425da17c8b8415ab4a498e",
+    "skyway-scheduler85.html": "94e68c7c893323ba2b9e19938881b59afafe02e0cc425da17c8b8415ab4a498e",
+    "skyway-scheduler86.html": "94e68c7c893323ba2b9e19938881b59afafe02e0cc425da17c8b8415ab4a498e",
+    "skyway-scheduler87.html": "0c8fb1603b5060151cb6c4b91b4c65ef6ab4ef8962169d9afa7eacdfc217f6b8",
+    "skyway-scheduler9.html": "477e54091cb6ab2fca6c936849da89060ed349e795f8e1f7a3688cdcbd483233",
+    "skyway.html": "61b6369614ffeb5e7d2bbdeef0766e68e9cd9fc9cacf61747771e9cc93ddf4b9",
+    "spy-scheduler.html": "c62b93b7c3c800cc93a6859011d9378ccf4c1afbc92d4bffacd8a00d7a89eabc",
+    "spy-scheduler1.html": "19593a9b305e7d4559fa4d2a2ecfba2070a7d514455545c4600c2f85d306410c",
+    "spy-scheduler2.html": "19593a9b305e7d4559fa4d2a2ecfba2070a7d514455545c4600c2f85d306410c",
+    "spy-scheduler3.html": "19593a9b305e7d4559fa4d2a2ecfba2070a7d514455545c4600c2f85d306410c",
+    "stash-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "stash-randomizer1.html": "120edb4da383f58164a0a9eab7cbdb2fcb07d67a19057dd9b070b7e9ab718596",
+    "stash-randomizer2.html": "990c360b74c46fd0cd0f946b17d018830987f01a376e3033a4389df555e3444c",
+    "stash-randomizer3.html": "501aa22ca6ffe3c186570e3ca0f1ebc5bd42b1b9f0ca9afb2af541a506e63109",
+    "stash-randomizer4.html": "d32e67074c157fd8e3146e430d6c434d447bf8713eac870a772145a69ccae6e8",
+    "stash-randomizer5.html": "ed78b571020224fe9fa02685dcc44f2f6dc8d18fe0bf254bc25cd2784f663236",
+    "stash-randomizer6.html": "1be398876d77aadfef6d43d1cd69857557bde37ba3d06ee3edb30779dc7aa4ae",
+    "stash-wisdom-randomizer.html": "9d23d37710d45da5c8e56c7bdbf4d5b955b30c41c9867b72d325c311921884b8",
+    "stash10-images.html": "07f5c8fd24096ed6a15bc04fc4902667517cde606f463d1c85182a5503be1704",
+    "stash11-images.html": "b6cbf3c44ccc935aa364d2ee0dd7d399e5d335aa2c1c01d705ec6de907a5133c",
+    "stash12-images.html": "3750fec22b322cd182e879467031856d86b1d3ef6a98d878f5af7239c4699683",
+    "stash1p5-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "stash2-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "stash3-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "stash3-japanese-issue-randomizer-2025.html": "bed1e54f7bf2c429d2bd94f936d5dab05d63917974855cd41210e9456a580783",
+    "stash5-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "stash6-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "stash7-images.html": "cd34fe7599715f9a26fcef61de936fab9a2a7558f54df80f24beaedadfa43640",
+    "stash8-images.html": "1c229038cd24fdbcba56cb88c12e416b906f1077fb953a2c3bf2fde584951dc0",
+    "stash9-images.html": "e13b50957b17f222ced40eab57a45608ed86b58e8f284e2632f87605a5b4691b",
+    "subliminal-psychology-randomizer.html": "03572d355698c3032309d827bb2ca32860d027b92eddf27b33cb967e6fa7c8a3",
+    "the-snackbar-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "three-star-knowledge-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "traverse0915-pdf.html": "f592ea19bbf5a0973f1b84a89f3ff26fa0f08c8764d22712ed93a65f23be3eb6",
+    "two-star-knowledge-images.html": "5e0709abe1daf8e1808fda55829a65d1c984a5aa28fa817262c80f144a694a6b",
+    "ultimate-executive-pack-202509.html": "40a1110cfd1c5655a1eaa57130e66403e2980c651ebfc402e8d45fc7ee860d94",
+    "vsc5.html": "295853a89c0f64bccdcbd9d9b398571548d1bd6491010cbbdb1a4e6158d49896",
+    "vsc5p1-canonical.html": "2aa1e28e0fecdb463bd06642c66a28b30d7e0db7fe6a6ab0189be502eb148054",
+    "windows-202403-202606.html": "91236de28e07c69d71c2fdfea4add90930fd6885ce1570eb22df623fe6bfba2c",
+    "x-star-knowledge-randomizer.html": "29a98ba9ad87c608848a90af0472c03dd84031533efe52fa90a7d593ab24bfe5"
+  },
+  "fixedTargets": [
+    "all503020v8.html",
+    "five-star-knowledge-images.html",
+    "four-star-knowledge-images.html",
+    "img-images.html",
+    "log-images.html",
+    "one-star-knowledge-images.html",
+    "public-repo-images.html",
+    "redirect0915-images.html",
+    "stash-images.html",
+    "stash1p5-images.html",
+    "stash2-images.html",
+    "stash3-images.html",
+    "stash5-images.html",
+    "stash6-images.html",
+    "the-snackbar-images.html",
+    "three-star-knowledge-images.html",
+    "two-star-knowledge-images.html"
+  ],
+  "heavyScreens": [
+    "all503020-scheduler.html",
+    "all503020v4.html",
+    "all503020v5.html",
+    "all503020v6.html"
+  ],
+  "edits": {
+    "all503020v8.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://tatoeba.org/en/sentences/show/jpn\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://tatoeba.org/en/sentences/show/jpn\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\n      \"https://tatoeba.org/en/sentences/show/jpn\"\n    );",
+        "after": "try { window.location.replace(\n      \"https://tatoeba.org/en/sentences/show/jpn\"\n    ); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://tatoeba.org/en/sentences/show/jpn\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "five-star-knowledge-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "four-star-knowledge-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "img-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "log-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "one-star-knowledge-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "public-repo-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "redirect0915-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "stash-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "stash1p5-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "stash2-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "stash3-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "stash5-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "stash6-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "the-snackbar-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "three-star-knowledge-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "two-star-knowledge-images.html": [
+      {
+        "before": "<meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\">",
+        "after": "<noscript><meta http-equiv=\"refresh\" content=\"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"></noscript>"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\");",
+        "after": "try { window.location.replace(\"https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"); } catch (_) { const fallback = document.createElement(\"meta\"); fallback.httpEquiv = \"refresh\"; fallback.content = \"0; url=https://sktoushi.github.io/su/hw-img-p20-2i-2018-2023.html\"; document.head.appendChild(fallback); }"
+      }
+    ],
+    "all503020-scheduler.html": [
+      {
+        "before": "  </div>\n</div>\n\n",
+        "after": "    <a id=\"legacy-selected-link\" hidden>Continue to the selected destination</a>\n  </div>\n</div>\n\n"
+      },
+      {
+        "before": "      window.location.replace(targetUrl);",
+        "after": "      legacyRedirectOnce(targetUrl);"
+      },
+      {
+        "before": "    window.location.replace(targetUrl);\n  }",
+        "after": "    legacyRedirectOnce(targetUrl);\n  }"
+      },
+      {
+        "before": "const statusEl = document.getElementById('status');",
+        "after": "const statusEl = document.getElementById('status');\nlet legacyRedirectCommitted = false;\nfunction legacyRedirectOnce(target) {\n  if (legacyRedirectCommitted) return;\n  legacyRedirectCommitted = true;\n  const link = document.getElementById(\"legacy-selected-link\");\n  link.href = target;\n  link.hidden = false;\n  try { window.location.replace(target); }\n  catch (error) { statusEl.textContent = \"Automatic redirect failed. Continue to the selected destination.\"; }\n}\n"
+      },
+      {
+        "before": "<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>",
+        "after": "<style>/* Legacy-only loading screen polish: no selection changes. */\n@media screen and (max-width: 640px) {\n  .wrap { box-sizing: border-box; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); padding: 0; }\n  .card { box-sizing: border-box; width: 100%; min-width: 0; box-shadow: none; }\n  .status { min-height: 2.5em; overflow-wrap: anywhere; }\n  .progress-bar-bg, .progress-bar-fill { box-shadow: none; }\n  .progress-bar-fill { animation: none; transition: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .spinner, .progress-bar-fill { animation: none; transition: none; }\n}\n#legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }\n</style>\n<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>"
+      }
+    ],
+    "all503020v4.html": [
+      {
+        "before": "  </div>\n</div>\n\n",
+        "after": "    <a id=\"legacy-selected-link\" hidden>Continue to the selected destination</a>\n  </div>\n</div>\n\n"
+      },
+      {
+        "before": "window.location.replace(nextUrl);",
+        "after": "legacyRedirectOnce(nextUrl);"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");",
+        "after": "legacyRedirectOnce(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");"
+      },
+      {
+        "before": "const statusEl = document.getElementById('status');",
+        "after": "const statusEl = document.getElementById('status');\nlet legacyRedirectCommitted = false;\nfunction legacyRedirectOnce(target) {\n  if (legacyRedirectCommitted) return;\n  legacyRedirectCommitted = true;\n  const link = document.getElementById(\"legacy-selected-link\");\n  link.href = target;\n  link.hidden = false;\n  try { window.location.replace(target); }\n  catch (error) { statusEl.textContent = \"Automatic redirect failed. Continue to the selected destination.\"; }\n}\n"
+      },
+      {
+        "before": "<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>",
+        "after": "<style>/* Legacy-only loading screen polish: no selection changes. */\n@media screen and (max-width: 640px) {\n  .wrap { box-sizing: border-box; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); padding: 0; }\n  .card { box-sizing: border-box; width: 100%; min-width: 0; box-shadow: none; }\n  .status { min-height: 2.5em; overflow-wrap: anywhere; }\n  .progress-bar-bg, .progress-bar-fill { box-shadow: none; }\n  .progress-bar-fill { animation: none; transition: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .spinner, .progress-bar-fill { animation: none; transition: none; }\n}\n#legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }\n</style>\n<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>"
+      }
+    ],
+    "all503020v5.html": [
+      {
+        "before": "  </div>\n</div>\n\n",
+        "after": "    <a id=\"legacy-selected-link\" hidden>Continue to the selected destination</a>\n  </div>\n</div>\n\n"
+      },
+      {
+        "before": "window.location.replace(nextUrl);",
+        "after": "legacyRedirectOnce(nextUrl);"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");",
+        "after": "legacyRedirectOnce(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");"
+      },
+      {
+        "before": "const statusEl = document.getElementById('status');",
+        "after": "const statusEl = document.getElementById('status');\nlet legacyRedirectCommitted = false;\nfunction legacyRedirectOnce(target) {\n  if (legacyRedirectCommitted) return;\n  legacyRedirectCommitted = true;\n  const link = document.getElementById(\"legacy-selected-link\");\n  link.href = target;\n  link.hidden = false;\n  try { window.location.replace(target); }\n  catch (error) { statusEl.textContent = \"Automatic redirect failed. Continue to the selected destination.\"; }\n}\n"
+      },
+      {
+        "before": "<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>",
+        "after": "<style>/* Legacy-only loading screen polish: no selection changes. */\n@media screen and (max-width: 640px) {\n  .wrap { box-sizing: border-box; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); padding: 0; }\n  .card { box-sizing: border-box; width: 100%; min-width: 0; box-shadow: none; }\n  .status { min-height: 2.5em; overflow-wrap: anywhere; }\n  .progress-bar-bg, .progress-bar-fill { box-shadow: none; }\n  .progress-bar-fill { animation: none; transition: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .spinner, .progress-bar-fill { animation: none; transition: none; }\n}\n#legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }\n</style>\n<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>"
+      }
+    ],
+    "all503020v6.html": [
+      {
+        "before": "  </div>\n</div>\n\n",
+        "after": "    <a id=\"legacy-selected-link\" hidden>Continue to the selected destination</a>\n  </div>\n</div>\n\n"
+      },
+      {
+        "before": "window.location.replace(nextUrl);",
+        "after": "legacyRedirectOnce(nextUrl);"
+      },
+      {
+        "before": "window.location.replace(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");",
+        "after": "legacyRedirectOnce(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");"
+      },
+      {
+        "before": "const statusEl = document.getElementById('status');",
+        "after": "const statusEl = document.getElementById('status');\nlet legacyRedirectCommitted = false;\nfunction legacyRedirectOnce(target) {\n  if (legacyRedirectCommitted) return;\n  legacyRedirectCommitted = true;\n  const link = document.getElementById(\"legacy-selected-link\");\n  link.href = target;\n  link.hidden = false;\n  try { window.location.replace(target); }\n  catch (error) { statusEl.textContent = \"Automatic redirect failed. Continue to the selected destination.\"; }\n}\n"
+      },
+      {
+        "before": "<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>",
+        "after": "<style>/* Legacy-only loading screen polish: no selection changes. */\n@media screen and (max-width: 640px) {\n  .wrap { box-sizing: border-box; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); padding: 0; }\n  .card { box-sizing: border-box; width: 100%; min-width: 0; box-shadow: none; }\n  .status { min-height: 2.5em; overflow-wrap: anywhere; }\n  .progress-bar-bg, .progress-bar-fill { box-shadow: none; }\n  .progress-bar-fill { animation: none; transition: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .spinner, .progress-bar-fill { animation: none; transition: none; }\n}\n#legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }\n</style>\n<link rel=\"stylesheet\" href=\"common/srs-route-dark.css?v=20270102-35\"></head>"
+      }
+    ],
+    "all503020v1.html": [
+      {
+        "before": "      // Redirect ASAP; replace() avoids leaving this page in the back history\n      window.location.replace(target);\n\n      // For very old browsers or if JS is slow, also update the visible link\n      document.addEventListener(\"DOMContentLoaded\", function () {\n        var a = document.getElementById(\"target-link\");\n        if (a) a.href = target;\n        var pre = document.getElementById(\"picked\");\n        if (pre) pre.textContent = target;\n      });",
+        "after": "      // Retain the already-selected destination before navigation so a browser\n      // refusal can never leave a fallback link pointing at a different draw.\n      document.addEventListener(\"DOMContentLoaded\", function () {\n        var a = document.getElementById(\"target-link\");\n        if (a) a.href = target;\n        var pre = document.getElementById(\"picked\");\n        if (pre) pre.textContent = target;\n      });\n      try { window.location.replace(target); } catch (_) { /* Exact manual link above remains available. */ }"
+      }
+    ],
+    "all503020v3.html": [
+      {
+        "before": "  // Navigate\n  window.location.replace(\"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\");",
+        "after": "  // Navigate once; if rejected by the browser, offer this exact draw.\n  const target = \"https://sktoushi.github.io/su/\" + urlPrefix + versionNumber + \".html\";\n  try { window.location.replace(target); } catch (_) {\n    const link = document.createElement(\"a\");\n    link.href = target; link.textContent = \"Open the selected destination\";\n    document.body.appendChild(link);\n  }"
+      }
+    ],
+    "all503020v7.html": [
+      {
+        "before": "        window.location.replace(selectedTarget);",
+        "after": "        try { window.location.replace(selectedTarget); } catch (_) {\n          const showSelected = () => { const link = document.createElement(\"a\"); link.href = selectedTarget; link.textContent = \"Open the selected destination\"; document.body.appendChild(link); };\n          if (document.readyState === \"loading\") document.addEventListener(\"DOMContentLoaded\", showSelected, {once:true}); else showSelected();\n        }"
+      }
+    ]
+  }
+}
