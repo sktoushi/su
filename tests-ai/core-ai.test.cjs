@@ -202,3 +202,34 @@ test('model fitting cannot use other grades settled after the observed recall ti
  C.grade(a,source,'good','a',settle,'delayed',{recallAt:reveal});C.grade(b,source,'good','b',settle,'delayed',{recallAt:reveal});
  assert.equal(b.records[source.key].interval,a.records[source.key].interval);assert.equal(b.records[source.key].stability,a.records[source.key].stability);
 });
+
+test('an old overdue source just presented but not opened is cooled down across all adaptive due pools',()=>{
+ const n=1700000000000,s=C.newState(),cfg={repositories:{stash1:{username:'example',issueStartNumber:1,issueEndNumber:2}}},a=C.identify('https://github.com/example/stash1/issues/1'),b=C.identify('https://github.com/example/stash1/issues/2');
+ C.grade(s,a,'again','a',n-3*C.DAY,'study');C.grade(s,b,'again','b',n-3*C.DAY,'study');C.notePresented(s,a,n);
+ const restored=C.sanitizeState(s),at=n+1;
+ assert.equal(C.pickKnownDue(restored,()=>0,at).key,b.key);assert.equal(C.pickGlobalDue(cfg,restored,()=>0,at).key,b.key);
+ assert.equal(C.pickRegistry(cfg,'repositories',restored,{},()=>0,at).key,b.key);assert.equal(C.pickExplicit([a.url,b.url],restored,{},()=>0,at).key,b.key);
+ assert.equal(C.pickKnownDue(restored,()=>0,n+11*C.MINUTE).key,a.key);
+});
+test('opening an old due source cools down its immediate repeat without changing recall evidence or due date',()=>{
+ const n=1700000000000,s=C.newState(),a=C.identify('https://example.test/card/1'),b=C.identify('https://example.test/card/2');
+ C.grade(s,a,'again','a',n-C.DAY,'study');C.grade(s,b,'again','b',n-C.DAY,'study');const prior=s.records[a.key].due;C.noteOpen(s,a,n);
+ assert.equal(C.pickKnownDue(s,()=>0,n+1).key,b.key);assert.equal(s.records[a.key].due,prior);assert.equal(s.stats.graded,2);
+});
+test('a rapid due-only draw cycle presents twelve distinct overdue cards, then stops until cooldown expiry',()=>{
+ const n=1700000000000,s=C.newState();for(let i=0;i<12;i++)C.grade(s,C.identify('https://example.test/cycle/'+i),'again','initial'+i,n-C.DAY,'study');
+ const presented=[];for(let i=0;i<12;i++){const picked=C.pickKnownDue(s,()=>0,n+i);assert(picked);presented.push(picked.key);C.notePresented(s,C.identify(picked.url),n+i)}
+ assert.equal(new Set(presented).size,12);assert.equal(C.pickKnownDue(s,()=>0,n+12),null);assert(C.pickKnownDue(s,()=>0,n+11*C.MINUTE));assert.equal(s.stats.graded,12);
+});
+test('presentation timestamps are bounded and exact backup merge preserves newest cooling evidence',()=>{
+ const n=1700000000000,a=C.newState(),b=C.newState(),s=C.identify('https://example.test/card/repeated');C.notePresented(a,s,n);C.notePresented(b,s,n+100);
+ const merged=C.mergeBackup(a,C.backupState(b));assert.equal(merged.presentationTimes.find(x=>x.key===s.key).at,n+100);
+ for(let i=0;i<60;i++)C.notePresented(merged,C.identify('https://example.test/card/'+i),n+200+i);assert.equal(merged.presentationTimes.length,32);assert.equal(C.sanitizeState(merged).presentationTimes.length,32);
+});
+test('due exposure cooldown remains effective after the short novelty list advances',()=>{
+ const s=C.newState(),n=1700000000000,first=C.identify('https://example.test/queue/first'),second=C.identify('https://example.test/queue/second');
+ C.grade(s,first,'again','first',n-C.DAY,'study');C.grade(s,second,'again','second',n-C.DAY,'study');C.noteOpen(s,first,n);
+ for(let i=0;i<12;i++)C.noteOpen(s,C.identify('https://example.test/browse/'+i),n+i+1);
+ assert.equal(C.pickKnownDue(s,()=>0,n+20).key,second.key);
+ assert.equal(C.pickKnownDue(s,()=>0,n+11*C.MINUTE).key,first.key);
+});
