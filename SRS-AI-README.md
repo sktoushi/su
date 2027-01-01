@@ -194,3 +194,6 @@ After two consecutive nonforced independent Again grades within seven days, a su
 
 ### Release stale lapse penalties after witnessed recovery
 When the latest scheduled result is Good or Easy and the local evidence retains three independent, nonforced successes separated by at least 12 hours within 60 days, reduce only the historical lapse bonus to 35%. An independent failure or forced attempt interrupts qualification. Missing evidence is not interpreted as mastery; due eligibility, delay and stability estimates, and pool allocations remain unchanged.
+
+### Optional comprehension-gap weighting
+An exact latest nonforced delayed self-assessment within 30 days can add 12% per missing core-mechanism, application, or boundary dimension to ordinary due selection (maximum 36%). Missing, assisted, forced, stale, ambiguous, or superseded assessments are neutral. No typing, change to due time, or recovery-pool reallocation is required. This uses self-report, not measured comprehension.
