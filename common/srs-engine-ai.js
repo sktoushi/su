@@ -92,15 +92,28 @@ function noteRouteDraw(state,max,version,id,now=Date.now()){
  state.recentVersions=(state.recentVersions||[]).concat(version).slice(-8);
  state.routeDraws=cleanRouteDraws([...routeDraws,{id,at:now,max,version}]);return true;
 }
-function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
+// Protect active access decisions and witnessed spaced passive history
+// consistently whether making room for a new opening or merging a backup.
+function retentionTier(record,now,excludedDynamic=record?.excludedDynamic===true){
+ if(!record||excludedDynamic)return 0;
+ if(Number.isFinite(record.blockedUntil)&&record.blockedUntil>now)return 2;
+ return Number.isFinite(record.exposures)&&record.exposures>0&&passiveSpacedOpenCount(record)>=2&&record.last<=now&&record.last>=now-60*DAY?1:0;
+}
+function retentionTime(record,tier){return tier===2?record.blockedUntil:Math.max(record.last,finite(record.lastAvailabilityAt,0))}
+function sanitizeState(raw,capacity=MAX_RECORDS,now=Date.now()){let s=newState(capacity);if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
  // Validate persisted records individually; corrupted storage cannot poison probabilities.
  const entries=[];
  for(const [k,v] of Object.entries(raw.records)){
   if(typeof k!=='string'||k.length>1500||!v||typeof v!=='object'||!Number.isFinite(v.due)||!Number.isFinite(v.last)||v.due<0||v.last<0)continue;
   const source=identify(k);if(source?.key===k)entries.push([k,v,source.gradable===false,source.family]);
  }
- entries.sort((a,b)=>Number(b[1].reviews>0)-Number(a[1].reviews>0)||b[1].last-a[1].last);
- if(entries.length>s.capacity)entries.length=s.capacity;
+ const ordinaryOrder=(a,b)=>Number(b[1].reviews>0)-Number(a[1].reviews>0)||b[1].last-a[1].last;
+ if(entries.length>s.capacity){
+  const ranked=entries.map(entry=>({entry,grade:entry[1].reviews>0,tier:retentionTier(entry[1],now,entry[2])}));
+  ranked.sort((a,b)=>Number(b.grade)-Number(a.grade)||(a.grade&&b.grade?ordinaryOrder(a.entry,b.entry):b.tier-a.tier||retentionTime(b.entry[1],b.tier)-retentionTime(a.entry[1],a.tier)||a.entry[0].localeCompare(b.entry[0])));
+  entries.length=0;for(const x of ranked.slice(0,s.capacity))entries.push(x.entry);
+ }
+ entries.sort(ordinaryOrder);
  for(const [k,v,excludedDynamic,family] of entries){s.records[k]={key:k,url:k,...(excludedDynamic?{excludedDynamic:true}:{}),last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),lastScheduleAt:Math.max(0,Math.min(finite(v.lastScheduleAt,v.lastGradeAt??(v.reviews>0?v.last:0)),finite(v.lastGradeAt,v.last))),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),passiveSpacedOpens:passiveSpacedOpenCount(v),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,lastScheduledGrade:GRADES.includes(v.lastScheduledGrade)?v.lastScheduledGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),...(typeof v.lastAvailabilityAt==='number'&&Number.isFinite(v.lastAvailabilityAt)&&v.lastAvailabilityAt>=0?{lastAvailabilityAt:v.lastAvailabilityAt}:{}),...(Number.isInteger(v.availabilityStreak)&&v.availabilityStreak>=1&&v.availabilityStreak<=3?{availabilityStreak:v.availabilityStreak}:{}),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',answerKey:typeof v.answerKey==='string'?v.answerKey.slice(0,600):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',personalEditedAt:cleanPersonalEdits(v.personalEditedAt,Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0))),lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',lastConfidence:validConfidence(v.lastConfidence),lastRubric:validRubric(v.lastRubric),lastDelayedRubric:validDelayedAssessment(v)?v.lastDelayedRubric:null,lastDelayedRubricAt:validDelayedAssessment(v)?v.lastDelayedRubricAt:0,calibrationGap:clamp(finite(v.calibrationGap),0,1),rateScale:clamp(finite(v.rateScale,1),.80,1.25),family}}
  s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
@@ -125,16 +138,16 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
  for(const k of Object.keys(s.stats))s.stats[k]=Math.max(0,Math.floor(finite(raw.stats?.[k])));return s;
 }
 function backupState(state,includePersonal=false,now=Date.now()){
- const s=sanitizeState(state,stateCapacity(state));
+ const s=sanitizeState(state,stateCapacity(state),now);
  // Transient postponements are device-local, not portable learning evidence.
  s.skipTimes=[];s.associationPairs=[];delete s.comparisonFeedback;
  if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';r.personalEditedAt={};}
  return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
 }
-function mergeBackup(current,backup){
+function mergeBackup(current,backup,now=Date.now()){
  if(!backup||backup.schema!=='srs-ai-learning-backup-v1'||backup.state?.version!==VERSION||typeof backup.state.records!=='object'||Array.isArray(backup.state.records))throw Error('Unrecognized SRS backup format');
  const capacity=stateCapacity(current);if(Object.values(backup.state.records).filter(r=>r?.reviews>0).length>capacity)throw Error('Backup has more graded records than this local learning store can hold; no records were merged');
- const a=sanitizeState(current,capacity),b=sanitizeState(backup.state,capacity),merged=newState(capacity),include=backup.includes_cues===true;
+ const a=sanitizeState(current,capacity,now),b=sanitizeState(backup.state,capacity,now),merged=newState(capacity),include=backup.includes_cues===true;
  for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
    const l=a.records[key],r=b.records[key];if(!l||!r){merged.records[key]={...(l||r),...mergePersonalFields(l,r,include)};continue}
    // Last graded evidence wins scheduling; mere browsing never overrides it.
@@ -160,7 +173,7 @@ function mergeBackup(current,backup){
  merged.stats.delayedSuccesses=Math.max(merged.stats.delayedSuccesses,merged.events.filter(e=>e.evidence==='delayed'&&['good','easy'].includes(e.grade)).length);
  merged.stats.studyChecks=Math.max(merged.stats.studyChecks,merged.events.filter(e=>e.evidence==='study').length);
  for(const bucket of ['versionPicks','familyPicks'])for(const k of new Set([...Object.keys(a[bucket]),...Object.keys(b[bucket])]))merged[bucket][k]=Math.max(a[bucket][k]||0,b[bucket][k]||0);
- merged.prefs=a.prefs;return sanitizeState(merged,capacity);
+ merged.prefs=a.prefs;return sanitizeState(merged,capacity,now);
 }
 function recentEvidence(state,now=Date.now(),days=7){
  const window=clamp(finite(days,7),1,60)*DAY,all=(state.events||[]).filter(e=>e.at<=now&&e.at>=now-window),events=all.filter(e=>!e.excludedDynamic),delayed=events.filter(e=>e.evidence==='delayed');
@@ -188,10 +201,9 @@ function recordFor(state,source,now,purpose='open'){let r=state.records[source.k
   const needed=size-capacity+1,evictable=[];
   for(const record of Object.values(state.records)){
    if(record.reviews>0)continue;
-   const activeHold=record.blockedUntil>now;
-   if(activeHold&&purpose==='open')continue;
-   const spaced=!activeHold&&record.exposures>0&&passiveSpacedOpenCount(record)>=2&&record.last<=now&&record.last>=now-60*DAY;
-   evictable.push({record,tier:activeHold?2:spaced?1:0,time:activeHold?record.blockedUntil:Math.max(record.last,record.lastAvailabilityAt||0)});
+   const tier=retentionTier(record,now);
+   if(tier===2&&purpose==='open')continue;
+   evictable.push({record,tier,time:retentionTime(record,tier)});
   }
   evictable.sort((a,b)=>a.tier-b.tier||a.time-b.time||a.record.key.localeCompare(b.record.key));
   if(evictable.length<needed)return null;
