@@ -125,6 +125,7 @@ function deliver(raw,options={}){
  const commit=(state,revision=null)=>{
   const run=appendTrace('terminal: '+source.kind),now=Date.now(),allow=routeAssociationAllowed(),hint=allow?options.association:null;
   const anchor=hint&&state.records[hint.anchorKey],candidate=state.records[source.key];
+  if(candidate&&now<Math.max(candidate.last||0,candidate.lastGradeAt||0)){navigationQueued=false;return showError('Device clock precedes the last recorded event; no review receipt was saved.',source.url)}
   // Selection can precede the storage lock. Require the same evidence now;
   // another tab may have settled, postponed or superseded either source.
   const soundAnchor=hint&&CORE.recentAssociationAnchor?.(state,now)?.key===anchor?.key&&CORE.successfulAssociationAnchor?.(state,anchor,now);
@@ -170,14 +171,15 @@ function gradeChange(s,grade,cue,topic,practice,rubric=null,answerKey){
  const p=readPending();if(!p||preview)return null;if(reconcilePendingGrade(s,p)||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
  if(receiptSettled(s,p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
  const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
- const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,studyId:p.run?.studyId,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
+ const now=Date.now();if(now<openedAt||now<Math.max(prior?.last||0,prior?.lastGradeAt||0)){stateError='Device clock precedes the last recorded event; no grade was saved.';return null}
+ const r=CORE.grade(s,p.source,grade,p.id,now,p.preRecall===true?'delayed':'study',{recallAt:p.openedAt,studyId:p.run?.studyId,confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r){stateError='Grade not saved: the source is already settled, is not a stable recall item, or the graded-record limit was reached.';return null;}
  if(CORE.updatePersonalFields)CORE.updatePersonalFields(r,{cue,answerKey,topic},r.lastGradeAt);else{if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof answerKey==='string')r.answerKey=answerKey.trim().slice(0,600);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);}if(typeof practice==='string')r.lastPractice=practice.slice(0,40);return {p,r};
 }
 function finishGrade(change){settleStudy(change.p,'grade');change.p.graded=true;savePending(change.p);return change.r}
 function gradePending(...args){if(expandedActive())return null;const s=loadState(),change=gradeChange(s,...args);if(!change||!saveState(s))return null;return finishGrade(change)}
 function gradePendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return gradePending(...args);return expandedRead().then(async ({state,revision})=>{const change=gradeChange(state,...args);if(!change)return null;await expandedWrite(state,revision,[change.r.key]);return copyExpanded(finishGrade(change))})})}
 function openChange(s,preRecall=false,confidence=null){
- const p=readPending();if(!p||preview)return null;if(p.opened)return {p,write:false};const old=s.records[p.source.key],now=Date.now();if(receiptSettled(s,p.id))return null;
+ const p=readPending();if(!p||preview)return null;if(p.opened)return {p,write:false};const old=s.records[p.source.key],now=Date.now();if(old&&now<Math.max(old.last||0,old.lastGradeAt||0)){stateError='Device clock precedes the last recorded event; no opening was recorded.';return null}if(receiptSettled(s,p.id))return null;
  const openedReceipts=s.openedReceipts||(s.openedReceipts=[]),wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-Math.max(old.lastGradeAt||0,old.last||0)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
  if(!wasOpened){CORE.noteOpen(s,p.source,now);openedReceipts.push(p.id);s.openedReceipts=openedReceipts.slice(-400)}
  p.opened=true;p.openedAt=now;return {p,write:!wasOpened};

@@ -162,8 +162,8 @@ function noteSkip(state,source,now=Date.now()){
  if(!source?.gradable||!identify(source.key)?.gradable||identify(source.key)?.key!==source.key||!Number.isFinite(now)||now<0)return false;
  state.skipTimes=cleanPresentationTimes([...(state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY),{key:source.key,at:now}]);return true;
 }
-function notePresented(state,source,now=Date.now()){if(!source)return;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT);state.presentationTimes=cleanPresentationTimes([...(state.presentationTimes||[]),{key:source.key,at:now}])}
-function noteOpen(state,source,now=Date.now()){if(!source)return;let r=source.gradable===false?null:recordFor(state,source,now);if(r){if(!r.reviews){const prior=passiveSpacedOpenCount(r);r.passiveSpacedOpens=prior===0?1:Math.min(5,prior+Number(now>=r.last&&now-r.last>=passiveRevisitGap(prior)))}r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
+function notePresented(state,source,now=Date.now()){if(!source||!Number.isFinite(now)||now<0||identify(source.key)?.key!==source.key)return false;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT);state.presentationTimes=cleanPresentationTimes([...(state.presentationTimes||[]),{key:source.key,at:now}])}
+function noteOpen(state,source,now=Date.now()){if(!source||!Number.isFinite(now)||now<0||identify(source.key)?.key!==source.key)return null;const existing=state.records[source.key];if(existing&&now<Math.max(existing.last||0,existing.lastGradeAt||0))return null;let r=source.gradable===false?null:recordFor(state,source,now);if(r){if(!r.reviews){const prior=passiveSpacedOpenCount(r);r.passiveSpacedOpens=prior===0?1:Math.min(5,prior+Number(now>=r.last&&now-r.last>=passiveRevisitGap(prior)))}r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
 // A transparent local stability heuristic, not an externally trained memory model.
 // Stability is the interval at which the model predicts 90% recall.
 function prediction(r,now=Date.now()){
@@ -269,14 +269,16 @@ function delayedSchedule(r,value,state,now){
  }
  return {stability:S,difficulty:D,rateScale,interval:clamp(interval,10*MINUTE,365*DAY)};
 }
-function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explicit',details={}){if(!source||source.gradable===false||!GRADES.includes(value)||receiptSettled(state,receipt))return null;
+function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explicit',details={}){if(!source||source.gradable===false||!identify(source.key)?.gradable||identify(source.key)?.key!==source.key||!Number.isFinite(now)||now<0||!GRADES.includes(value)||receiptSettled(state,receipt))return null;
+ const existing=state.records[source.key];if(existing&&now<Math.max(existing.last||0,existing.lastGradeAt||0))return null;
  if(!state.records[source.key]?.reviews&&Object.values(state.records).filter(r=>r.reviews>0).length>=stateCapacity(state))return null;
  let r=recordFor(state,source,now);if(!r)return null;const previous=r.interval||DAY,priorEase=r.ease;
  // Delayed evidence is observed BEFORE opening/revealing the answer. A long
  // reading session cannot increase the claimed independent recall lag. Older
- // callers without a distinct reveal time retain their original API behavior.
- const suppliedRecall=Object.prototype.hasOwnProperty.call(details||{},'recallAt'),candidate=details?.recallAt;
- const validRecall=!suppliedRecall||(typeof candidate==='number'&&Number.isFinite(candidate)&&candidate<=now&&candidate>=(r.lastGradeAt||0)+10*MINUTE);
+ // callers without a distinct reveal time must still satisfy the minimum
+ // elapsed recall interval; a stale or massed attempt is a study check.
+ const suppliedRecall=Object.prototype.hasOwnProperty.call(details||{},'recallAt'),candidate=suppliedRecall?details?.recallAt:now;
+ const validRecall=typeof candidate==='number'&&Number.isFinite(candidate)&&candidate<=now&&candidate>=(r.lastGradeAt||0)+10*MINUTE;
  const isDelayed=evidence==='delayed'&&r.reviews>0&&validRecall;const isStudy=evidence==='study'||evidence==='delayed'&&!isDelayed;
  const observedAt=isDelayed?(suppliedRecall?candidate:now):null;
  const modelPrediction=isDelayed?prediction(r,observedAt):null,lagRatio=isDelayed?clamp(Math.max(0,observedAt-(r.lastGradeAt||r.last))/Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),0,100):null;
@@ -302,7 +304,7 @@ function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explic
  if(keepSchedule){r.interval=previous;r.stability=priorStability;r.ease=priorEase;}
 
  state.skipTimes=(state.skipTimes||[]).filter(x=>x.key!==source.key);r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.lastScheduleAt=keepSchedule?priorScheduleAt:now;r.due=keepSchedule?priorDue:earlyAssisted?Math.min(priorDue,now+r.interval):now+r.interval;r.lastGrade=value;r.lastScheduledGrade=keepSchedule?priorScheduledGrade:value;r.reviews++;r.blockedUntil=0;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,studyId:validStudyId(details?.studyId),observedAt,grade:value,evidence:r.lastEvidence,predicted:isDelayed&&cleanCalibration?modelPrediction:null,confidence,rubric,routeVersion:validRoute(details?.routeVersion),routeForced:details?.routeForced===true,lagRatio:isDelayed&&cleanCalibration?lagRatio:null}).slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
-function markUnavailable(state,source,now=Date.now()){if(!source||source.gradable===false)return false;let r=recordFor(state,source,now);if(!r)return false;r.blockedUntil=now+7*DAY;r.last=now;state.stats.unavailable++;return true;}
+function markUnavailable(state,source,now=Date.now()){if(!source||source.gradable===false||!identify(source.key)?.gradable||identify(source.key)?.key!==source.key||!Number.isFinite(now)||now<0)return false;const old=state.records[source.key];if(old&&now<Math.max(old.last||0,old.lastGradeAt||0))return false;let r=recordFor(state,source,now);if(!r)return false;r.blockedUntil=now+7*DAY;r.last=now;state.stats.unavailable++;return true;}
 function recallRisk(r,now=Date.now()){const p=prediction(r,now);return p==null?null:1-p}
 // Old failures must not remain a permanent penalty after witnessed recovery.
 // Only retained, nonforced independent outcomes count; no unknown evidence
