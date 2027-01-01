@@ -21,3 +21,6 @@ details.panel[open]>summary{margin-bottom:1rem}
 #grade-next{width:100%;margin:.35rem 0 .7rem}
 #answer-key-details textarea{min-height:115px}
 @media(max-width:480px){.session-fields{grid-template-columns:1fr}.metric{min-width:0}.metric strong{font-size:1.15rem}.grade button{min-height:70px}}
+
+.forecast-row{display:grid;grid-template-columns:5.5rem minmax(0,1fr) 3rem;align-items:center;gap:.6rem;margin:.55rem 0;font-size:.88rem}.forecast-row strong{text-align:right;font-variant-numeric:tabular-nums}.forecast-track{display:block;height:.8rem;border-radius:99px;background:#0b1423;overflow:hidden;border:1px solid var(--border)}.forecast-track>span{display:block;height:100%;background:var(--accent);border-radius:99px}
+.route-summary{display:flex;gap:8px;flex-wrap:wrap}.route-summary>*{flex:1 1 150px}.atlas-list{list-style:none;padding:0;max-height:42rem;overflow:auto}.atlas-list>li{padding:.6rem 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.atlas-list a{margin-right:1rem}
