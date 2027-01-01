@@ -1,0 +1,9 @@
+{
+  "fractionalWindowCases": 1000,
+  "nonIntegerDestinationBefore": 957,
+  "nonIntegerDestinationAfter": 0,
+  "activeVariantScopeCases": 1000,
+  "wrongFamilyBefore": 1000,
+  "wrongFamilyAfter": 0,
+  "actualRegistryValidControlsExact": 1000
+}
