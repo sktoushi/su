@@ -266,3 +266,6 @@ The 21-day synthetic harness accepts an alternate candidate engine module and a 
 
 ### Access hold chronology
 An unavailable mark changes the seven-day access hold, not the last witnessed exposure or recall schedule. Explicit access decisions have separate chronological timestamps; backup merges retain the newer availability decision independently from the newer graded schedule. The dashboard lists current stable-source holds, including ungraded items, and provides a one-tap Allow retry control that clears only that hold. It never claims a successful source visit, changes a grade, or adds an exposure. Existing old snapshots whose exposure time was overwritten are not reconstructed speculatively.
+
+### Repeated access failure backoff
+A first explicit unavailable report still holds that stable source for seven days. Only a new confirmed report after expiry, within 60 days of the preceding mark, advances to 14 and at most 28 days. A repeated report during an active hold does not extend it or advance the stage. Explicit retry or a successful recorded grade resets the stage. The review screen displays the actual saved availability deadline, and the router validates access timestamps before creating or settling learning receipts. No automatic network access claim is inferred.
