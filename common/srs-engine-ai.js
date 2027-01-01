@@ -142,27 +142,46 @@ function selfCalibration(state,now=Date.now()){
 }
 function comprehensionEvidence(state,now=Date.now()){let n=0,core=0,transfer=0,boundary=0;for(const e of state.events||[]){if(e.at>now||e.at<now-30*DAY||validRubric(e.rubric)===null)continue;n++;core+=Number(!!(e.rubric&1));transfer+=Number(!!(e.rubric&2));boundary+=Number(!!(e.rubric&4))}return {n,core,transfer,boundary}}
 function curveProbability(ratio,scale=1){return clamp(Math.exp(Math.log(.9)*clamp(ratio,0,100)*scale),.001,1)}
+function curveSplit(rows){let cut=Math.max(0,rows.length-Math.max(10,Math.floor(rows.length*.25)));while(cut>0&&rows[cut-1].at===rows[cut]?.at)cut--;return [rows.slice(0,cut),rows.slice(cut)]}
+function balancedCurveSample(rows){
+ const counts=new Map();for(const e of rows)counts.set(e.key,(counts.get(e.key)||0)+1);
+ // Repeated attempts on one card are correlated. Cap each card's influence
+ // independently in train and holdout rather than letting one difficult
+ // card set the global rate for the whole archive.
+ const weights=rows.map(e=>Math.min(1,4/counts.get(e.key)));
+ const effective=weights.reduce((a,b)=>a+b,0);
+ return {effective,unique:counts.size,brier:k=>effective?rows.reduce((sum,e,i)=>{const y=Number(e.grade==='good'||e.grade==='easy');return sum+weights[i]*(curveProbability(e.lagRatio,k)-y)**2},0)/effective:null};
+}
 function curveFit(rows,prior=1,{minSample=36,scope='global',maxAdjustment=.25}={}){
  const base={n:rows.length,accepted:false,scale:prior,scope,holdoutN:0,baselineBrier:null,validatedBrier:null};
  if(rows.length<minSample||new Set(rows.map(e=>e.key)).size<4)return base;
- const cut=rows.length-Math.max(10,Math.floor(rows.length*.25)),train=rows.slice(0,cut),test=rows.slice(cut);
- if(new Set(train.map(e=>Math.min(4,Math.floor(e.lagRatio)))).size<2||new Set(test.map(e=>e.key)).size<3)return base;
- const brier=(sample,k)=>sample.reduce((sum,e)=>{const y=Number(e.grade==='good'||e.grade==='easy');return sum+(curveProbability(e.lagRatio,k)-y)**2},0)/sample.length;
- let best=prior,loss=brier(train,prior);
- for(let k=.60;k<=1.651;k+=.05){const trial=brier(train,k)+.006*Math.log(k/prior)**2;if(trial<loss){loss=trial;best=k}}
- const shrink=Math.min(.88,train.length/(train.length+15)),candidate=clamp(prior+(best-prior)*shrink,Math.max(.80,prior-maxAdjustment),Math.min(1.25,prior+maxAdjustment)),baseline=brier(test,prior),valid=brier(test,candidate);
- // The fitted curve must beat its prior on later, not training, observations.
- // Small samples or drift retain the previous model; no claims of true memory.
+ const [train,test]=curveSplit(rows),tr=balancedCurveSample(train),te=balancedCurveSample(test);
+ const support={effectiveTrain:Math.round(tr.effective*100)/100,effectiveHoldout:Math.round(te.effective*100)/100,trainSources:tr.unique,holdoutSources:te.unique};
+ if(tr.effective<Math.max(18,minSample*.5)-1e-8||te.effective<8-1e-8||tr.unique<4||te.unique<3||new Set(train.map(e=>Math.min(4,Math.floor(e.lagRatio)))).size<2)return {...base,...support};
+ let best=prior,loss=tr.brier(prior);
+ for(let k=.60;k<=1.651;k+=.05){const trial=tr.brier(k)+.006*Math.log(k/prior)**2;if(trial<loss){loss=trial;best=k}}
+ const shrink=Math.min(.88,tr.effective/(tr.effective+15)),candidate=clamp(prior+(best-prior)*shrink,Math.max(.80,prior-maxAdjustment),Math.min(1.25,prior+maxAdjustment)),baseline=te.brier(prior),valid=te.brier(candidate);
+ // The fitted curve must beat its prior on later and independently
+ // source-balanced observations, not merely repeated attempts on one item.
  const accepted=Math.abs(candidate-prior)>=.03&&baseline-valid>=.002;
- return {...base,holdoutN:test.length,baselineBrier:baseline,validatedBrier:valid,accepted,scale:accepted?candidate:prior};
+ return {...base,...support,holdoutN:test.length,baselineBrier:baseline,validatedBrier:valid,accepted,scale:accepted?candidate:prior};
 }
 function forgettingCurve(state,now=Date.now(),family=null){
  const rows=(state.events||[]).filter(e=>e.evidence==='delayed'&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
  const globalFit=curveFit(rows,1);
  if(!family)return globalFit;
- const local=rows.filter(e=>state.records[e.key]?.family===family),scopeFit=curveFit(local,globalFit.scale,{minSample:40,scope:'family',maxAdjustment:.15});
+ const local=rows.filter(e=>state.records[e.key]?.family===family);
+ if(local.length<40)return globalFit;
+ const [,test]=curveSplit(local),cutoff=test[0]?.at;
+ // Do not let the global prior learn from the family holdout it will
+ // later be judged against. Equal-time observations stay on the held-out side.
+ const frozen=curveFit(rows.filter(e=>e.at<cutoff),1);
+ const scopeFit=curveFit(local,frozen.scale,{minSample:40,scope:'family',maxAdjustment:.15});
  if(!scopeFit.accepted)return globalFit;
- return {...scopeFit,globalN:globalFit.n};
+ const candidate=clamp(scopeFit.scale,Math.max(.80,globalFit.scale-.15),Math.min(1.25,globalFit.scale+.15)),te=balancedCurveSample(test);
+ const baseline=te.brier(globalFit.scale),valid=te.brier(candidate);
+ if(Math.abs(candidate-globalFit.scale)<.03||baseline-valid<.002)return globalFit;
+ return {...scopeFit,scale:candidate,baselineBrier:baseline,validatedBrier:valid,globalN:globalFit.n,priorN:frozen.n,priorCutoff:cutoff};
 }
 function delayedSchedule(r,value,state,now){
  const before=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),elapsed=Math.max(0,now-(r.lastGradeAt||r.last)),ratio=clamp(elapsed/before,0,3);
