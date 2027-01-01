@@ -206,3 +206,6 @@ An automatic due-review or immediate discovery comparison requires the most rece
 
 ### Passive discovery balance
 Within the existing 25% automatic novelty reserve, compare at least eight distinct recent presentations (up to 32) against the current eligible range weights. A modest 0.60–1.35 multiplier reduces concentration; out-of-scope and duplicate issue identities do not count. No grades, new telemetry, changed registry membership, forcing behavior, or review allocation. This is current-pool browsing diversity, not knowledge or historical route-opportunity evidence.
+
+### Exact eligible-rank lookup
+Convert the already drawn uniform rank into its nonexcluded issue with binary search over sorted unique exclusions. This preserves exact issue selection and configured probabilities while replacing a potentially linear walk with logarithmic lookup. Local synthetic microbenchmarks are not mobile timings.
