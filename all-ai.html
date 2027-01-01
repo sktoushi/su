@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+<meta name="color-scheme" content="dark">
+<style>/* GitHub dark first paint */
+html, body { color-scheme: dark; background-color: #0d1117 !important; }
+body { color: #c9d1d9 !important; }
+:where(a) { color: #58a6ff; }
+:where(a:visited) { color: #a371f7; }
+</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Version Randomizer Redirect</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      display: grid;
+      place-items: center;
+      background: #0b0c10;
+      color: #c5c6c7;
+    }
+    .card {
+      max-width: 640px;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid #1f2833;
+      border-radius: 12px;
+      background: #0f1115;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    code { padding: .1rem .3rem; background: #11151a; border-radius: 6px; }
+    a { color: #66fcf1; }
+  </style>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  html { display: block; }
+  body { width: 100%; }
+  body > .card { width: 100%; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+</head>
+<body>
+  <div class="card" role="status" aria-live="polite">
+    <h1>Redirecting…</h1>
+    <p>If you are not redirected automatically, <a id="link" href="#" rel="nofollow">click here</a>.</p>
+    <p style="font-size:.9rem;opacity:.8">
+      Tip: pass <code>?max=7</code> to control the range (up to 29).
+      The larger of the default (<code>6</code>) and your <code>?max</code> is used.
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      // Default max if not provided or invalid
+      var DEFAULT_MAX = 6;
+
+      // Highest available allv page.
+      var HARD_MAX = 29;
+
+      function parseMax() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var raw = params.get('max');
+          if (raw === null || raw === '') return DEFAULT_MAX;
+          var n = Number(raw);
+          if (!Number.isFinite(n)) return DEFAULT_MAX;
+          n = Math.floor(n);
+          if (n < 1) return DEFAULT_MAX;
+          if (n > HARD_MAX) return HARD_MAX;
+          return n;
+        } catch (e) {
+          return DEFAULT_MAX;
+        }
+      }
+
+      // Uniform random integer in [1, n] using crypto to avoid modulo bias
+      function randomIntInclusive(n) {
+        if (n <= 1) return 1;
+        var range = n;
+        var maxUint = 0x100000000; // 2^32
+        var buckets = Math.floor(maxUint / range) * range;
+        var r;
+        var u32 = new Uint32Array(1);
+        do {
+          crypto.getRandomValues(u32);
+          r = u32[0];
+        } while (r >= buckets);
+        return (r % range) + 1;
+      }
+
+      // Prefer the larger of DEFAULT_MAX and the URL's ?max=
+      var urlMax = parseMax();
+      var max = Math.max(DEFAULT_MAX, urlMax);
+
+      var versionNumber = randomIntInclusive(max);
+      var target = "https://sktoushi.github.io/su/allv" + String(versionNumber) + ".html";
+
+      // Provide a link in case automatic navigation is blocked
+      var link = document.getElementById('link');
+      if (link) link.href = target;
+
+      // Replace so back button doesn't bounce back to the randomizer
+      AISRS.replace(target);
+    })();
+  </script>
+
+  <noscript>
+    <p style="text-align:center">JavaScript is required to auto-redirect. Please enable JavaScript or visit
+      <a href="https://sktoushi.github.io/su/">https://sktoushi.github.io/su/</a> and choose a version manually.
+    </p>
+  </noscript>
+</body>
+</html>

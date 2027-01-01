@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+<meta name="color-scheme" content="dark">
+<style>/* GitHub dark first paint */
+html, body { color-scheme: dark; background-color: #0d1117 !important; }
+body { color: #c9d1d9 !important; }
+:where(a) { color: #58a6ff; }
+:where(a:visited) { color: #a371f7; }
+</style>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <meta http-equiv="Cache-Control"
+        content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <title>Redirecting...</title>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const targets = [
+        "https://ryspare25.github.io/ref2603/view-now.html?fileName=ArtOfWar.pdf", 
+        "https://ryspare25.github.io/ref2603/view-now.html?fileName=the-prince-1-133.pdf", 
+        "https://sktoushi.github.io/su/political_capital_study_lab-ai.html", 
+        "https://ryspare25.github.io/ref2510/view-now.html?fileName=pmbok2025.pdf",
+        "https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=pmi-acp-first-try.pdf",
+        "https://sktoushi.github.io/su/subliminal-psychology-randomizer-ai.html",
+        "https://sktoushi.github.io/su/subliminal-psychology-randomizer-ai.html",
+        "https://sktoushi.github.io/su/stash-wisdom-randomizer-ai.html",
+        "https://sktoushi.github.io/su/ls2027-ai.html",
+        "https://sktoushi.github.io/su/subliminal-psychology-randomizer-ai.html"
+      ];
+
+      const STORAGE_KEY = "pdf_randomizer_last_target";
+
+      function secureRandom(max) {
+        if (max <= 1) return 0;
+
+        const values = new Uint32Array(1);
+        const range = 0x100000000;
+        const limit = range - (range % max);
+
+        let value;
+        do {
+          crypto.getRandomValues(values);
+          value = values[0];
+        } while (value >= limit);
+
+        return value % max;
+      }
+
+      function selectTarget() {
+        if (targets.length === 0) {
+          throw new Error("No redirect targets configured");
+        }
+
+        if (targets.length === 1) {
+          return targets[0];
+        }
+
+        let previous = null;
+
+        try {
+          previous = AISRS.localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          console.warn("Storage unavailable:", error);
+        }
+
+        // Exclude the previously selected URL.
+        const candidates = targets.filter(
+          target => target !== previous
+        );
+
+        const pool = candidates.length
+          ? candidates
+          : targets;
+
+        const selected = pool[secureRandom(pool.length)];
+
+        try {
+          AISRS.localStorage.setItem(STORAGE_KEY, selected);
+        } catch (error) {
+          console.warn("Could not save selection:", error);
+        }
+
+        return selected;
+      }
+
+      try {
+        const selectedTarget = selectTarget();
+
+        console.log("Redirecting to:", selectedTarget);
+
+        AISRS.replace(selectedTarget);
+      } catch (error) {
+        console.error("Redirect failed:", error);
+        document.addEventListener("DOMContentLoaded", () => {
+          document.body.textContent =
+            "Redirect failed. Please reload.";
+        });
+      }
+    })();
+  </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+</head>
+
+<body>
+  <p>Redirecting...</p>
+
+  <noscript>
+    <p>JavaScript is required for automatic redirection.</p>
+    <a href="https://ryspare25.github.io/ref2510/view-now.html?fileName=pmbok2025.pdf">
+      Open PMBOK 2025 PDF
+    </a>
+  </noscript>
+</body>
+</html>
