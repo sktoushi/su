@@ -1,0 +1,104 @@
+{
+  "kind": "synthetic pair diversity; no human insight quality measured",
+  "seeds": [
+    6100,
+    6101,
+    6102,
+    6103,
+    6104,
+    6105,
+    6106,
+    6107,
+    6108,
+    6109,
+    6110,
+    6111,
+    6112,
+    6113,
+    6114,
+    6115,
+    6116,
+    6117,
+    6118,
+    6119,
+    6120,
+    6121,
+    6122,
+    6123,
+    6124,
+    6125,
+    6126,
+    6127,
+    6128,
+    6129,
+    6130,
+    6131,
+    6132,
+    6133,
+    6134,
+    6135,
+    6136,
+    6137,
+    6138,
+    6139
+  ],
+  "results": [
+    {
+      "scenario": {
+        "count": 8,
+        "topics": 2,
+        "draws": 60
+      },
+      "previous": {
+        "distinctPairs": 15.73,
+        "sources": 8,
+        "repeatWithinLast12": 29.13,
+        "invalid": 0
+      },
+      "newLab": {
+        "distinctPairs": 16,
+        "sources": 8,
+        "repeatWithinLast12": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "scenario": {
+        "count": 30,
+        "topics": 6,
+        "draws": 60
+      },
+      "previous": {
+        "distinctPairs": 55.75,
+        "sources": 29.55,
+        "repeatWithinLast12": 1.6,
+        "invalid": 0
+      },
+      "newLab": {
+        "distinctPairs": 57.03,
+        "sources": 29.63,
+        "repeatWithinLast12": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "scenario": {
+        "count": 120,
+        "topics": 12,
+        "draws": 60
+      },
+      "previous": {
+        "distinctPairs": 59.85,
+        "sources": 77.05,
+        "repeatWithinLast12": 0,
+        "invalid": 0
+      },
+      "newLab": {
+        "distinctPairs": 59.9,
+        "sources": 76.72,
+        "repeatWithinLast12": 0,
+        "invalid": 0
+      }
+    }
+  ]
+}
