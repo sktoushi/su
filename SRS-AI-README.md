@@ -227,3 +227,6 @@ At up to 20% of eligible automatic spaced re-exposures, optionally suggest a dif
 
 ### Avoid repeated comparison suggestions
 An actually offered comparison pair is remembered in a device-local, validated 64-pair buffer for seven days; reversed pairs count as the same pair. Automatic due/discovery/passive cues skip recently offered pairs, and receipt publication rechecks under its existing lock. The history is excluded from backups and remote backup merges; no new server data, grades or due changes.
+
+### Voluntary passive-session visual pause
+Actual stable intellectual-source openings now count toward the existing five-receipt rest cadence even when no grade is submitted. Opening and grading the same receipt count once. The five-minute minimum spacing, one-hour pending offer expiry, explicit dismiss/continue choice, and existing configured img10+ visual pause are local session behavior, never inferred recall. No autoplay, dwell-time tracking, or engagement optimization.
