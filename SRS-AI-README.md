@@ -191,3 +191,6 @@ If no suitable immediate successful review anchors an ordinary new-source compar
 
 ### Short-lag recovery confirmation
 After two consecutive nonforced independent Again grades within seven days, a successful independent recovery within six hours receives a one-time confirmation scheduled no later than 12 hours (Good) or 24 hours (Easy). The next independent success releases the cap; long-gap successes and single lapses are unchanged. The cap does not alter the stability estimate. Synthetic interval checks verify scheduling behavior, not learner outcomes.
+
+### Release stale lapse penalties after witnessed recovery
+When the latest scheduled result is Good or Easy and the local evidence retains three independent, nonforced successes separated by at least 12 hours within 60 days, reduce only the historical lapse bonus to 35%. An independent failure or forced attempt interrupts qualification. Missing evidence is not interpreted as mastery; due eligibility, delay and stability estimates, and pool allocations remain unchanged.
