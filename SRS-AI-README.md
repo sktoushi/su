@@ -278,3 +278,6 @@ The optional passive comparison selector now precomputes the target identity and
 
 ### Single-pass identity sanitation
 Durable record and event identities are classified once before the same validated ordering and bounded retention logic. All stable and historical navigation records retain their prior fields, invalid entries are rejected, duplicate event IDs retain the same first valid behavior, and the raw snapshot is not modified. A synthetic 50,000-record/512-event fixture with invalid extras averaged 678.88→472.20 ms over eight exact paired validations on the test computer. No device-specific performance is asserted.
+
+### Registry and source-scope boundaries
+Active-family review follows the deployed base registry and matching owner, even for variant-only groups; it refuses a mismatched or missing active variant instead of falling back to a historic/future family. Fractional recent windows are normalized to positive integer issue counts; nonfinite windows/fractions and arrays in place of registry groups fail closed. GitHub issue list and creation URLs, zero and unsafe issue numbers are observation-only, with old stored invalid identities preserved but excluded from recall. The current valid registry selection remains unchanged (1,000 exact controls).
