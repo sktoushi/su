@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="no-referrer">
+<script src="common/srs-engine-ai.js"></script>
+<script src="common/srs-route-map-ai.js"></script>
+<script src="common/srs-router-ai.js"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta charset="UTF-8">
+  <title>Random PDF Redirector</title>
+  <script>
+    // List of URLs with equal probability
+    const urls = [
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-995-1136.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-853-994.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-711-852.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-569-710.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-427-568.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-285-426.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-143-284.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-1279-1421.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-1137-1278.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-1-142.pdf",
+      "https://sktoushi.github.io/ref2409/viewer-pdfjs-4chan2.html?fileName=incerto-nassim-1-142.pdf"
+    ];
+
+    // Pick a random URL
+    const randomIndex = (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length);
+    const selectedURL = urls[randomIndex];
+
+    // Redirect immediately
+    AISRS.assign( selectedURL);
+  </script>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+</head>
+<body>
+  <p>Redirecting to your PDF...</p>
+</body>
+</html>
