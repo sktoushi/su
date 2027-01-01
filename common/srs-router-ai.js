@@ -1,7 +1,10 @@
 /* All AI clones execute this before legacy-derived scripts; no prototype/global patches. */
 (function(){'use strict';
-const CORE=window.SRSCore, MAP=window.SRS_ROUTE_MAP, SCRIPT=document.currentScript.src, ROOT=new URL('../',SCRIPT), ROOT_PATH=ROOT.pathname, PREFIX='srs-ai-v1:', STATE_KEY=PREFIX+'learning',MODE_KEY=PREFIX+'learning-storage-mode',EXPANDED_DB='learning-expanded-v1', SESSION_KEY=PREFIX+'run', PENDING_KEY=PREFIX+'pending',STUDY_PREFIX=PREFIX+'study-session:',STUDY_LIST=PREFIX+'study-sessions',RECEIPT_LIST_KEY=PREFIX+'receipts-in-tab',RECEIPT_PREFIX=PREFIX+'receipt:';
+const CORE=window.SRSCore, MAP=window.SRS_ROUTE_MAP, SCRIPT=document.currentScript.src, ROOT=new URL('../',SCRIPT), ROOT_PATH=ROOT.pathname, PREFIX='srs-ai-v1:', STATE_KEY=PREFIX+'learning',MODE_KEY=PREFIX+'learning-storage-mode',EXPANDED_DB='learning-expanded-v1';
 const params=new URLSearchParams(location.search), preview=params.get('preview')==='1';
+// Dry-run navigation needs tab persistence across routes but may never
+// replace or evict real review receipts and resumable study sessions.
+const ROUTE_PREFIX=PREFIX+(preview?'preview:':''),SESSION_KEY=ROUTE_PREFIX+'run',PENDING_KEY=ROUTE_PREFIX+'pending',STUDY_PREFIX=ROUTE_PREFIX+'study-session:',STUDY_LIST=ROUTE_PREFIX+'study-sessions',RECEIPT_LIST_KEY=ROUTE_PREFIX+'receipts-in-tab',RECEIPT_PREFIX=ROUTE_PREFIX+'receipt:';
 // Only legacy-derived AI pages need this color-only theme; shared UI pages
 // have their own palette. Never style legacy pages or change route behavior.
 function installCloneTheme(){
@@ -109,7 +112,7 @@ function reconcileStudySessions(state){if(preview)return;const list=getJSON(nati
 function receiptSettled(s,id){return typeof CORE.receiptSettled==='function'?CORE.receiptSettled(s,id):typeof id!=='string'||!id.trim()||id.length>100||(s.receipts||[]).includes(id)||(s.events||[]).some(e=>e.id===id)}
 function reconcilePendingGrade(state,p){const event=(state.events||[]).find(e=>e.id===p.id&&e.key===p.source?.key&&e.at>=p.created);if(event&&(!event.studyId||event.studyId===p.run?.studyId)){settleStudy(p,'grade');p.graded=true;savePending(p);return true}return false}
 
-function newRun(opts={}){const study=getStudySession(opts.studyId),run={id:runId(),started:Date.now(),trace:[],max:study?.max??Math.max(1,Math.min(11,Math.floor(Number(opts.max)||2))),preview:!!opts.preview,forced:opts.forced??null,nextMode:opts.nextMode??'adaptive',studyId:study?.id??null};putJSON(nativeSession,SESSION_KEY,run);return run}
+function newRun(opts={}){const study=getStudySession(opts.studyId),run={id:runId(),started:Date.now(),trace:[],max:study?.max??Math.max(1,Math.min(11,Math.floor(Number(opts.max)||2))),preview,forced:opts.forced??null,nextMode:opts.nextMode??'adaptive',studyId:study?.id??null};putJSON(nativeSession,SESSION_KEY,run);return run}
 function getRun(){let r=getJSON(nativeSession,SESSION_KEY,null);if(!r||!Array.isArray(r.trace)||Date.now()-r.started>20*60*1000||r.preview!==preview)r=newRun({max:r?.max||params.get('max')||11,preview,studyId:r?.studyId});return r;}
 function appendTrace(label){const r=getRun();r.trace.push(String(label).slice(0,220));r.trace=r.trace.slice(-24);putJSON(nativeSession,SESSION_KEY,r);return r}
 function thatPath(u){try{return new URL(u,location.href).pathname.slice(ROOT_PATH.length)}catch{return ''}}
@@ -165,8 +168,9 @@ async function registryPick(group,opts={}){try{if(!window.AllConfigFresh)throw E
 function choosePath(max){const state=loadState(),v=CORE.pickVersion(max,state);if(!preview){if(CORE.noteRouteDraw)CORE.noteRouteDraw(state,Math.max(1,Math.min(11,Math.floor(Number(max)||2))),v,runId(),Date.now());else{state.versionPicks[v]=(state.versionPicks[v]||0)+1;state.recentVersions=(state.recentVersions||[]).concat(v).slice(-8);}if(!saveState(state))return null}return v;}
 function choosePathLocked(max){return withStateLock(()=>{if(!expandedActive())return choosePath(max);return expandedRead().then(async ({state,revision})=>{const v=CORE.pickVersion(max,state);if(CORE.noteRouteDraw)CORE.noteRouteDraw(state,Math.max(1,Math.min(11,Math.floor(Number(max)||2))),v,runId(),Date.now());else{state.versionPicks[v]=(state.versionPicks[v]||0)+1;state.recentVersions=(state.recentVersions||[]).concat(v).slice(-8);}await expandedWrite(state,revision,[]);return v})})}
 function rememberReceipt(p){const list=getJSON(nativeSession,RECEIPT_LIST_KEY,[]),ids=Array.isArray(list)?list.filter(x=>typeof x==='string'&&x!==p.id):[];ids.push(p.id);while(ids.length>32)rawRemove(nativeSession,RECEIPT_PREFIX+ids.shift());return putJSON(nativeSession,RECEIPT_PREFIX+p.id,p)&&putJSON(nativeSession,RECEIPT_LIST_KEY,ids)&&putJSON(nativeSession,PENDING_KEY,p)}
-function readPending(){const receipt=params.get('receipt');if(receipt){if(!/^[0-9a-z-]{8,80}$/i.test(receipt))return null;return getJSON(nativeSession,RECEIPT_PREFIX+receipt,null)}return getJSON(nativeSession,PENDING_KEY,null)}
-function savePending(p){const current=getJSON(nativeSession,PENDING_KEY,null);let ok=putJSON(nativeSession,RECEIPT_PREFIX+p.id,p);if(!current||current.id===p.id)ok=putJSON(nativeSession,PENDING_KEY,p)&&ok;return ok}
+function validPendingMode(p){return !!p&&typeof p.id==='string'&&/^[0-9a-z-]{8,80}$/i.test(p.id)&&!!p.run?.preview===preview}
+function readPending(){const receipt=params.get('receipt');if(receipt&&!/^[0-9a-z-]{8,80}$/i.test(receipt))return null;const p=getJSON(nativeSession,receipt?RECEIPT_PREFIX+receipt:PENDING_KEY,null);return validPendingMode(p)&&(!receipt||p.id===receipt)?p:null}
+function savePending(p){if(!validPendingMode(p))return false;const current=getJSON(nativeSession,PENDING_KEY,null);let ok=putJSON(nativeSession,RECEIPT_PREFIX+p.id,p);if(!current||current.id===p.id)ok=putJSON(nativeSession,PENDING_KEY,p)&&ok;return ok}
 function gradeChange(s,grade,cue,topic,practice,rubric=null,answerKey){
  const p=readPending();if(!p||preview)return null;if(reconcilePendingGrade(s,p)||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
  if(receiptSettled(s,p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
