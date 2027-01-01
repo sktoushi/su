@@ -1,0 +1,14 @@
+{
+  "sameTabFixtures": 10,
+  "previewDrawsEach": 40,
+  "old": {
+    "realPreserved": 0,
+    "studyPreserved": 0,
+    "previewAcceptedAsReal": 10
+  },
+  "next": {
+    "realPreserved": 10,
+    "studyPreserved": 10,
+    "previewAcceptedAsReal": 0
+  }
+}

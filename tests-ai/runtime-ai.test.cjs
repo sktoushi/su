@@ -342,3 +342,16 @@ test('actual router respects later access timestamps and reports the exact repea
  assert.equal(a.loadState().records[key].last,before.records[key].last);
  tick+=14*86400000;p=page('allv3-ai.html',local,session,{Date:SimDate});a=boot(p);a.deliver(key);p=page(p.moves[0],local,session,{Date:SimDate});a=boot(p);tick-=15*86400000;assert.equal(a.openPending(),null);assert.match(a.lastStateError(),/Device clock/);
 });
+test('preview draw and session caps cannot evict real receipts or overwrite active real session',()=>{
+ const local=new Store(),session=new Store();let p=page('srs-dashboard-ai.html',local,session),a=boot(p),study=a.startStudySession(5,'mixed',7);a.newRun({max:7,studyId:study.id});a.deliver('https://example.invalid/real');const realURL=p.moves[0],realPending=a.readPending(),realId=realPending.id;
+ const realSessionKeys=Array.from({length:session.length},(_,i)=>session.key(i)).filter(k=>!k.includes(':preview:')),before=realSessionKeys.map(k=>[k,session.getItem(k)]);
+ for(let i=0;i<40;i++){p=page('allv3-ai.html?preview=1',local,session);a=boot(p);a.startStudySession(5,'mixed',2);a.newRun({max:2});a.deliver('https://example.invalid/preview/'+i);assert(a.readPending().run.preview)}
+ assert.deepEqual(realSessionKeys.map(k=>[k,session.getItem(k)]),before);
+ p=page(realURL,local,session);a=boot(p);assert.equal(a.readPending().id,realId);assert.equal(a.activeStudySession().id,study.id);assert.equal(a.getRun().max,7);assert(a.openPending());assert(a.gradePending('good'));assert.equal(a.getStudySession(study.id).completed,1);
+});
+test('removing preview parameter from a dry-run receipt cannot produce a real grade or opening',()=>{
+ const local=new Store(),session=new Store();let p=page('allv3-ai.html?preview=1',local,session),a=boot(p);a.deliver('https://example.invalid/dry');const url=new URL(p.moves[0]),pending=a.readPending();assert(pending.run.preview);
+ url.searchParams.delete('preview');p=page(url.href,local,session);a=boot(p);assert.equal(a.readPending(),null);assert.equal(a.openPending(),null);assert.equal(a.gradePending('good'),null);assert.equal(a.loadState().stats.graded,0);assert.equal(a.loadState().stats.opened,0);
+ // Explicitly copied legacy preview metadata remains ungradable in real mode.
+ session.setItem('srs-ai-v1:receipt:'+pending.id,JSON.stringify(pending));assert.equal(a.readPending(),null);
+});
