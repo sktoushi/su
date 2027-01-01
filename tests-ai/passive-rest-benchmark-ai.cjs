@@ -1,0 +1,4 @@
+const C=require('../common/srs-break-ai.js'),B=require(require('node:path').resolve(process.argv[2])),assert=require('node:assert/strict'),T=1700000000000;
+function storage(){const m=new Map();return{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}}
+function run(E,mode){let s=storage(),offers=0;for(let i=0;i<40;i++){const at=T+i*90000,id='receipt-'+i,source=i%5===4?{kind:'visual',gradable:false}:{kind:'issue',gradable:true};if(E.afterOpen?.(s,id,source,at))offers++;if(source.gradable&&mode==='open-and-grade'&&E.afterGrade(s,id,at))offers++;if(E.dismissOffer&&E.offerPending(s,at))E.dismissOffer(s,at)}return offers}
+const results=['passive','open-and-grade'].map(mode=>({mode,baseline:run(B,mode),candidate:run(C,mode)}));assert.equal(results[0].baseline,0);assert(results[0].candidate>0);assert.equal(results[0].candidate,results[1].candidate);console.log(JSON.stringify({kind:'synthetic optional rest offer cadence, no engagement/retention measure',results},null,2));

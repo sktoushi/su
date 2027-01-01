@@ -1,0 +1,15 @@
+{
+  "kind": "synthetic optional rest offer cadence, no engagement/retention measure",
+  "results": [
+    {
+      "mode": "passive",
+      "baseline": 0,
+      "candidate": 6
+    },
+    {
+      "mode": "open-and-grade",
+      "baseline": 6,
+      "candidate": 6
+    }
+  ]
+}
