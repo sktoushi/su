@@ -1,0 +1,13 @@
+{
+  "dueOnly": {
+    "falseEmptyBefore": 1000,
+    "falseEmptyAfter": 0,
+    "opportunities": 1000
+  },
+  "mixedAllNonrecentBlocked": {
+    "falseEmptyBefore": 1000,
+    "falseEmptyAfter": 0,
+    "opportunities": 1000
+  },
+  "coldMixedControlExact": 1000
+}

@@ -17,3 +17,20 @@ test('CSV flashcard uses answer-reveal time rather than delayed grading time for
  const reveal=now+C.DAY,settle=reveal+6*60*C.MINUTE,predicted=C.prediction(s.records[card.key],reveal);
  D.deckGrade(s,card,'good','later',settle,reveal,true);const e=s.events.at(-1);assert.equal(e.observedAt,reveal);assert.equal(e.at,settle);assert.equal(e.predicted,predicted);
 });
+test('due-only applies eligibility before pair interleaving and does not falsely finish',async()=>{
+ const d=await D.compileDeck('a,b\nc,d\ne,f','fixture',webcrypto),s=C.newState(),a=d.cards[0],b=d.cards[2];D.deckGrade(s,a,'again','a',now,now,false);D.deckGrade(s,b,'again','b',now,now,false);
+ const time=now+C.DAY;assert.equal(D.choose(d,s,[a],time,()=>0,'due').card.id,b.id);
+ const result=D.choose(d,s,[a,b],time,()=>0,'due');assert.equal(result.reason,'due');assert.equal(result.card.id,a.id);
+ assert.equal(D.choose(d,s,[a,b],now,()=>0,'due'),null);
+});
+test('mixed mode never returns empty merely because nonrecent candidates are unavailable',async()=>{
+ const d=await D.compileDeck('a,b\nc,d','fixture',webcrypto),s=C.newState(),a=d.cards[0];D.deckGrade(s,a,'good','a',now,now,false);
+ for(const c of d.cards.slice(1))C.markUnavailable(s,c.source,now);
+ const result=D.choose(d,s,[a],now+2*C.DAY,()=>0,'mixed');assert.equal(result.card.id,a.id);assert.equal(result.reason,'due');
+});
+test('expanded state does not suppress new deck cards at the old local capacity',async()=>{
+ const d=await D.compileDeck('a,b','fixture',webcrypto),s=C.newState(C.EXPANDED_RECORDS),src=C.identify('https://example.invalid/fixture/1');
+ const r=C.grade(s,src,'good','r',now,'study');
+ for(let i=2;i<=C.MAX_RECORDS;i++){const key='https://example.invalid/fixture/'+i;s.records[key]={...r,key,url:key}}
+ const choice=D.choose(d,s,[],now,()=>0,'mixed');assert.equal(choice.reason,'new');assert(D.deckGrade(s,choice.card,'good','new',now,now,false));
+});
