@@ -331,3 +331,41 @@ test('same-time events alone do not manufacture chronological validation',()=>{
  for(const e of s.events)e.at=n;
  assert.equal(C.forgettingCurve(s,n).accepted,false);
 });
+test('assisted explanation cannot erase an independently observed comprehension gap',()=>{
+ const n=1700000000000,s=C.newState(),u=C.identify('https://example.invalid/independent-gap');
+ C.grade(s,u,'good','first',n,'study',{rubric:7});
+ const r=C.grade(s,u,'good','independent',n+C.DAY,'delayed',{rubric:1});
+ const due=r.due;C.grade(s,u,'good','assisted-full',n+C.DAY+C.MINUTE,'study',{rubric:7});
+ assert.equal(r.due,due);assert.equal(r.lastRubric,7);
+ assert.equal(r.lastDelayedRubric,1);
+ const profile=C.gapProfile(s,due+1);assert.equal(profile.find(x=>x.bit===2).missing,1);assert.equal(profile.find(x=>x.bit===2).delayedMissing,1);
+ assert.equal(C.practicePlan(u,r).id,'transfer');
+ const roll=C.pickKnownDue(s,()=>0,due+1,'',2);assert.equal(roll.key,u.key);
+ C.grade(s,u,'good','independent-repair',due+C.DAY,'delayed',{rubric:7});assert.equal(C.gapProfile(s,due+C.DAY).find(x=>x.bit===2).missing,0);
+});
+test('dashboard comprehension metrics distinguish independent and assisted self-assessment',()=>{
+ const n=1700000000000,s=C.newState(),u=C.identify('https://example.invalid/comprehension-metrics');
+ C.grade(s,u,'good','first',n,'study',{rubric:7});
+ C.grade(s,u,'hard','delayed',n+C.DAY,'delayed',{rubric:1});
+ const p=C.comprehensionEvidence(s,n+C.DAY);
+ assert.equal(p.n,2);assert.deepEqual(p.delayed,{n:1,core:1,transfer:0,boundary:0});assert.deepEqual(p.study,{n:1,core:1,transfer:1,boundary:1});
+});
+test('legacy snapshot backfills independent rubric only from exact retained delayed event, not study-only flags',()=>{
+ const n=1700000000000,a=C.newState(),u=C.identify('https://example.invalid/old-rubric');
+ C.grade(a,u,'good','initial',n,'study',{rubric:7});const r=C.grade(a,u,'good','independent-legacy',n+C.DAY,'delayed',{rubric:3});C.grade(a,u,'good','after-study',n+C.DAY+C.MINUTE,'study',{rubric:7});
+ delete r.lastDelayedRubric;delete r.lastDelayedRubricAt;
+ const clean=C.sanitizeState(a);assert.equal(clean.records[u.key].lastDelayedRubric,3);assert.equal(clean.records[u.key].lastDelayedRubricAt,n+C.DAY);
+ a.events=a.events.filter(e=>e.evidence==='study');const unknown=C.sanitizeState(a);
+ assert.equal(unknown.records[u.key].lastDelayedRubric,null);assert.equal(C.gapProfile(unknown,n+2*C.DAY)[0].provisionalKnown,1);
+});
+test('backup preserves independent comprehension observation across newer unassessed schedule changes',()=>{
+ const n=1700000000000,a=C.newState(),u=C.identify('https://example.invalid/merge-rubric');
+ C.grade(a,u,'good','initial',n,'study');const remote=C.sanitizeState(a);
+ C.grade(remote,u,'good','remote-independent',n+C.DAY,'delayed',{rubric:1});
+ C.grade(a,u,'good','later-unassessed',n+2*C.DAY,'delayed');
+ const merged=C.mergeBackup(a,C.backupState(remote));
+ assert.equal(merged.records[u.key].lastDelayedRubric,1);assert.equal(merged.records[u.key].lastGradeAt,n+2*C.DAY);
+ // No retained event and a forged time beyond the stored grade cannot count.
+ const r=a.records[u.key];r.lastDelayedRubric=0;r.lastDelayedRubricAt=n+3*C.DAY;
+ assert.equal(C.sanitizeState(a).records[u.key].lastDelayedRubric,null);
+});
