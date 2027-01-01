@@ -248,3 +248,6 @@ Reject invalid or out-of-order timestamps for durable openings, grades and unava
 
 ### Stable evidence identity
 Local routing and intermediate shuffle pages in the SU repository are not stable review material. Fixed-page reading links, content-hashed CSV flashcard identities, and the exact local lab adapter retain their recall functions. Existing saved navigation records and grade receipts remain readable in backups and historical totals, but are excluded from eligible due work, recent recall statistics, calibration, forgetting curves, route adaptation and association anchors. No historical data is deliberately discarded.
+
+### Flashcard eligibility before diversity
+The deck selects eligible cards for the requested study mode before applying recent-pair interleaving. In due-only mode, fresh or future cards cannot hide an eligible due review. In mixed mode, unavailable alternatives and exhausted graded-record capacity cannot prematurely end the session while an eligible existing card remains. The deck adapter uses the actual state capacity and does not change the browser storage mode.
