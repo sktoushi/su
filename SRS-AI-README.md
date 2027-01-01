@@ -164,3 +164,6 @@ A short visual pause is offered after five distinct saved review grades, subject
 
 ## Association-aware route-local reviews (wave 34)
 The bounded associative due-choice budget also operates within ordinary automatic registry and explicit-pool routes, not just the global max-11 lane. It retains exact membership, cooldown and urgency checks and never changes a route's exploration probability. Forced tests, previews and focused nonmixed sessions do not enable this behavior; no additional learner evidence is recorded merely because a comparison is suggested. Routine practice cues are short mental exercises rather than required writing or speaking.
+
+## Breadth reserve for ordinary discovery (wave 36)
+One quarter of existing automatic discovery draws may prefer stable sources with no locally recorded opening. In issue registries the reserve uses square-root eligible collection size and retains configured boosters, rather than letting the largest collection dominate every draw. Explicit pools honor existing individual weights. When no unrecorded opening remains, ordinary selection continues. Due-review gates, urgent eligibility, forced routes and previews remain unchanged; an opening is not recall or mastery. No extra personal information is retained.
