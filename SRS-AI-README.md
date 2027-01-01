@@ -161,3 +161,6 @@ On a normal unforced max=11 automatic due-review draw, when a stable source was 
 
 ## Voluntary visual pauses (wave 33)
 A short visual pause is offered after five distinct saved review grades, subject to a five-minute minimum interval. It is entirely optional: continuing the review requires no additional input. The review and dashboard links use the current configured img10-and-newer repositories, selected uniformly; the learner opens the link explicitly in a new tab without referrer data. Cadence is tab-local and bounded, and a voluntary pause resets it. Previews do not alter cadence or open external visual destinations. Visual pauses are not study grades, and no time-spent, preference profiling or engagement optimization is performed.
+
+## Association-aware route-local reviews (wave 34)
+The bounded associative due-choice budget also operates within ordinary automatic registry and explicit-pool routes, not just the global max-11 lane. It retains exact membership, cooldown and urgency checks and never changes a route's exploration probability. Forced tests, previews and focused nonmixed sessions do not enable this behavior; no additional learner evidence is recorded merely because a comparison is suggested. Routine practice cues are short mental exercises rather than required writing or speaking.
