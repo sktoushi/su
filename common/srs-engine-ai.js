@@ -456,21 +456,36 @@ function associationContext(anchor,target){
 }
 // A discovery prompt is a local, optional bridge, not a semantic match or a
 // changed destination. Only actual recent successful grades can anchor it.
-function discoveryAssociationContext(anchor,source,candidate=null){
+function discoveryAssociationContext(anchor,source,candidate=null,kind='discovery'){
+ if(!['discovery','spaced-discovery'].includes(kind))return null;
+ if(kind==='spaced-discovery'&&(anchor?.lastEvidence!=='delayed'||!['good','easy'].includes(anchor?.lastGrade)))return null;
  if(!anchor||!source||anchor.key===source.key||anchor.reviews<1||candidate?.reviews>0)return null;
  const a=identify(anchor.key),b=identify(source.key);
  if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==source.key||a.family===b.family)return null;
- return {anchorKey:anchor.key,kind:'discovery'};
+ return {anchorKey:anchor.key,kind};
 }
 function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  const current=state.records[source?.key];
  if(!source?.gradable||current?.reviews>0||current?.exposures>0||current?.blockedUntil>now)return null;
  const anchor=recentAssociationAnchor(state,now);
  const event=(state.events||[]).find(e=>e.key===anchor?.key&&e.at===anchor?.lastGradeAt&&!e.routeForced&&['good','easy'].includes(e.grade));
- if(!anchor||!event||event.at>now||event.at<now-45*MINUTE)return null;
- const hint=discoveryAssociationContext(anchor,source,current);
- if(!hint||rng()>=.18)return null;
- return hint;
+ // A recent failed or superseded observation should not trigger unrelated
+ // synthesis. If the recent comparison is eligible, keep the original budget.
+ if(anchor){
+  if(!event||event.at>now||event.at<now-45*MINUTE)return null;
+  const hint=discoveryAssociationContext(anchor,source,current);
+  if(hint)return rng()<.18?hint:null;
+ }
+ // With no suitable immediate bridge, use a smaller discovery-only chance
+ // to revisit an independently successful older source without a new grade.
+ const seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
+ for(const e of (state.events||[])){
+  const age=now-e.at;if(e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
+  const r=state.records[e.key];if(!r||r.lastGradeAt!==e.at||r.last>now-DAY||r.blockedUntil>now||postponed.has(r.key))continue;
+  const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint)continue;
+  seen.add(e.key);older.push({value:hint,weight:1+Math.min(2,age/(7*DAY))});
+ }
+ return older.length&&rng()<.10?weightedPick(older,rng):null;
 }
 function pickAssociationDue(due,state,rng,now){
  if(due.length<3||due.some(r=>recoveryWindow(r,now)))return null;
