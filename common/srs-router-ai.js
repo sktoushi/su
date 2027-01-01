@@ -1,6 +1,6 @@
 /* All AI clones execute this before legacy-derived scripts; no prototype/global patches. */
 (function(){'use strict';
-const CORE=window.SRSCore, MAP=window.SRS_ROUTE_MAP, SCRIPT=document.currentScript.src, ROOT=new URL('../',SCRIPT), ROOT_PATH=ROOT.pathname, PREFIX='srs-ai-v1:', STATE_KEY=PREFIX+'learning', SESSION_KEY=PREFIX+'run', PENDING_KEY=PREFIX+'pending',RECEIPT_LIST_KEY=PREFIX+'receipts-in-tab',RECEIPT_PREFIX=PREFIX+'receipt:';
+const CORE=window.SRSCore, MAP=window.SRS_ROUTE_MAP, SCRIPT=document.currentScript.src, ROOT=new URL('../',SCRIPT), ROOT_PATH=ROOT.pathname, PREFIX='srs-ai-v1:', STATE_KEY=PREFIX+'learning',MODE_KEY=PREFIX+'learning-storage-mode',EXPANDED_DB='learning-expanded-v1', SESSION_KEY=PREFIX+'run', PENDING_KEY=PREFIX+'pending',RECEIPT_LIST_KEY=PREFIX+'receipts-in-tab',RECEIPT_PREFIX=PREFIX+'receipt:';
 const params=new URLSearchParams(location.search), preview=params.get('preview')==='1';
 function safeStorage(name){try{return window[name]}catch{return null}}
 const nativeLocal=safeStorage('localStorage'),nativeSession=safeStorage('sessionStorage');
@@ -43,14 +43,25 @@ function makeMemoryIDB(){
 let realDB=null;try{realDB=window.indexedDB}catch{}
 const db=preview||!realDB?makeMemoryIDB():{open(name,...v){return realDB.open(PREFIX+'db:'+String(name),...v)},deleteDatabase(name){return realDB.deleteDatabase(PREFIX+'db:'+String(name))},cmp(...a){return realDB.cmp(...a)},async databases(){if(!realDB.databases)return [];return (await realDB.databases()).filter(x=>x.name?.startsWith(PREFIX+'db:')).map(x=>({...x,name:x.name.slice((PREFIX+'db:').length)}))}};
 function loadState(){return CORE.sanitizeState(getJSON(nativeLocal,STATE_KEY,CORE.newState()))}
-function saveState(s){if(preview)return false;return putJSON(nativeLocal,STATE_KEY,CORE.sanitizeState(s))}
+function saveState(s){if(preview||expandedActive())return false;return putJSON(nativeLocal,STATE_KEY,CORE.sanitizeState(s))}
+function expandedActive(){return !preview&&rawGet(nativeLocal,MODE_KEY)==='expanded-v1'}
+function storageMode(){return expandedActive()?'expanded':'local'}
+let expandedModulePromise=null;
+function storageModule(){if(window.SRSStorage)return Promise.resolve(window.SRSStorage);if(!expandedModulePromise)expandedModulePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('common/srs-storage-ai.js?v=20270101-10',ROOT).href;script.onload=()=>window.SRSStorage?resolve(window.SRSStorage):reject(Error('Expanded storage adapter unavailable'));script.onerror=()=>reject(Error('Expanded storage adapter failed to load'));document.head.append(script)}).catch(e=>{expandedModulePromise=null;throw e});return expandedModulePromise;}
+let expandedCache=null;
+function copyExpanded(value){try{return structuredClone(value)}catch{return JSON.parse(JSON.stringify(value))}}
+async function expandedRead(){if(!realDB)throw Error('Expanded IndexedDB is unavailable; the original snapshot remains unchanged');const adapter=await storageModule();if(expandedCache&&await adapter.revision(db,EXPANDED_DB)===expandedCache.revision)return {revision:expandedCache.revision,state:copyExpanded(expandedCache.state)};const fresh=await adapter.load(db,EXPANDED_DB);expandedCache=fresh;return {revision:fresh.revision,state:copyExpanded(fresh.state)}}
+async function loadStateAsync(){if(!expandedActive())return loadState();return (await expandedRead()).state}
+async function expandedWrite(state,revision,dirtyKeys=null){const adapter=await storageModule();const nextRevision=await adapter.save(db,EXPANDED_DB,state,revision,dirtyKeys);expandedCache=Object.keys(state.records).length>CORE.EXPANDED_RECORDS?null:{revision:nextRevision,state};delete state._pruned;return true}
+function enableExpanded(){if(preview)return Promise.resolve({ok:false,reason:'Preview never activates persistent storage'});if(!realDB||!nativeLocal||!navigator.locks?.request)return Promise.resolve({ok:false,reason:'This browser does not provide the required IndexedDB and cross-tab locks'});return withStateLock(async()=>{try{if(expandedActive())return {ok:true,already:true};const adapter=await storageModule(),original=loadState(),migrated=await adapter.activate(db,EXPANDED_DB,original);if(!rawSet(nativeLocal,MODE_KEY,'expanded-v1'))return {ok:false,reason:'Verified copy created, but activation marker could not be saved. Original snapshot retained.'};return {ok:true,records:Object.keys(migrated.records).length}}catch(e){return {ok:false,reason:String(e?.message||e)}}});}
+
 function withStateLock(work){
  // Legacy browser fallback stays functional; all modern same-origin AI tabs
  // serialize the read-modify-write sequence using one explicit lock.
  if(preview||!navigator.locks?.request)return work();
  try{return navigator.locks.request(STATE_KEY,{mode:'exclusive'},work).catch(()=>null)}catch{return null}
 }
-function updateState(change){if(preview||typeof change!=='function')return false;return withStateLock(()=>{const state=loadState();const next=change(state)||state;return saveState(next)})}
+function updateState(change,dirtyKeys=null){if(preview||typeof change!=='function')return false;return withStateLock(()=>{if(expandedActive())return expandedRead().then(({state,revision})=>expandedWrite(change(state)||state,revision,dirtyKeys));const state=loadState();const next=change(state)||state;return saveState(next)})}
 
 function runId(){try{return crypto.randomUUID()}catch{return String(Date.now())+'-'+CORE.randomInt(0x100000000)}}
 function newRun(opts={}){const run={id:runId(),started:Date.now(),trace:[],max:Math.max(1,Math.min(11,Math.floor(Number(opts.max)||2))),preview:!!opts.preview,forced:opts.forced??null,nextMode:opts.nextMode??'adaptive'};putJSON(nativeSession,SESSION_KEY,run);return run}
@@ -66,13 +77,15 @@ function deliver(raw,options={}){
  if(navigationCommitted||navigationQueued)return null;
  const source=CORE.identify(raw,location.href);if(!source)return showError('This destination cannot be retained safely. No learning record was created.',raw);
  navigationQueued=true;
- const commit=()=>{
-  const run=appendTrace('terminal: '+source.kind),state=loadState();const receipt={id:runId(),source,reason:options.reason||'legacy-derived candidate',profile:options.profile||null,reviewMode:options.reviewMode||null,eligible:options.eligible??null,due:options.due??null,run,created:Date.now(),opened:false,graded:false};
+ const commit=(state,revision=null)=>{
+  const run=appendTrace('terminal: '+source.kind);const receipt={id:runId(),source,reason:options.reason||'legacy-derived candidate',profile:options.profile||null,reviewMode:options.reviewMode||null,eligible:options.eligible??null,due:options.due??null,run,created:Date.now(),opened:false,graded:false};
   if(!rememberReceipt(receipt)){navigationQueued=false;return showError('Session storage is unavailable; no source URL was saved or sent.',raw)}
-  if(!preview){if(typeof CORE.notePresented==='function')CORE.notePresented(state,source);else state.stats.presented++;saveState(state)}
-  const next=new URL('srs-review-ai.html',ROOT);next.searchParams.set('receipt',receipt.id);if(preview)next.searchParams.set('preview','1');return hardNavigate(next.href,true);
+  const finish=()=>{const next=new URL('srs-review-ai.html',ROOT);next.searchParams.set('receipt',receipt.id);if(preview)next.searchParams.set('preview','1');return hardNavigate(next.href,true)};
+  if(!preview){if(typeof CORE.notePresented==='function')CORE.notePresented(state,source);else state.stats.presented++;if(revision!==null)return expandedWrite(state,revision,[]).then(finish);saveState(state)}
+  return finish();
  };
- const result=withStateLock(commit);if(result&&typeof result.then==='function')return result.then(value=>{if(!value&&!navigationCommitted){navigationQueued=false;return showError('Review state is busy or unavailable; please choose another route.',raw)}return value});
+ const work=()=>expandedActive()?expandedRead().then(({state,revision})=>commit(state,revision)):commit(loadState());
+ const result=withStateLock(work);if(result&&typeof result.then==='function')return result.then(value=>{if(!value&&!navigationCommitted){navigationQueued=false;return showError('Review state is busy or unavailable; please choose another route.',raw)}return value});
  if(result===null&&!navigationCommitted)navigationQueued=false;return result;
 }
 function navigate(raw,replace=true){if(navigationCommitted||navigationQueued)return null;const r=mapURL(raw);if(r.kind==='explicit-legacy')return hardNavigate(r.url,replace);if(r.kind==='invalid')return showError('Unsafe or invalid destination was not opened.',null);if(r.kind==='unknown-local')return showError('A legacy-derived local path is outside the audited AI graph. It was not opened automatically.',r.url);
@@ -82,36 +95,36 @@ function navigate(raw,replace=true){if(navigationCommitted||navigationQueued)ret
  return deliver(r.url);
 }
 function open(raw,target,features){const r=mapURL(raw);if(r.kind==='explicit-legacy')return window.open(r.url,target,features);if(r.kind==='invalid'||r.kind==='unknown-local'){showError('That link is outside the audited AI route set.',r.url);return null}if(r.kind==='ai')return window.open(carry(r.url),target,features);if(preview){deliver(r.url,{reason:'dry-run destination'});return null}if(navigator.userActivation&&navigator.userActivation.isActive===false){navigate(r.url,true);return null}return window.open(r.url,target,features);}
-async function registryPick(group,opts={}){try{if(!window.AllConfigFresh)throw Error('Live registry helper unavailable');const snapshot=await AllConfigFresh.load();let config=snapshot.config;const state=loadState();const chosen=CORE.pickRegistry(config,group,state,opts);if(!chosen)throw Error('No eligible source under the configured range and current exclusions.');const confirm=await AllConfigFresh.load();if(confirm.revision!==snapshot.revision)throw Error('Registry changed while choosing. Retry against the fresh revision.');return deliver(chosen.url,chosen)}catch(e){return showError(String(e?.message||e),null)}}
+async function registryPick(group,opts={}){try{if(!window.AllConfigFresh)throw Error('Live registry helper unavailable');const snapshot=await AllConfigFresh.load();let config=snapshot.config;const state=await loadStateAsync();const chosen=CORE.pickRegistry(config,group,state,opts);if(!chosen)throw Error('No eligible source under the configured range and current exclusions.');const confirm=await AllConfigFresh.load();if(confirm.revision!==snapshot.revision)throw Error('Registry changed while choosing. Retry against the fresh revision.');return deliver(chosen.url,chosen)}catch(e){return showError(String(e?.message||e),null)}}
 function choosePath(max){const state=loadState(),v=CORE.pickVersion(max,state);if(!preview){state.versionPicks[v]=(state.versionPicks[v]||0)+1;state.recentVersions=(state.recentVersions||[]).concat(v).slice(-8);saveState(state)}return v;}
-function choosePathLocked(max){return withStateLock(()=>choosePath(max))}
+function choosePathLocked(max){return withStateLock(()=>{if(!expandedActive())return choosePath(max);return expandedRead().then(async ({state,revision})=>{const v=CORE.pickVersion(max,state);state.versionPicks[v]=(state.versionPicks[v]||0)+1;state.recentVersions=(state.recentVersions||[]).concat(v).slice(-8);await expandedWrite(state,revision,[]);return v})})}
 function rememberReceipt(p){const list=getJSON(nativeSession,RECEIPT_LIST_KEY,[]),ids=Array.isArray(list)?list.filter(x=>typeof x==='string'&&x!==p.id):[];ids.push(p.id);while(ids.length>32)rawRemove(nativeSession,RECEIPT_PREFIX+ids.shift());return putJSON(nativeSession,RECEIPT_PREFIX+p.id,p)&&putJSON(nativeSession,RECEIPT_LIST_KEY,ids)&&putJSON(nativeSession,PENDING_KEY,p)}
 function readPending(){const receipt=params.get('receipt');if(receipt){if(!/^[0-9a-z-]{8,80}$/i.test(receipt))return null;return getJSON(nativeSession,RECEIPT_PREFIX+receipt,null)}return getJSON(nativeSession,PENDING_KEY,null)}
 function savePending(p){const current=getJSON(nativeSession,PENDING_KEY,null);let ok=putJSON(nativeSession,RECEIPT_PREFIX+p.id,p);if(!current||current.id===p.id)ok=putJSON(nativeSession,PENDING_KEY,p)&&ok;return ok}
-function gradePending(grade,cue,topic,practice,rubric=null){
- const p=readPending();if(!p||preview||p.graded||!p.opened)return null;const s=loadState(),prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
+function gradeChange(s,grade,cue,topic,practice,rubric=null){
+ const p=readPending();if(!p||preview||p.graded||!p.opened)return null;const prior=s.records[p.source.key],openedAt=p.openedAt||p.created;
  if(s.receipts.includes(p.id)||prior?.lastGradeAt>openedAt||(Number.isInteger(p.priorReviews)&&p.priorReviews!==(prior?.reviews||0))){p.graded=true;savePending(p);return null}
  const version=Number(p.run?.forced)||Number((p.run?.trace||[]).find(x=>/^all503020v\d+-ai\.html$/.test(x))?.match(/^all503020v(\d+)/)?.[1])||null;
  const r=CORE.grade(s,p.source,grade,p.id,Date.now(),p.preRecall===true?'delayed':'study',{confidence:p.confidence,rubric,routeVersion:version,routeForced:!!p.run?.forced});if(!r)return null;
- if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);if(typeof practice==='string')r.lastPractice=practice.slice(0,40);if(!saveState(s))return null;
- p.graded=true;savePending(p);return r;
+ if(typeof cue==='string')r.cue=cue.trim().slice(0,240);if(typeof topic==='string')r.topic=topic.trim().slice(0,60);if(typeof practice==='string')r.lastPractice=practice.slice(0,40);return {p,r};
 }
-function gradePendingLocked(...args){return withStateLock(()=>gradePending(...args))}
-function openPending(preRecall=false,confidence=null){
- const p=readPending();if(!p||preview)return null;if(!p.opened){const s=loadState(),old=s.records[p.source.key],now=Date.now();if(s.receipts.includes(p.id))return null;
- // If a copied tab has already opened the same receipt, do not count an
- // additional exposure or make a retroactive unaided-recall claim.
- const openedReceipts=s.openedReceipts||(s.openedReceipts=[]);const wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-(old.lastGradeAt||old.last)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
- if(!wasOpened){CORE.noteOpen(s,p.source,now);openedReceipts.push(p.id);s.openedReceipts=openedReceipts.slice(-400);if(!saveState(s))return null}
- p.opened=true;p.openedAt=now;savePending(p);}return p.source.url;
+function finishGrade(change){change.p.graded=true;savePending(change.p);return change.r}
+function gradePending(...args){if(expandedActive())return null;const s=loadState(),change=gradeChange(s,...args);if(!change||!saveState(s))return null;return finishGrade(change)}
+function gradePendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return gradePending(...args);return expandedRead().then(async ({state,revision})=>{const change=gradeChange(state,...args);if(!change)return null;await expandedWrite(state,revision,[change.r.key]);return finishGrade(change)})})}
+function openChange(s,preRecall=false,confidence=null){
+ const p=readPending();if(!p||preview)return null;if(p.opened)return {p,write:false};const old=s.records[p.source.key],now=Date.now();if(s.receipts.includes(p.id))return null;
+ const openedReceipts=s.openedReceipts||(s.openedReceipts=[]),wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-(old.lastGradeAt||old.last)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
+ if(!wasOpened){CORE.noteOpen(s,p.source,now);openedReceipts.push(p.id);s.openedReceipts=openedReceipts.slice(-400)}
+ p.opened=true;p.openedAt=now;return {p,write:!wasOpened};
 }
-function openPendingLocked(...args){return withStateLock(()=>openPending(...args))}
-function skipPending(unavailable=false){
- const p=readPending();if(!p||preview||p.graded)return false;const s=loadState();if(s.receipts.includes(p.id)){p.graded=true;savePending(p);return false}if(unavailable){if(p.source.gradable!==false)CORE.markUnavailable(s,p.source);else s.stats.unavailable++;}else s.stats.skipped++;
- s.receipts.push(p.id);s.receipts=s.receipts.slice(-400);if(!saveState(s))return false;p.graded=true;savePending(p);return true;
-}
-function skipPendingLocked(...args){return withStateLock(()=>skipPending(...args))}
-window.AISRS=Object.freeze({localStorage:local,sessionStorage:session,indexedDB:db,routeURL:raw=>mapURL(raw).url,replace:raw=>navigate(raw,true),assign:raw=>navigate(raw,false),open,deliver,registryPick,choosePath,choosePathLocked,newRun,getRun,readPending,savePending,loadState,saveState,updateState,withStateLock,gradePending,gradePendingLocked,openPending,openPendingLocked,skipPending,skipPendingLocked,showError,preview,root:ROOT.href,version:1});
+function finishOpen(change){savePending(change.p);return change.p.source.url}
+function openPending(...args){if(expandedActive())return null;const s=loadState(),change=openChange(s,...args);if(!change||change.write&&!saveState(s))return null;return finishOpen(change)}
+function openPendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return openPending(...args);return expandedRead().then(async ({state,revision})=>{const change=openChange(state,...args);if(!change)return null;if(change.write)await expandedWrite(state,revision,change.p.source.gradable===false?[]:[change.p.source.key]);return finishOpen(change)})})}
+function skipChange(s,unavailable=false){const p=readPending();if(!p||preview||p.graded)return null;if(s.receipts.includes(p.id)){p.graded=true;savePending(p);return null}if(unavailable){if(p.source.gradable!==false)CORE.markUnavailable(s,p.source);else s.stats.unavailable++;}else s.stats.skipped++;s.receipts.push(p.id);s.receipts=s.receipts.slice(-400);return p}
+function finishSkip(p){p.graded=true;savePending(p);return true}
+function skipPending(...args){if(expandedActive())return false;const s=loadState(),p=skipChange(s,...args);if(!p||!saveState(s))return false;return finishSkip(p)}
+function skipPendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return skipPending(...args);return expandedRead().then(async ({state,revision})=>{const p=skipChange(state,...args);if(!p)return false;await expandedWrite(state,revision,args[0]&&p.source.gradable!==false?[p.source.key]:[]);return finishSkip(p)})})}
+window.AISRS=Object.freeze({localStorage:local,sessionStorage:session,indexedDB:db,routeURL:raw=>mapURL(raw).url,replace:raw=>navigate(raw,true),assign:raw=>navigate(raw,false),open,deliver,registryPick,choosePath,choosePathLocked,newRun,getRun,readPending,savePending,loadState,loadStateAsync,saveState,updateState,withStateLock,storageMode,enableExpanded,gradePending,gradePendingLocked,openPending,openPendingLocked,skipPending,skipPendingLocked,showError,preview,root:ROOT.href,version:1});
 // All anchors generated after startup are normalized when clicked. No hidden navigation or network collection.
 document.addEventListener('click',e=>{const a=e.target?.closest?.('a[href]');if(!a||a.hasAttribute('download')||a.getAttribute('href')?.startsWith('#'))return;const r=mapURL(a.href);if(r.kind==='ai'){a.href=carry(r.url)}else if(r.kind==='unknown-local'){e.preventDefault();showError('That local path was not audited for AI routing.',r.url)}},true);
 })();
