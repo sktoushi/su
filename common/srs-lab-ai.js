@@ -21,7 +21,7 @@ function buildQueue(cards,opts={},rng=C.randomUnit,now=Date.now()){
 }
 function eventSample(cards,now){const out=[];for(const c of cards)for(const e of (Array.isArray(c.history)?c.history:[]).slice(-128)){if(e.aiEvidence==='delayed'&&e.at>=now-60*C.DAY&&e.at<=now&&Number.isFinite(e.aiPrediction)&&C.GRADES.includes(e.grade))out.push({id:e.aiReceipt||String(c.id)+':'+e.at,key:'lab-card:'+String(c.id),at:e.at,grade:e.grade,evidence:'delayed',predicted:e.aiPrediction,lagRatio:typeof e.aiLagRatio==='number'?e.aiLagRatio:null})}return out.sort((a,b)=>a.at-b.at).slice(-512)}
 function reviseCard(old,q,a,tags,sourceText,now){
- if(!old)return null;const changed=old.q!==q||old.a!==a;return {...old,q,a,tags,source:sourceText,updated:now,...(changed?{aiRevision:revision(old)+1,aiActiveReps:0,aiActiveLapses:0,aiStability:0,aiDifficulty:5,aiRateScale:1,interval:0,state:'learning',step:0,due:now}:{} )};
+ if(!old)return null;const changed=old.q!==q||old.a!==a;return {...old,q,a,tags,source:sourceText,updated:now,...(changed?{aiRevision:revision(old)+1,aiActiveReps:0,aiActiveLapses:0,aiStability:0,aiScheduleAt:0,aiDifficulty:5,aiRateScale:1,interval:0,state:'learning',step:0,due:now}:{} )};
 }
 function cardVersion(c){const h=Array.isArray(c.history)?c.history:[];return JSON.stringify([c.id,c.q,c.a,c.updated||0,h.length,h.at(-1)?.at||0,revision(c)])}
 function schedule(card,value,opts={}){
@@ -29,13 +29,13 @@ function schedule(card,value,opts={}){
  if(!card||!C.GRADES.includes(value)||!Number.isFinite(revealedAt)||revealedAt>now||typeof receipt!=='string'||!receipt||(Array.isArray(card.history)?card.history:[]).some(h=>h.aiReceipt===receipt))return null;
  const active=activeHistory(card),last=active.at(-1),reps=activeReps(card),state=C.newState();
  state.prefs.targetRetention=Math.min(.95,Math.max(.85,finite(opts.targetRetention,.9)));state.events=Array.isArray(opts.events)?opts.events.slice(-512):[];
- const rec=C.noteOpen(state,source,now);const lastAt=last?.at??0,priorInterval=Math.max(0,last?finite(last.due)-last.at:finite(card.interval)*C.DAY);
- Object.assign(rec,{last:lastAt||now,lastGradeAt:lastAt,interval:priorInterval,stability:Math.max(0,finite(card.aiStability,priorInterval||C.DAY)),difficulty:Math.min(10,Math.max(1,finite(card.aiDifficulty,5))),rateScale:Math.min(1.25,Math.max(.80,finite(card.aiRateScale,1))),ease:Math.min(3.2,Math.max(1.3,finite(card.ease,2.3))),reviews:reps,lapses:Math.max(0,finite(card.aiActiveLapses,finite(card.lapses))),due:finite(card.due,now)});
+ const rec=C.noteOpen(state,source,now);const lastAt=last?.at??0,priorInterval=Math.max(0,finite(card.interval)*C.DAY||(last?finite(last.due)-last.at:0));
+ Object.assign(rec,{last:lastAt||now,lastGradeAt:lastAt,lastScheduleAt:Math.min(lastAt,finite(card.aiScheduleAt,lastAt)||lastAt),interval:priorInterval,stability:Math.max(0,finite(card.aiStability,priorInterval||C.DAY)),difficulty:Math.min(10,Math.max(1,finite(card.aiDifficulty,5))),rateScale:Math.min(1.25,Math.max(.80,finite(card.aiRateScale,1))),ease:Math.min(3.2,Math.max(1.3,finite(card.ease,2.3))),reviews:reps,lapses:Math.max(0,finite(card.aiActiveLapses,finite(card.lapses))),due:finite(card.due,now)});
  const evidence=opts.attempted&&reps>0&&lastAt>0&&revealedAt-lastAt>=10*C.MINUTE?'delayed':'study';
- const prediction=evidence==='delayed'?C.prediction(rec,revealedAt):null,next=C.grade(state,source,value,receipt,now,evidence);
+ const prediction=evidence==='delayed'&&!(rec.lastGradeAt>rec.lastScheduleAt)?C.prediction(rec,revealedAt):null,next=C.grade(state,source,value,receipt,now,evidence);
  if(!next)return null;
  const history=[...(Array.isArray(card.history)?card.history:[]),{at:now,grade:value,due:next.due,aiEvidence:next.lastEvidence,aiPrediction:prediction,aiLagRatio:state.events.at(-1)?.lagRatio??null,aiReceipt:receipt,aiRevision:revision(card)}];
- return {...card,updated:now,history,reps:Math.max(0,finite(card.reps))+1,lapses:Math.max(0,finite(card.lapses))+(value==='again'?1:0),aiActiveLapses:next.lapses,due:next.due,interval:next.interval/C.DAY,ease:next.ease,state:['again','hard'].includes(value)?'learning':'review',step:value==='hard'?1:0,aiRevision:revision(card),aiActiveReps:reps+1,aiStability:next.stability,aiDifficulty:next.difficulty,aiRateScale:next.rateScale};
+ return {...card,updated:now,history,reps:Math.max(0,finite(card.reps))+1,lapses:Math.max(0,finite(card.lapses))+(value==='again'?1:0),aiActiveLapses:next.lapses,due:next.due,interval:next.interval/C.DAY,ease:next.ease,state:['again','hard'].includes(value)?'learning':'review',step:value==='hard'?1:0,aiRevision:revision(card),aiActiveReps:reps+1,aiStability:next.stability,aiScheduleAt:next.lastScheduleAt,aiDifficulty:next.difficulty,aiRateScale:next.rateScale};
 }
 function mergeCard(current,incoming){
  if(!incoming||typeof incoming.id!=='string'||!incoming.id||incoming.id.length>180||typeof incoming.q!=='string'||typeof incoming.a!=='string'||!incoming.q.trim()||!incoming.a.trim())return {card:current||null,conflict:true};
