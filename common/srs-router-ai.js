@@ -2,6 +2,16 @@
 (function(){'use strict';
 const CORE=window.SRSCore, MAP=window.SRS_ROUTE_MAP, SCRIPT=document.currentScript.src, ROOT=new URL('../',SCRIPT), ROOT_PATH=ROOT.pathname, PREFIX='srs-ai-v1:', STATE_KEY=PREFIX+'learning',MODE_KEY=PREFIX+'learning-storage-mode',EXPANDED_DB='learning-expanded-v1', SESSION_KEY=PREFIX+'run', PENDING_KEY=PREFIX+'pending',STUDY_PREFIX=PREFIX+'study-session:',STUDY_LIST=PREFIX+'study-sessions',RECEIPT_LIST_KEY=PREFIX+'receipts-in-tab',RECEIPT_PREFIX=PREFIX+'receipt:';
 const params=new URLSearchParams(location.search), preview=params.get('preview')==='1';
+// Only legacy-derived AI pages need this color-only theme; shared UI pages
+// have their own palette. Never style legacy pages or change route behavior.
+function installCloneTheme(){
+ if(!location.pathname.endsWith('-ai.html')||!document.documentElement||!document.head||typeof document.createElement!=='function'||typeof document.querySelector!=='function')return;
+ if(document.querySelector('link[href*="common/srs-ui-ai.css"],link[data-srs-ai-clone-theme]'))return;
+ const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('common/srs-route-dark.css?v=20270102-35',ROOT).href;link.setAttribute('data-srs-ai-clone-theme','');
+ document.documentElement.setAttribute('data-srs-ai-clone-theme','');document.head.append(link);
+}
+try{installCloneTheme()}catch{/* Styling is optional; navigation must stay functional. */}
+
 function safeStorage(name){try{return window[name]}catch{return null}}
 const nativeLocal=safeStorage('localStorage'),nativeSession=safeStorage('sessionStorage');
 const mem=new Map();
