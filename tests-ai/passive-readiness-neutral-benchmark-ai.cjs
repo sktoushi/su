@@ -1,0 +1,5 @@
+const C=require('../common/srs-engine-ai.js'),B=require(require('node:path').resolve(process.argv[2])),assert=require('node:assert/strict'),T=1700000000000,D=C.DAY;
+const cfg={repositories:{stash1:{username:'example',issueEndNumber:1500},stash2:{username:'example',issueEndNumber:1000}}};
+function rng(seed){let x=seed>>>0;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/2**32)}
+const s=C.newState();for(let i=1;i<=120;i++){const u=C.identify('https://github.com/example/stash'+(i%2+1)+'/issues/'+i);C.noteOpen(s,u,T-(i%20+1)*D);if(i%3===0)C.noteOpen(s,u,T-(i%20)*D);if(i%4===0){const r=C.grade(s,u,'good','seed'+i,T-D,'study');r.due=T}}
+const before=JSON.stringify(s),summary=C.passiveReadiness(s,T);for(let i=0;i<3000;i++){const options={association:i%2===0},a=B.pickRegistry(cfg,'repositories',s,options,rng(i+3310),T),b=C.pickRegistry(cfg,'repositories',s,options,rng(i+3310),T);assert.deepEqual(a,b)}assert.equal(JSON.stringify(s),before);console.log(JSON.stringify({kind:'synthetic local diagnostic without algorithm changes',pairedDraws:3000,exactDestinations:true,stateUnchanged:true,summary},null,2));

@@ -1,0 +1,21 @@
+{
+  "kind": "synthetic local diagnostic without algorithm changes",
+  "pairedDraws": 3000,
+  "exactDestinations": true,
+  "stateUnchanged": true,
+  "summary": {
+    "opened": 90,
+    "spaced": 30,
+    "ready": 86,
+    "timely": 2,
+    "older": 84,
+    "upcoming7d": 4,
+    "stages": [
+      60,
+      30,
+      0,
+      0,
+      0
+    ]
+  }
+}
