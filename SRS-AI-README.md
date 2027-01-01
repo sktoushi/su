@@ -239,3 +239,6 @@ Internal synchronous read-only registry/explicit selectors can use a verified re
 
 ### Passive readiness, not mastery
 The local dashboard separates actual stable ungraded openings, two or more witnessed spaced encounters, eligible passive revisits, newly eligible vs older opportunities, and upcoming seven-day openings from recall performance. Counts describe the browser's saved evidence, not the registry's full corpus or measured ability. The diagnostic does not change any selection weight.
+
+### Paired review-share sensitivity (benchmark only)
+The synthetic 21-day workload accepts separate seed, initial memory strength, single/grouped fixture, and candidate review-share parameters, and reports paired differences and approximate 95% t intervals. Identical-engine controls produce zero differences. Lower/higher review shares trade breadth against explicit recall; independent synthetic trials do not establish a generally superior default. No experimental weight was deployed. The existing preference remains unchanged; these are simulated outcomes, not observed user cognition.
