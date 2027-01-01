@@ -149,16 +149,22 @@ function prediction(r,now=Date.now()){
  return clamp(Math.exp(Math.log(.9)*elapsed/S*clamp(finite(r.rateScale,1),.80,1.25)),.001,1);
 }
 function calibration(state,now=Date.now()){
- const e=(state.events||[]).filter(x=>x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY).slice(-80);
- if(!e.length)return {n:0,actual:null,predicted:null,brier:null,factor:1};
- let actual=0,predicted=0,brier=0;
- for(const x of e){const y=Number(x.grade==='good'||x.grade==='easy');actual+=y;predicted+=x.predicted;brier+=(x.predicted-y)**2}
+ const observations=(state.events||[]).filter(x=>x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY);
+ // Forced routes still grade the individual item, but cannot bias the
+ // archive-wide model. Cap each distinct source at four observations.
+ const forcedExcluded=observations.filter(x=>x.routeForced).length;
+ const e=observations.filter(x=>!x.routeForced).sort((a,b)=>a.at-b.at).slice(-80);
+ if(!e.length)return {n:0,sources:0,effective:0,forcedExcluded,actual:null,predicted:null,brier:null,factor:1};
+ let actual=0,predicted=0,brier=0,weightedError=0,effective=0;
+ const counts=new Map();
+ for(const x of e)counts.set(x.key,(counts.get(x.key)||0)+1);
+ for(const x of e){const y=Number(x.grade==='good'||x.grade==='easy'),w=Math.min(1,4/counts.get(x.key));actual+=y;predicted+=x.predicted;brier+=(x.predicted-y)**2;weightedError+=w*(y-x.predicted);effective+=w}
  actual/=e.length;predicted/=e.length;brier/=e.length;
- // Shrink calibration correction toward 1 until there is evidence; bounded and
- // slowly varying. A self-rating remains noisy, never independent proficiency.
- const confidence=Math.min(1,Math.max(0,(e.length-12)/35));
- const factor=clamp(1+confidence*(actual-predicted)*.38,.82,1.08);
- return {n:e.length,actual,predicted,brier,factor};
+ // Raw descriptive metrics remain transparent. Only diverse, source-balanced
+ // evidence can adjust the fallback interval, with no correction from one card.
+ const confidence=clamp((effective-12)/35,0,1)*clamp((counts.size-3)/5,0,1);
+ const factor=clamp(1+confidence*(weightedError/effective)*.38,.82,1.08);
+ return {n:e.length,sources:counts.size,effective,forcedExcluded,actual,predicted,brier,factor};
 }
 function selfCalibration(state,now=Date.now()){
  const events=(state.events||[]).filter(e=>e.evidence==='delayed'&&validConfidence(e.confidence)!==null&&e.at<=now&&e.at>=now-60*DAY);
@@ -199,7 +205,7 @@ function curveFit(rows,prior=1,{minSample=36,scope='global',maxAdjustment=.25}={
  return {...base,...support,holdoutN:test.length,baselineBrier:baseline,validatedBrier:valid,accepted,scale:accepted?candidate:prior};
 }
 function forgettingCurve(state,now=Date.now(),family=null){
- const rows=(state.events||[]).filter(e=>e.evidence==='delayed'&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
+ const rows=(state.events||[]).filter(e=>e.evidence==='delayed'&&!e.routeForced&&typeof e.lagRatio==='number'&&Number.isFinite(e.lagRatio)&&e.lagRatio>=0&&e.at<=now&&now-e.at<=60*DAY).sort((a,b)=>a.at-b.at).slice(-140);
  const globalFit=curveFit(rows,1);
  if(!family)return globalFit;
  const local=rows.filter(e=>state.records[e.key]?.family===family);
