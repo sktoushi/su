@@ -9,3 +9,15 @@
 .share-line label{font-weight:650;display:block;color:var(--accent)}
 .share-line select{flex:1 1 120px;min-width:0}
 .checkbox-row{display:flex;align-items:center;gap:.7rem}.checkbox-row input[type=checkbox]{width:1.2rem;height:1.2rem;min-width:1.2rem;accent-color:#75d7d1;margin:0;padding:0}
+
+/* Mobile-first session controls and feedback: no forced full-height dashboard. */
+.session-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.session-fields label,.panel>label:not(.checkbox-row){display:block;margin:.35rem 0;color:var(--muted)}
+.session-fields input,.session-fields select{min-height:46px}
+details.panel>summary{font-weight:650;font-size:1.06rem;min-height:28px}
+details.panel[open]>summary{margin-bottom:1rem}
+#rubric-inputs{display:grid;gap:.75rem;margin:.8rem 0}
+#grade-result:empty,#quick-status:empty{display:none}
+#grade-next{width:100%;margin:.35rem 0 .7rem}
+#answer-key-details textarea{min-height:115px}
+@media(max-width:480px){.session-fields{grid-template-columns:1fr}.metric{min-width:0}.metric strong{font-size:1.15rem}.grade button{min-height:70px}}
