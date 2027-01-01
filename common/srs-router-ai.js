@@ -124,6 +124,7 @@ function deliver(raw,options={}){
   const soundAnchor=hint&&CORE.recentAssociationAnchor?.(state,now)?.key===anchor?.key&&CORE.successfulAssociationAnchor?.(state,anchor,now);
   const association=soundAnchor&&CORE.ordinaryDueEligible?.(state,candidate,now)?CORE.associationContext(anchor,candidate):null;let verifiedAssociation=association&&association.kind===hint?.kind?association:null;
   if(!verifiedAssociation&&!hint&&options.reason==='new-or-ungraded'&&allow&&typeof CORE.discoveryBridge==='function')verifiedAssociation=CORE.discoveryBridge(state,source);
+  if(verifiedAssociation&&CORE.associationPairSeen?.(state,verifiedAssociation.anchorKey,source.key,now))verifiedAssociation=null;
   let reason=options.reason||'legacy-derived candidate';
   if(reason==='association-review'&&!verifiedAssociation)reason='due-review';
   if(reason==='passive-revisit'&&(!allow||!CORE.passiveRevisitEligible?.(candidate,state,now)))reason=candidate?.reviews>0?(CORE.reviewPriority(candidate,now)>0?'due-review':'early-practice'):candidate?.exposures>0?'exploration-revisit':'new-or-ungraded';
@@ -132,7 +133,7 @@ function deliver(raw,options={}){
   const receipt={id:runId(),source,association:verifiedAssociation,reason,profile:options.profile||null,reviewMode:options.reviewMode||null,eligible:options.eligible??null,due:options.due??null,run,created:Date.now(),opened:false,graded:false};
   if(!rememberReceipt(receipt)){navigationQueued=false;return showError('Session storage is unavailable; no source URL was saved or sent.',raw)}
   const finish=()=>{const next=new URL('srs-review-ai.html',ROOT);next.searchParams.set('receipt',receipt.id);if(preview)next.searchParams.set('preview','1');return hardNavigate(next.href,true)};
-  if(!preview){if(typeof CORE.notePresented==='function')CORE.notePresented(state,source);else state.stats.presented++;if(revision!==null)return expandedWrite(state,revision,[]).then(finish);if(!saveState(state)){navigationQueued=false;return showError(stateError||'Learning state could not be saved; open the source manually.',raw)}}
+  if(!preview){if(typeof CORE.notePresented==='function')CORE.notePresented(state,source);else state.stats.presented++;if(verifiedAssociation&&allow)CORE.noteAssociationPair?.(state,verifiedAssociation.anchorKey,source.key,now);if(revision!==null)return expandedWrite(state,revision,[]).then(finish);if(!saveState(state)){navigationQueued=false;return showError(stateError||'Learning state could not be saved; open the source manually.',raw)}}
   return finish();
  };
  const work=()=>expandedActive()?expandedRead().then(({state,revision})=>commit(state,revision)):commit(loadState());

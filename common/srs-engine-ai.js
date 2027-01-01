@@ -38,10 +38,33 @@ function randomUnit(crypto=globalThis.crypto){const w=new Uint32Array(2);crypto.
 function randomInt(bound,crypto=globalThis.crypto){if(!Number.isSafeInteger(bound)||bound<1||bound>0x100000000)throw RangeError('Invalid random bound');let w=new Uint32Array(1),limit=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(w)}while(w[0]>=limit);return w[0]%bound}
 function weightedPick(items,rng=randomUnit){const a=items.filter(x=>finite(x.weight)>0),total=a.reduce((sum,x)=>sum+finite(x.weight),0);if(!a.length||!Number.isFinite(total)||total<=0)return null;let p=clamp(rng(),0,1-Number.EPSILON)*total;for(const x of a){p-=finite(x.weight);if(p<0)return x.value}return a[a.length-1].value}
 function stateCapacity(state){return state?.capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS}
-function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],skipTimes:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],routeDraws:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
+function newState(capacity=MAX_RECORDS){return {version:VERSION,capacity:capacity===EXPANDED_RECORDS?EXPANDED_RECORDS:MAX_RECORDS,records:{},recent:[],recentPresented:[],presentationTimes:[],skipTimes:[],associationPairs:[],receipts:[],openedReceipts:[],events:[],versionPicks:{},recentVersions:[],routeDraws:[],familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
 function cleanPresentationTimes(rows){
  const newest=new Map();if(Array.isArray(rows))for(const row of rows.slice(-256)){if(!row||typeof row.key!=='string'||row.key.length>1500||identify(row.key)?.key!==row.key||!Number.isFinite(row.at)||row.at<0)continue;newest.set(row.key,Math.max(newest.get(row.key)||0,row.at))}
  return [...newest].map(([key,at])=>({key,at})).sort((a,b)=>a.at-b.at).slice(-RECENT_LIMIT);
+}
+// This history records displayed optional comparisons, never grades. It is
+// deliberately device-local and bounded; unordered keys suppress reversals.
+const ASSOCIATION_COOLDOWN=7*DAY;
+function comparisonPairId(a,b){return JSON.stringify([a,b].sort())}
+function cleanAssociationPairs(rows){
+ const latest=new Map();
+ if(Array.isArray(rows))for(const x of rows.slice(-256)){
+   if(!x||typeof x.a!=='string'||typeof x.b!=='string'||x.a===x.b||!Number.isFinite(x.at)||x.at<0||!identify(x.a)?.gradable||!identify(x.b)?.gradable||identify(x.a)?.key!==x.a||identify(x.b)?.key!==x.b)continue;
+   const id=comparisonPairId(x.a,x.b),old=latest.get(id);
+   if(!old||old.at<x.at){const [a,b]=[x.a,x.b].sort();latest.set(id,{a,b,at:x.at})}
+ }
+ return [...latest.values()].sort((a,b)=>a.at-b.at).slice(-64);
+}
+function recentAssociationPairSet(state,now=Date.now()){
+ return new Set((state.associationPairs||[]).filter(x=>x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN).map(x=>comparisonPairId(x.a,x.b)));
+}
+function associationPairSeen(state,a,b,now=Date.now()){
+ return !a||!b||a===b||recentAssociationPairSet(state,now).has(comparisonPairId(a,b));
+}
+function noteAssociationPair(state,a,b,now=Date.now()){
+ if(associationPairSeen(state,a,b,now)||!identify(a)?.gradable||!identify(b)?.gradable||identify(a)?.key!==a||identify(b)?.key!==b||!Number.isFinite(now)||now<0)return false;
+ state.associationPairs=cleanAssociationPairs([...(state.associationPairs||[]),{a,b,at:now}]);return true;
 }
 function cleanRouteDraws(rows){
  const unique=new Map();if(Array.isArray(rows))for(const e of rows.slice(-384)){if(!e||!validReceipt(e.id)||validRoute(e.max)===null||validRoute(e.version)===null||e.version>e.max||typeof e.at!=='number'||!Number.isFinite(e.at)||e.at<0||unique.has(e.id))continue;unique.set(e.id,{id:e.id,at:e.at,max:e.max,version:e.version})}
@@ -62,6 +85,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500&&identify(x)?.key===x).slice(-RECENT_LIMIT):[];
  s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
  s.skipTimes=cleanPresentationTimes(raw.skipTimes).filter(x=>identify(x.key)?.gradable);
+ s.associationPairs=cleanAssociationPairs(raw.associationPairs);
  s.recentVersions=Array.isArray(raw.recentVersions)?raw.recentVersions.filter(x=>Number.isInteger(x)&&x>=1&&x<=11).slice(-8):[];
  s.routeDraws=cleanRouteDraws(raw.routeDraws);
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(validReceipt).slice(-400):[];
@@ -77,7 +101,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
 function backupState(state,includePersonal=false,now=Date.now()){
  const s=sanitizeState(state,stateCapacity(state));
  // Transient postponements are device-local, not portable learning evidence.
- s.skipTimes=[];
+ s.skipTimes=[];s.associationPairs=[];
  if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';r.personalEditedAt={};}
  return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
 }
@@ -94,7 +118,7 @@ function mergeBackup(current,backup){
  }
  if(Object.values(merged.records).filter(r=>r.reviews>0).length>capacity)throw Error('Merged backup would exceed the graded-record limit. No records were discarded or merged.');
  merged.events=[...new Map([...(a.events||[]),...(b.events||[])].sort((x,y)=>x.at-y.at).map(e=>[e.id,e])).values()].slice(-512);
- merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;
+ merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;merged.associationPairs=a.associationPairs;
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
  merged.recentVersions=[...b.recentVersions,...a.recentVersions].slice(-8);
@@ -611,15 +635,15 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  if(anchor){
   if(!successfulAssociationAnchor(state,anchor,now))return null;
   const hint=discoveryAssociationContext(anchor,source,current);
-  if(hint)return rng()<.18?hint:null;
+  if(hint&&!associationPairSeen(state,hint.anchorKey,source.key,now))return rng()<.18?hint:null;
  }
  // With no suitable immediate bridge, use a smaller discovery-only chance
  // to revisit an independently successful older source without a new grade.
- const seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
+ const shown=recentAssociationPairSet(state,now),seen=new Set(),postponed=new Set((state.skipTimes||[]).filter(x=>x.at<=now&&now-x.at<SKIP_DELAY).map(x=>x.key)),older=[];
  for(const e of (state.events||[])){
   const age=now-e.at;if(e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
   const r=state.records[e.key];if(!r||r.lastGradeAt!==e.at||r.last>now-DAY||r.blockedUntil>now||postponed.has(r.key))continue;
-  const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint)continue;
+  const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint||shown.has(comparisonPairId(hint.anchorKey,source.key)))continue;
   seen.add(e.key);older.push({value:hint,weight:1+Math.min(2,age/(7*DAY))});
  }
  return older.length&&rng()<.10?weightedPick(older,rng):null;
@@ -638,10 +662,10 @@ function passiveAssociationContext(state,anchor,source,target,now=Date.now()){
 function passiveComparisonBridge(state,source,now=Date.now(),rng=randomUnit){
  const target=state.records[source?.key];
  if(!passiveRevisitEligible(target,state,now)||rng()>=.20)return null;
- const choices=[];
+ const choices=[],shown=recentAssociationPairSet(state,now);
  for(const anchor of Object.values(state.records)){
   const hint=passiveAssociationContext(state,anchor,source,target,now);
-  if(hint)choices.push({value:hint,weight:1+Math.min(2,(now-anchor.last)/(14*DAY))});
+  if(hint&&!shown.has(comparisonPairId(hint.anchorKey,source.key)))choices.push({value:hint,weight:1+Math.min(2,(now-anchor.last)/(14*DAY))});
  }
  return weightedPick(choices,rng);
 }
@@ -651,7 +675,7 @@ function pickAssociationDue(due,state,rng,now){
  const prior=(state.events||[]).slice(-24).map(e=>e.key),pairs=new Set();
  for(let i=1;i<prior.length;i++)if(prior[i]!==prior[i-1])pairs.add(JSON.stringify([prior[i],prior[i-1]].sort()));
  const rows=due.map(record=>({record,association:associationContext(anchor,record)})).filter(x=>x.association);
- const fresh=rows.filter(x=>!pairs.has(JSON.stringify([anchor.key,x.record.key].sort())));
+ const shown=recentAssociationPairSet(state,now),fresh=rows.filter(x=>!pairs.has(comparisonPairId(anchor.key,x.record.key))&&!shown.has(comparisonPairId(anchor.key,x.record.key)));
  if(!fresh.length||rng()>=.25)return null;
  // Prefer explicit user labels, then diverse source families. The
  // comparison itself is a mental prompt, never a relationship assertion.
@@ -795,5 +819,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveAssociationContext,passiveComparisonBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveAssociationContext,passiveComparisonBridge,associationPairSeen,noteAssociationPair,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
