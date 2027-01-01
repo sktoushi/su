@@ -100,6 +100,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
  s.presentationTimes=cleanPresentationTimes(raw.presentationTimes);
  s.skipTimes=cleanPresentationTimes(raw.skipTimes).filter(x=>identify(x.key)?.gradable);
  s.associationPairs=cleanAssociationPairs(raw.associationPairs);
+ const feedback=cleanComparisonFeedback(raw.comparisonFeedback);if(feedback.length)s.comparisonFeedback=feedback;
  s.recentVersions=Array.isArray(raw.recentVersions)?raw.recentVersions.filter(x=>Number.isInteger(x)&&x>=1&&x<=11).slice(-8):[];
  s.routeDraws=cleanRouteDraws(raw.routeDraws);
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(validReceipt).slice(-400):[];
@@ -119,7 +120,7 @@ function sanitizeState(raw,capacity=MAX_RECORDS){let s=newState(capacity);if(!ra
 function backupState(state,includePersonal=false,now=Date.now()){
  const s=sanitizeState(state,stateCapacity(state));
  // Transient postponements are device-local, not portable learning evidence.
- s.skipTimes=[];s.associationPairs=[];
+ s.skipTimes=[];s.associationPairs=[];delete s.comparisonFeedback;
  if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';r.personalEditedAt={};}
  return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
 }
@@ -139,7 +140,7 @@ function mergeBackup(current,backup){
  // Receipt identity is immutable: an existing local receipt wins a conflicting
  // imported payload. Order by actual time before trimming the bounded window.
  merged.events=[...new Map([...(b.events||[]),...(a.events||[])].map(e=>[e.id,e])).values()].sort((x,y)=>x.at-y.at).slice(-512);
- merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;merged.associationPairs=a.associationPairs;
+ merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;merged.associationPairs=a.associationPairs;if(a.comparisonFeedback?.length)merged.comparisonFeedback=a.comparisonFeedback;
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
  merged.recentVersions=[...b.recentVersions,...a.recentVersions].slice(-8);
@@ -784,9 +785,42 @@ const COMPARISON_PROMPTS={
  counterexample:'What counterexample would show that the apparent connection is misleading?',
  implication:'If either idea is true, what practical consequence follows? Is that consequence shared?'
 };
+const COMPARISON_KINDS=['discovery','spaced-discovery','passive-discovery','passive-connection','transfer','contrast','variety'];
+function cleanComparisonFeedback(rows){
+ const latest=new Map();
+ if(Array.isArray(rows))for(const x of rows.slice(-256)){
+  if(!x||!validReceipt(x.id)||!COMPARISON_KINDS.includes(x.kind)||!Object.prototype.hasOwnProperty.call(COMPARISON_PROMPTS,x.prompt)||!['helpful','no-link'].includes(x.vote)||!Number.isFinite(x.at)||x.at<0||x.anchor===x.target||!identify(x.anchor)?.gradable||!identify(x.target)?.gradable||identify(x.anchor)?.key!==x.anchor||identify(x.target)?.key!==x.target)continue;
+  const prev=latest.get(x.id);if(!prev||x.at>=prev.at)latest.set(x.id,{id:x.id,kind:x.kind,prompt:x.prompt,vote:x.vote,at:x.at,anchor:x.anchor,target:x.target});
+ }
+ return [...latest.values()].sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)).slice(-64);
+}
+function noteComparisonFeedback(state,hint,target,prompt,vote,id,now=Date.now()){
+ const rows=cleanComparisonFeedback(state.comparisonFeedback),old=rows.find(x=>x.id===id);
+ if(old&&(old.anchor!==hint?.anchorKey||old.target!==target||old.kind!==hint?.kind||old.prompt!==prompt||old.at>now||old.vote===vote))return false;
+ const next=cleanComparisonFeedback([...rows,{id,kind:hint?.kind,prompt,vote,at:now,anchor:hint?.anchorKey,target}]);
+ if(!next.some(x=>x.id===id&&x.vote===vote&&x.at===now))return false;
+ state.comparisonFeedback=next;return true;
+}
+function comparisonPromptText(kind,plan){
+ if(!COMPARISON_KINDS.includes(kind)||!Object.prototype.hasOwnProperty.call(COMPARISON_PROMPTS,plan))return null;
+ const label=['passive-connection','passive-discovery'].includes(kind)?'Earlier passive encounter':kind==='spaced-discovery'?'Spaced mental bridge':'Optional mental comparison';
+ return {id:plan,text:label+': '+COMPARISON_PROMPTS[plan]+' No connection is assumed; no writing or rating needed.'};
+}
+// Use only explicit local judgments on distinct unordered pairs, never
+// silence, time spent, clicks or grades. Low support uses a neutral deterministic draw.
+function adaptedComparisonPrompt(state,kind,options,hash,now){
+ // Avalanche the pair hash before indexing so sequential issue numbers
+ // do not concentrate one prompt family through low-bit modulo patterns.
+ hash=Math.imul(hash^(hash>>>16),0x7feb352d);hash=Math.imul(hash^(hash>>>15),0x846ca68b);hash=(hash^(hash>>>16))>>>0;
+ const unit=hash/2**32;
+ const rows=cleanComparisonFeedback(state.comparisonFeedback).filter(x=>x.kind===kind&&options.includes(x.prompt)&&x.at<=now&&x.at>=now-60*DAY);
+ const unique=new Map();for(const x of rows)unique.set(comparisonPairId(x.anchor,x.target),x);
+ if(unique.size<4||new Set([...unique.values()].map(x=>x.prompt)).size<2)return options[Math.min(options.length-1,Math.floor(unit*options.length))];
+ const counts=new Map();for(const x of unique.values()){const n=counts.get(x.prompt)||{n:0,good:0};n.n++;n.good+=Number(x.vote==='helpful');counts.set(x.prompt,n)}
+ return weightedPick(options.map(value=>{const x=counts.get(value)||{n:0,good:0};const posterior=(2+x.good)/(4+x.n);return{value,weight:.75+.5*posterior}}),()=>unit);
+}
 function mentalComparisonPrompt(state,hint,target,source,now=Date.now()){
- const kinds=['discovery','spaced-discovery','passive-discovery','passive-connection','transfer','contrast','variety'];
- if(!hint||!kinds.includes(hint.kind)||typeof hint.anchorKey!=='string'||!source?.gradable||hint.anchorKey===source.key)return null;
+ if(!hint||!COMPARISON_KINDS.includes(hint.kind)||typeof hint.anchorKey!=='string'||!source?.gradable||hint.anchorKey===source.key)return null;
  let plan=null;
  // Only a latest valid nonforced delayed rubric can guide a repair. No
  // optional checkbox means no inference about what is missing.
@@ -797,10 +831,9 @@ function mentalComparisonPrompt(state,hint,target,source,now=Date.now()){
  if(!plan){
   const options=hint.kind==='contrast'?['distinction','boundary','counterexample']:hint.kind==='transfer'?['transfer','mechanism','implication','boundary']:Object.keys(COMPARISON_PROMPTS);
   let hash=2166136261;for(const ch of hint.anchorKey+'|'+source.key+'|'+hint.kind)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
-  plan=options[(hash>>>0)%options.length];
+  plan=adaptedComparisonPrompt(state,hint.kind,options,hash,now);
  }
- const label=['passive-connection','passive-discovery'].includes(hint.kind)?'Earlier passive encounter':hint.kind==='spaced-discovery'?'Spaced mental bridge':'Optional mental comparison';
- return {id:plan,text:label+': '+COMPARISON_PROMPTS[plan]+' No connection is assumed; no writing or rating needed.'};
+ return comparisonPromptText(hint.kind,plan);
 }
 function pickAssociationDue(due,state,rng,now){
  if(due.length<3||due.some(r=>recoveryWindow(r,now)))return null;
@@ -964,5 +997,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,globalDueDecision,remainingReviewShare,reviewGatePrior,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,retryUnavailable,blockedSources,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveDiscoveryBridge,passiveDiscoveryContext,passiveAssociationContext,passiveComparisonBridge,mentalComparisonPrompt,associationPairSeen,noteAssociationPair,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,passiveReadiness,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,globalDueDecision,remainingReviewShare,reviewGatePrior,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,retryUnavailable,blockedSources,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveDiscoveryBridge,passiveDiscoveryContext,passiveAssociationContext,passiveComparisonBridge,mentalComparisonPrompt,comparisonPromptText,noteComparisonFeedback,associationPairSeen,noteAssociationPair,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,passiveReadiness,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
