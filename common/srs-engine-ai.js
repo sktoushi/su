@@ -272,6 +272,22 @@ function versionWeights(max,state,now=Date.now()){
  return {value:row.version,weight:repair*recency/Math.sqrt(1+row.draws)};});
 }
 function pickVersion(max,state,rng=randomUnit,now=Date.now()){return weightedPick(versionWeights(max,state,now),rng)}
+function sanitizeStudySession(raw,now=Date.now()){
+ if(!raw||typeof raw.id!=='string'||!/^[a-z0-9-]{8,80}$/i.test(raw.id)||![5,10,20].includes(raw.goal)||!['mixed','due'].includes(raw.mode)||!Number.isFinite(raw.started)||raw.started>now||now-raw.started>48*60*MINUTE)return null;
+ const seen=Array.isArray(raw.settled)?[...new Set(raw.settled.filter(x=>typeof x==='string'&&x.length<=100))].slice(-128):[];
+ const completed=clamp(Math.floor(finite(raw.completed)),0,raw.goal);
+ return {id:raw.id,goal:raw.goal,mode:raw.mode,max:clamp(Math.floor(finite(raw.max,11)),1,11),started:raw.started,completed,skipped:Math.max(0,Math.floor(finite(raw.skipped))),settled:seen,done:completed>=raw.goal,preview:raw.preview===true};
+}
+function newStudySession(id,goal=10,mode='mixed',max=11,now=Date.now(),preview=false){return sanitizeStudySession({id,goal,mode,max,started:now,completed:0,skipped:0,settled:[],preview},now)}
+function settleStudySession(raw,receipt,kind,now=Date.now()){
+ const s=sanitizeStudySession(raw,now);if(!s||s.done||s.preview||typeof receipt!=='string'||!receipt||s.settled.includes(receipt)||!['grade','skip'].includes(kind))return s;
+ s.settled.push(receipt);s.settled=s.settled.slice(-128);if(kind==='grade')s.completed++;else s.skipped++;s.done=s.completed>=s.goal;return s;
+}
+function pickKnownDue(state,rng=randomUnit,now=Date.now()){
+ const recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);
+ const due=Object.values(state.records).filter(r=>reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE)&&identify(r.key)?.gradable);
+ const picked=selectDue(due,state,now,rng);return picked?{url:picked.record.key,key:picked.record.key,reason:'due-review',reviewMode:picked.mode,group:'known-records',due:due.length}:null;
+}
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.origin!==base.origin&&!(u.hostname==='sktoushi.github.io'&&base.hostname==='sktoushi.github.io'))return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,selfCalibration,comprehensionEvidence,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,rangeIndex,containsIndexed,contains,pickRegistry,pickVersion,versionWeights,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,pickKnownDue,routeLocal};
 });
