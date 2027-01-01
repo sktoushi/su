@@ -305,3 +305,11 @@ test('actual receipt carries a passive comparison only after verified automatic 
   const r=a.readPending();assert.equal(r.source.key,target.key);assert.equal(r.association?.kind,!forced&&!preview?'passive-connection':undefined);assert.equal(r.association?.anchorKey,!forced&&!preview?anchor.key:undefined);assert.equal(a.loadState().stats.graded,0);
  }
 });
+test('actual ordinary receipt records offered pair locally; preview and forced do not write pair history',()=>{
+ const crypto={getRandomValues(a){a.fill(0);return a},randomUUID(){return webcrypto.randomUUID()}};
+ for(const [forced,preview] of [[null,false],[3,false],[null,true]]){
+  const p=page('allv3-ai.html'+(preview?'?preview=1':''),new Store(),new Store(),{crypto}),a=boot(p),C=p.context.SRSCore,s=C.newState(),now=Date.now(),anchor=C.identify('https://github.com/example/stash1/issues/11'),target=C.identify('https://github.com/example/stash2/issues/12');
+  C.noteOpen(s,anchor,now-8*C.DAY);C.noteOpen(s,anchor,now-5*C.DAY);C.noteOpen(s,target,now-2*C.DAY);a.saveState(s);a.newRun({max:11,forced,preview});a.deliver(target.key,{reason:'passive-revisit'});
+  const state=a.loadState();assert.equal(state.associationPairs.length,!forced&&!preview?1:0);assert.equal(C.backupState(state).state.associationPairs.length,0);assert.equal(state.stats.graded,0);
+ }
+});

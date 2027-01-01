@@ -1,0 +1,15 @@
+{
+  "kind": "synthetic repeated pair opportunities; no retention or connection efficacy claim",
+  "seeds": 60,
+  "opportunitiesPerSeed": 150,
+  "baseline": {
+    "cues": 29.12,
+    "repeat": 25.12,
+    "distinct": 4
+  },
+  "candidate": {
+    "cues": 4,
+    "repeat": 0,
+    "distinct": 4
+  }
+}
