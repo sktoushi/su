@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),G=require('./release-guard-ai.cjs');
+const root=path.resolve(__dirname,'..');
+test('full mapped source and clone inventory contains structurally recognizable nonstub files',()=>{const r=G.validateRoutes(f=>fs.readFileSync(path.join(root,f)));assert.equal(r.checked,666);assert.deepEqual(r.errors,[])});
+test('guard detects truncated, plain text and absent route files without altering disk',()=>{const m={files:[{source:'legacy.html',ai:'legacy-ai.html'},{source:'missing.html',ai:'ok.js'}]};const r=G.validateRoutes(f=>{if(f==='missing.html')throw Error();if(f==='legacy.html')return '1\n';if(f==='legacy-ai.html')return 'x'.repeat(200);return '// valid JavaScript\n'.repeat(12)},m);assert.deepEqual(r.errors.map(x=>x.reason),['unexpectedly short mapped file','not recognizable HTML','unreadable mapped file'])});
