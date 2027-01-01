@@ -1,0 +1,32 @@
+{
+  "kind": "synthetic local CPU timing, not browser/phone latency",
+  "rank": [
+    {
+      "n": 50000,
+      "step": 1,
+      "draws": 30000,
+      "baselineMs": 395.109,
+      "candidateMs": 0.648
+    },
+    {
+      "n": 50000,
+      "step": 2,
+      "draws": 30000,
+      "baselineMs": 340.348,
+      "candidateMs": 0.99
+    },
+    {
+      "n": 100,
+      "step": 3,
+      "draws": 30000,
+      "baselineMs": 1.324,
+      "candidateMs": 0.404
+    }
+  ],
+  "endToEnd": {
+    "draws": 40,
+    "allExact": true,
+    "baselineMeanMs": 54.13,
+    "candidateMeanMs": 52.781
+  }
+}
