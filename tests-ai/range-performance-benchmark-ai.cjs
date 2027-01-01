@@ -1,0 +1,13 @@
+// Synthetic throughput/semantic equivalence. Local wall times are not mobile measurements.
+const C=require('../common/srs-engine-ai.js'),path=require('node:path'),B=process.argv[2]?require(path.resolve(process.argv[2])):null,assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
+const T=1700000000000;
+function rng(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296}
+function fixture(n,dueMode="mixed"){const s=C.newState(n===50000?C.EXPANDED_RECORDS:C.MAX_RECORDS),cfg={repositories:{}};for(let f=1;f<=20;f++)cfg.repositories['repo'+f]={username:'example',issueStartNumber:1,issueEndNumber:5000,probabilityBooster:f%5===0?2:1};
+ for(let i=0;i<n;i++){const family='repo'+(1+i%20),num=1+Math.floor(i/20),key=i%9===0?'https://example.invalid/reading/'+i:'https://github.com/example/'+family+'/issues/'+num,source=C.identify(key);s.records[source.key]={key:source.key,family:source.family,last:T-2*C.DAY,lastGradeAt:T-2*C.DAY,lastScheduleAt:T-2*C.DAY,reviews:i%4?1:0,exposures:i%3?1:0,due:(dueMode==='heavy'?i%5!==0:dueMode==='cold'?false:i%7===0)?T-C.MINUTE:T+C.DAY,interval:C.DAY,stability:C.DAY,lapses:0,lastGrade:'good',lastScheduledGrade:'good',blockedUntil:i%53===0?T+C.DAY:0};}
+ return {s,cfg}}
+function draw(E,f,seed,selector){return selector==='global'?E.pickGlobalDue(f.cfg,f.s,rng(seed),T):E.pickRegistry(f.cfg,'repositories',f.s,{association:true,profile:'interleave'},rng(seed),T)}
+function benchmark(n,dueMode='mixed',selector='registry'){const f=fixture(n,dueMode);for(let i=0;i<6;i++){draw(C,f,900+i,selector);if(B)draw(B,f,900+i,selector)}const candidate=[],baseline=[],seeds=Array.from({length:60},(_,i)=>8200+i);
+ for(let i=0;i<seeds.length;i++){const seed=seeds[i],order=i%2?[C,B]:[B,C];let a,b;for(const E of order){if(!E)continue;const start=performance.now(),item=draw(E,f,seed,selector),ms=performance.now()-start;if(E===C){candidate.push(ms);a=item}else{baseline.push(ms);b=item}}if(B)assert.deepEqual(a,b);}
+ const metric=x=>{const sorted=x.slice().sort((a,b)=>a-b);return {mean:Math.round(100*x.reduce((a,b)=>a+b,0)/x.length)/100,p50:Math.round(sorted[Math.floor(x.length*.5)]*100)/100,p95:Math.round(sorted[Math.floor(x.length*.95)]*100)/100}};
+ return {records:n,dueMode,selector,draws:seeds.length,allDrawsExactlyEqual:!!B,baseline:B?metric(baseline):null,candidate:metric(candidate)}}
+console.log(JSON.stringify({kind:'synthetic local throughput and exact deterministic output equivalence',cases:[benchmark(5000),benchmark(50000),benchmark(50000,'cold'),benchmark(50000,'heavy'),benchmark(50000,'mixed','global')]},null,2));

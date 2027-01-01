@@ -1,0 +1,90 @@
+{
+  "kind": "synthetic local throughput and exact deterministic output equivalence",
+  "cases": [
+    {
+      "records": 5000,
+      "dueMode": "mixed",
+      "selector": "registry",
+      "draws": 60,
+      "allDrawsExactlyEqual": true,
+      "baseline": {
+        "mean": 2.9,
+        "p50": 2.71,
+        "p95": 4.14
+      },
+      "candidate": {
+        "mean": 1.69,
+        "p50": 1.55,
+        "p95": 2.98
+      }
+    },
+    {
+      "records": 50000,
+      "dueMode": "mixed",
+      "selector": "registry",
+      "draws": 60,
+      "allDrawsExactlyEqual": true,
+      "baseline": {
+        "mean": 47.44,
+        "p50": 38.86,
+        "p95": 91.2
+      },
+      "candidate": {
+        "mean": 30.75,
+        "p50": 25.35,
+        "p95": 40.83
+      }
+    },
+    {
+      "records": 50000,
+      "dueMode": "cold",
+      "selector": "registry",
+      "draws": 60,
+      "allDrawsExactlyEqual": true,
+      "baseline": {
+        "mean": 86.65,
+        "p50": 78.8,
+        "p95": 124.15
+      },
+      "candidate": {
+        "mean": 45.02,
+        "p50": 37.32,
+        "p95": 85.13
+      }
+    },
+    {
+      "records": 50000,
+      "dueMode": "heavy",
+      "selector": "registry",
+      "draws": 60,
+      "allDrawsExactlyEqual": true,
+      "baseline": {
+        "mean": 46.5,
+        "p50": 44.22,
+        "p95": 58.91
+      },
+      "candidate": {
+        "mean": 39.45,
+        "p50": 37.52,
+        "p95": 57.11
+      }
+    },
+    {
+      "records": 50000,
+      "dueMode": "mixed",
+      "selector": "global",
+      "draws": 60,
+      "allDrawsExactlyEqual": true,
+      "baseline": {
+        "mean": 33.96,
+        "p50": 32.82,
+        "p95": 38.04
+      },
+      "candidate": {
+        "mean": 20.88,
+        "p50": 20.78,
+        "p95": 24.71
+      }
+    }
+  ]
+}
