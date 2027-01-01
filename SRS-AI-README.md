@@ -224,3 +224,6 @@ Recheck current local state under the existing storage lock before labeling an a
 
 ### Passive comparison cue
 At up to 20% of eligible automatic spaced re-exposures, optionally suggest a different collection's ungraded source with two witnessed spaced encounters, last opened 1–60 days ago. The cue is explicitly based on browsing, not independently recalled knowledge or a semantic connection, and is rechecked at receipt/display. No extra destination, writing, rating, or grade.
+
+### Avoid repeated comparison suggestions
+An actually offered comparison pair is remembered in a device-local, validated 64-pair buffer for seven days; reversed pairs count as the same pair. Automatic due/discovery/passive cues skip recently offered pairs, and receipt publication rechecks under its existing lock. The history is excluded from backups and remote backup merges; no new server data, grades or due changes.
