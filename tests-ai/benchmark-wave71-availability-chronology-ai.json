@@ -1,0 +1,6 @@
+{
+  "maturePassiveCases": 1000,
+  "eligibleAtHoldExpiryBefore": 0,
+  "eligibleAtHoldExpiryAfter": 1000,
+  "noMarkControlsExact": 1000
+}
