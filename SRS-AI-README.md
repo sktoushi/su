@@ -242,3 +242,6 @@ The local dashboard separates actual stable ungraded openings, two or more witne
 
 ### Paired review-share sensitivity (benchmark only)
 The synthetic 21-day workload accepts separate seed, initial memory strength, single/grouped fixture, and candidate review-share parameters, and reports paired differences and approximate 95% t intervals. Identical-engine controls produce zero differences. Lower/higher review shares trade breadth against explicit recall; independent synthetic trials do not establish a generally superior default. No experimental weight was deployed. The existing preference remains unchanged; these are simulated outcomes, not observed user cognition.
+
+### Temporal and direct-grade integrity
+Reject invalid or out-of-order timestamps for durable openings, grades and unavailable marks; the actual router also checks for device-clock reversals before creating a source receipt or settling an opening/grade. Direct delayed attempts without an explicit reveal timestamp still require at least ten minutes since the previous grade; shorter attempts are study checks, not independent recall. Valid chronological scheduling remains intact.
