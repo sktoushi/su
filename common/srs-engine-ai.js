@@ -475,6 +475,26 @@ function repeatContext(state,now,passive=false){
  const mayReview=r=>!passiveRecent(r)&&!cooling.has(r.key)&&now-Math.max(r.lastGradeAt||0,r.last||0)>=10*MINUTE;
  return {recent,mayReview,deferred};
 }
+// Passive spaced re-exposure is a small part of ordinary discovery, never a
+// grade or inferred recall. Existing opening counts supply conservative gaps;
+// no new history is stored and a true graded item uses the real due system.
+function passiveRevisitGap(exposures){
+ return [DAY,3*DAY,7*DAY,14*DAY,30*DAY][clamp(Math.floor(finite(exposures,1))-1,0,4)];
+}
+function pickPassiveRevisit(records,state,scope,rng,now){
+ const cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
+ for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
+ const eligible=[];let gate=false;
+ for(const r of records){
+  if(!r||r.reviews>0||!(r.exposures>0)||r.last>now||r.blockedUntil>now||now-r.last<passiveRevisitGap(r.exposures)||cooling.has(r.key))continue;
+  const weight=scope(r);if(!(weight>0)||!identify(r.key)?.gradable)continue;
+  // Draw only when at least one valid candidate exists. Cold and out-of-scope
+  // paths keep the same random stream and ordinary reserved novelty.
+  if(!gate){if(rng()>=.15)return null;gate=true}
+  eligible.push({value:r,weight:weight*(1+Math.min(1,(now-r.last)/passiveRevisitGap(r.exposures)-1))});
+ }
+ return weightedPick(eligible,rng);
+}
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
  const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now,options.association===true),eligible=ranges.reduce((a,x)=>a+x.count,0);
  const records=Object.values(state.records),idx=rangeIndex(ranges);const due=records.filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
@@ -488,6 +508,11 @@ function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now(
  // An opened but ungraded source is exposure, not successful recall.
  const breadth=options.association===true&&rng()<.25;
  let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true,records),profile,recent,rng,true,state):null;
+ if(!chosen&&!breadth&&options.association===true){
+  const weights=new Map(ranges.map(r=>[r.family,r.weight]));
+  const passive=pickPassiveRevisit(records,state,r=>{const p=issueParts(r.key);return p&&containsIndexed(idx,r.key)?weights.get(p.family)||0:0},rng,now);
+  if(passive)return {url:passive.key,key:passive.key,reason:'passive-revisit',group,eligible,due:due.length};
+ }
  if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true,false,records),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
  // All non-recent sources may already have a grade. Give due work priority
@@ -514,7 +539,12 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const fresh=candidates.filter(x=>!recent.has(x.source.key)&&!(state.records[x.source.key]?.reviews>0));
  // Use the same bounded discovery reserve, within exactly this explicit
  // pool. Honor individual source weights rather than infer semantics from URLs.
- const unopened=options.association===true&&rng()<.25?draw(fresh.filter(x=>x.source.gradable!==false&&!(state.records[x.source.key]?.exposures>0))):null;
+ const breadth=options.association===true&&rng()<.25;
+ const unopened=breadth?draw(fresh.filter(x=>x.source.gradable!==false&&!(state.records[x.source.key]?.exposures>0))):null;
+ if(!breadth&&options.association===true){
+  const passive=pickPassiveRevisit(candidates.map(x=>state.records[x.source.key]),state,r=>map.get(r.key)?.weight||0,rng,now);
+  if(passive)return result(map.get(passive.key),'passive-revisit');
+ }
  const exploration=unopened||draw(fresh);if(exploration)return result(exploration,exploration.source.gradable===false?'explicit discovery':'new-or-ungraded');
  if(due.length){const x=chooseDue();if(x)return x}
  const unpostponed=candidates.filter(x=>!deferred.has(x.source.key)),fallbackPool=unpostponed.length?unpostponed:candidates;
@@ -729,5 +759,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveRevisitGap,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });
