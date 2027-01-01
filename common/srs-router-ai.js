@@ -133,7 +133,7 @@ function gradePending(...args){if(expandedActive())return null;const s=loadState
 function gradePendingLocked(...args){return withStateLock(()=>{if(!expandedActive())return gradePending(...args);return expandedRead().then(async ({state,revision})=>{const change=gradeChange(state,...args);if(!change)return null;await expandedWrite(state,revision,[change.r.key]);return finishGrade(change)})})}
 function openChange(s,preRecall=false,confidence=null){
  const p=readPending();if(!p||preview)return null;if(p.opened)return {p,write:false};const old=s.records[p.source.key],now=Date.now();if(s.receipts.includes(p.id))return null;
- const openedReceipts=s.openedReceipts||(s.openedReceipts=[]),wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-(old.lastGradeAt||old.last)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
+ const openedReceipts=s.openedReceipts||(s.openedReceipts=[]),wasOpened=openedReceipts.includes(p.id);p.priorReviews=old?.reviews||0;p.preRecall=!wasOpened&&preRecall===true&&old?.reviews>0&&now-Math.max(old.lastGradeAt||0,old.last||0)>=10*CORE.MINUTE;p.confidence=p.preRecall&&typeof confidence==='number'&&Number.isFinite(confidence)&&confidence>=0&&confidence<=1?confidence:null;
  if(!wasOpened){CORE.noteOpen(s,p.source,now);openedReceipts.push(p.id);s.openedReceipts=openedReceipts.slice(-400)}
  p.opened=true;p.openedAt=now;return {p,write:!wasOpened};
 }
