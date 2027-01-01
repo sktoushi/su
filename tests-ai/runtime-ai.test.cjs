@@ -234,6 +234,7 @@ test('actual automatic route selection records max context; preview and forced s
 test('association context survives actual receipt only for validated distinct local due source pair, never preview',()=>{
  const local=new Store(),session=new Store(),aKey='https://example.invalid/a',bKey='https://example.invalid/b';let p=page('allv3-ai.html',local,session),a=boot(p),C=p.context.SRSCore,now=Date.now(),s=C.newState();
  for(const [key,topic] of [[aKey,'capacity'],[bKey,'risk']]){const r=C.grade(s,C.identify(key),'good','grade-'+topic,now-2*C.DAY,'study');r.topic=topic;r.due=now-C.MINUTE}
+ C.grade(s,C.identify(aKey),'good','recent-anchor',now-5*C.MINUTE,'delayed');
  a.saveState(s);a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});p=page(p.moves[0],local,session);a=boot(p);assert.equal(a.readPending().association.anchorKey,aKey);assert.equal(a.readPending().reason,'association-review');
  p=page('allv3-ai.html?preview=1',local,session);a=boot(p);a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
  p=page('allv3-ai.html',local,session);a=boot(p);a.deliver(bKey,{reason:'association-review',association:{anchorKey:bKey,kind:'transfer'}});assert.equal(a.readPending().association,null);assert.equal(a.readPending().reason,'due-review');
@@ -272,4 +273,27 @@ test('spaced discovery bridge survives ordinary actual receipt but remains absen
  const now=Date.now(),aKey='https://github.com/example/stash1/issues/40',bKey='https://github.com/example/stash2/issues/40';
  const crypto={getRandomValues(a){a.fill(0);return a},randomUUID(){return webcrypto.randomUUID()}};
  for(const preview of [false,true]){const p=page('allv3-ai.html'+(preview?'?preview=1':''),new Store(),new Store(),{crypto}),a=boot(p),C=p.context.SRSCore,s=C.newState();C.grade(s,C.identify(aKey),'good','seed',now-4*C.DAY,'study');C.grade(s,C.identify(aKey),'good','older-delayed',now-3*C.DAY,'delayed');a.saveState(s);a.newRun({max:11,preview});await a.explicitPick([bKey]);const r=a.readPending();assert.equal(r.source.key,bKey);assert.equal(r.association?.kind,preview?undefined:'spaced-discovery');}
+});
+test('atomic receipt revalidation removes a selected association after the anchor is superseded or the target is graded',()=>{
+ for(const scenario of ['anchor-failed','other-anchor','target-graded','target-skipped']){
+  const p=page('allv3-ai.html'),a=boot(p),C=p.context.SRSCore,now=Date.now(),s=C.newState(),aKey='https://example.invalid/a',bKey='https://example.invalid/b',cKey='https://example.invalid/c';
+  for(const [k,topic] of [[aKey,'one'],[bKey,'two'],[cKey,'three']]){const r=C.grade(s,C.identify(k),'good','old-'+topic,now-3*C.DAY,'study');r.topic=topic;r.due=now-C.MINUTE}
+  C.grade(s,C.identify(aKey),'good','anchor',now-30*C.MINUTE,'delayed');
+  if(scenario==='anchor-failed')C.grade(s,C.identify(aKey),'again','failed',now-10*C.MINUTE,'delayed');
+  if(scenario==='other-anchor')C.grade(s,C.identify(cKey),'good','newer',now-C.MINUTE,'delayed');
+  if(scenario==='target-graded')C.grade(s,C.identify(bKey),'good','graded',now-C.MINUTE,'delayed');
+  if(scenario==='target-skipped')C.noteSkip(s,C.identify(bKey),now-C.MINUTE);
+  a.saveState(s);a.deliver(bKey,{reason:'association-review',association:{anchorKey:aKey,kind:'transfer'}});const r=a.readPending();assert.equal(r.source.key,bKey);assert.equal(r.association,null);assert.equal(r.reason,scenario==='target-graded'?'early-practice':'due-review');
+ }
+});
+test('passive revisit receipt is only labeled when latest local evidence still qualifies',()=>{
+ for(const scenario of ['eligible','recent-open','graded','skipped','forced','preview']){
+  const preview=scenario==='preview',p=page('allv3-ai.html'+(preview?'?preview=1':'')),a=boot(p),C=p.context.SRSCore,now=Date.now(),s=C.newState(),src=C.identify('https://example.invalid/x');
+  C.noteOpen(s,src,now-2*C.DAY);
+  if(scenario==='recent-open')C.noteOpen(s,src,now-C.MINUTE);
+  if(scenario==='graded')C.grade(s,src,'good','already',now-C.MINUTE,'study');
+  if(scenario==='skipped')C.noteSkip(s,src,now-C.MINUTE);
+  a.saveState(s);a.newRun({max:11,forced:scenario==='forced'?3:null,preview});a.deliver(src.key,{reason:'passive-revisit'});
+  const r=a.readPending();assert.equal(r.source.key,src.key);assert.equal(r.reason,scenario==='eligible'?'passive-revisit':scenario==='graded'?'early-practice':preview?'new-or-ungraded':'exploration-revisit');assert.equal(a.loadState().stats.graded,s.stats.graded);
+ }
 });
