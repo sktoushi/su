@@ -209,14 +209,20 @@ function recordFor(state,source,now,purpose='open'){let r=state.records[source.k
  const capacity=stateCapacity(state),size=Object.keys(state.records).length;
  if(size>=capacity){
   const needed=size-capacity+1,evictable=[];
+  const compare=(a,b)=>a.tier-b.tier||a.time-b.time||a.record.key.localeCompare(b.record.key);
+  let least=null;
   for(const record of Object.values(state.records)){
    if(record.reviews>0)continue;
    const tier=retentionTier(record,now);
    if(tier===2&&purpose==='open')continue;
-   evictable.push({record,tier,time:retentionTime(record,tier)});
+   const entry={record,tier,time:retentionTime(record,tier)};
+   // At a normally full capacity just one slot is required. Find the
+   // identical minimum without sorting or retaining a 50,000-item array.
+   if(needed===1){if(!least||compare(entry,least)<0)least=entry}
+   else evictable.push(entry);
   }
-  evictable.sort((a,b)=>a.tier-b.tier||a.time-b.time||a.record.key.localeCompare(b.record.key));
-  if(evictable.length<needed)return null;
+  if(needed===1){if(!least)return null;evictable.push(least)}
+  else {evictable.sort(compare);if(evictable.length<needed)return null}
   for(const {record:x} of evictable.slice(0,needed)){delete state.records[x.key];(state._pruned||(state._pruned=[])).push(x.key)}
  }
  r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,lastScheduleAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,passiveSpacedOpens:0,lastGrade:null,lastScheduledGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',answerKey:'',topic:'',personalEditedAt:{},lastPractice:'',lastConfidence:null,lastRubric:null,lastDelayedRubric:null,lastDelayedRubricAt:0,calibrationGap:0,rateScale:1};state.records[source.key]=r}
