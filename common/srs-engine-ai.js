@@ -631,8 +631,9 @@ function pickPassiveRevisit(records,state,scope,rng,now){
  const recentFamilies=new Map();
  for(const key of new Set((state.recent||[]).slice(-8))){const p=issueParts(key);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
  const eligible=[];let gate=false;
+ const pages=recentDiscoveryPages(new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8),...cooling]));
  for(const r of records){
-  if(!r||r.reviews>0||!(r.exposures>0)||r.last>now||r.blockedUntil>now||now-r.last<passiveRevisitGap(passiveSpacedOpenCount(r))||cooling.has(r.key))continue;
+  if(!r||r.reviews>0||!(r.exposures>0)||r.last>now||r.blockedUntil>now||now-r.last<passiveRevisitGap(passiveSpacedOpenCount(r))||cooling.has(r.key)||relatedPageSeen(pages,r.key))continue;
   const weight=scope(r);if(!(weight>0)||!passiveRevisitEligible(r,state,now,cooling))continue;
   // Draw only when at least one valid candidate exists. Cold and out-of-scope
   // paths keep the same random stream and ordinary reserved novelty.
@@ -655,30 +656,46 @@ function passiveReadiness(state,now=Date.now()){
  }
  return summary;
 }
+// A comment and its parent are different recall items but one browser
+// document. Ordinary discovery avoids immediately loading another section of
+// a recently encountered issue when genuine alternatives exist.
+function recentDiscoveryPages(recent){
+ const pages=new Map();for(const key of recent){const page=githubPageIdentity(key);if(!page)continue;let keys=pages.get(page);if(!keys){keys=new Set();pages.set(page,keys)}keys.add(key)}return pages;
+}
+function registryDiscoveryRecent(recent,enabled){
+ if(!enabled)return recent;
+ const expanded=new Set(recent);
+ for(const key of recent){const p=canonicalIssue(key);if(p&&key.includes('#'))expanded.add('https://github.com/'+p.family+'/issues/'+p.issue)}
+ return expanded;
+}
 function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
  const ranges=rangeList(config,group,options),{recent,mayReview}=repeatContext(state,now,options.association===true),eligible=ranges.reduce((a,x)=>a+x.count,0);
  const records=Object.values(state.records),idx=rangeIndex(ranges);const due=records.filter(r=>!(r.blockedUntil>now||r.reviews<1||r.due>now)&&containsIndexed(idx,r.key)&&mayReview(r)&&reviewPriority(r,now)>0);
  const chooseDue=()=>{const linked=options.association===true?pickAssociationDue(due,state,rng,now):null;if(linked)return {url:linked.record.key,key:linked.record.key,reason:'association-review',reviewMode:'association',association:linked.association,group,eligible,due:due.length};const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<remainingReviewShare(dueShare(state,due.length,target,now),options.reviewGatePrior)){const p=chooseDue();if(p)return p}
- const profile=options.profile||'balanced';
+ const profile=options.profile||'balanced',discoveryRecent=registryDiscoveryRecent(recent,options.association===true);
  // Reserve part of discovery, not additional exposure or mastery. Ordinary
  // automatic routes already enable bounded association; forced/focused/
  // preview routes leave this flag off. Never change the existing due gate.
  // An opened but ungraded source is exposure, not successful recall.
  const breadth=options.association===true&&rng()<.25;
- let chosen=breadth?chooseEligible(availableRanges(ranges,state,recent,now,true,true,records),profile,recent,rng,true,state):null;
+ let chosen=breadth?chooseEligible(availableRanges(ranges,state,discoveryRecent,now,true,true,records),profile,recent,rng,true,state):null;
  if(!chosen&&!breadth&&options.association===true){
   const weights=new Map(ranges.map(r=>[r.family,r.weight]));
   const passive=pickPassiveRevisit(records,state,r=>{const p=issueParts(r.key);return p&&containsIndexed(idx,r.key)?weights.get(p.family)||0:0},rng,now);
   if(passive)return {url:passive.key,key:passive.key,reason:'passive-revisit',group,eligible,due:due.length};
  }
- if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true,false,records),profile,recent,rng);
+ if(!chosen)chosen=chooseEligible(availableRanges(ranges,state,discoveryRecent,now,true,false,records),profile,recent,rng);
+ // If excluding a related page emptied an otherwise valid registry, use
+ // the original discovery scope rather than failing or silently switching.
+ if(!chosen&&discoveryRecent.size!==recent.size)chosen=chooseEligible(availableRanges(ranges,state,recent,now,true,false,records),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
  // All non-recent sources may already have a grade. Give due work priority
  // before allowing early practice; don't silently call reviewed items novel.
  if(due.length){const p=chooseDue();if(p)return p}
- chosen=chooseEligible(availableRanges(ranges,state,recent,now,false,false,records),profile,recent,rng);
+ chosen=chooseEligible(availableRanges(ranges,state,discoveryRecent,now,false,false,records),profile,recent,rng);
+ if(!chosen&&discoveryRecent.size!==recent.size)chosen=chooseEligible(availableRanges(ranges,state,recent,now,false,false,records),profile,recent,rng);
  if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:'early-practice',group,eligible,due:due.length}}
  return null;
 }
@@ -696,7 +713,9 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const target=clamp((Number.isFinite(options.reviewShare)?options.reviewShare:.55)+(state.prefs.reviewShare-.55),.25,.75);
  if(due.length&&rng()<dueShare(state,due.length,target,now)){const x=chooseDue();if(x)return x}
  const draw=pool=>weightedPick(pool.map(x=>({value:x,weight:x.weight})),rng);
- const fresh=candidates.filter(x=>!recent.has(x.source.key)&&!(state.records[x.source.key]?.reviews>0));
+ const allFresh=candidates.filter(x=>!recent.has(x.source.key)&&!(state.records[x.source.key]?.reviews>0)),pages=options.association===true?recentDiscoveryPages(recent):null;
+ const separated=pages?allFresh.filter(x=>!relatedPageSeen(pages,x.source.key)):allFresh;
+ const fresh=separated.length?separated:allFresh;
  // Use the same bounded discovery reserve, within exactly this explicit
  // pool. Honor individual source weights rather than infer semantics from URLs.
  const breadth=options.association===true&&rng()<.25;
@@ -708,7 +727,9 @@ function pickExplicit(entries,state,options={},rng=randomUnit,now=Date.now()){
  const exploration=unopened||draw(fresh);if(exploration)return result(exploration,exploration.source.gradable===false?'explicit discovery':'new-or-ungraded');
  if(due.length){const x=chooseDue();if(x)return x}
  const unpostponed=candidates.filter(x=>!deferred.has(x.source.key)),fallbackPool=unpostponed.length?unpostponed:candidates;
- const unused=fallbackPool.filter(x=>!recent.has(x.source.key)),fallback=draw(unused.length?unused:fallbackPool);
+ const unused=fallbackPool.filter(x=>!recent.has(x.source.key)),ordinaryFallback=unused.length?unused:fallbackPool;
+ const separatedFallback=pages?ordinaryFallback.filter(x=>!relatedPageSeen(pages,x.source.key)):ordinaryFallback;
+ const fallback=draw(separatedFallback.length?separatedFallback:ordinaryFallback);
  return fallback?result(fallback,state.records[fallback.source.key]?.reviews>0?'early-practice':'explicit discovery'):null;
 }
 // A small share of the existing due-review budget can create deliberate
