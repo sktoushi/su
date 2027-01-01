@@ -275,3 +275,6 @@ The recovery and timely pools deliberately overlap: testing disjoint and half-we
 
 ### Passive comparison selection cost
 The optional passive comparison selector now precomputes the target identity and current cooldown set once per draw; its public direct context validator still independently checks the actual record. The selected anchor, random-stream consumption, pair weights and caller state remain unchanged. A synthetic expanded 50,000-record fixture averaged 400.13→244.62 ms over 20 exact paired selections on the test computer; this does not measure device-specific latency.
+
+### Single-pass identity sanitation
+Durable record and event identities are classified once before the same validated ordering and bounded retention logic. All stable and historical navigation records retain their prior fields, invalid entries are rejected, duplicate event IDs retain the same first valid behavior, and the raw snapshot is not modified. A synthetic 50,000-record/512-event fixture with invalid extras averaged 678.88→472.20 ms over eight exact paired validations on the test computer. No device-specific performance is asserted.
