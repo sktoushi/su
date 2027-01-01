@@ -1,0 +1,58 @@
+{
+  "kind": "synthetic skip recurrence; no user behavior or human outcome inferred",
+  "seeds": 60,
+  "steps": 120,
+  "results": [
+    {
+      "scenario": "small due pool",
+      "baseline": {
+        "repeatWithin30m": 26.92,
+        "completed": 64.68,
+        "skipped": 55.32,
+        "none": 0,
+        "uniqueSeen": 12
+      },
+      "candidate": {
+        "repeatWithin30m": 0,
+        "completed": 74.08,
+        "skipped": 45.92,
+        "none": 0,
+        "uniqueSeen": 12
+      }
+    },
+    {
+      "scenario": "ordinary due pool",
+      "baseline": {
+        "repeatWithin30m": 3.07,
+        "completed": 81.57,
+        "skipped": 38.43,
+        "none": 0,
+        "uniqueSeen": 46.7
+      },
+      "candidate": {
+        "repeatWithin30m": 0,
+        "completed": 83.75,
+        "skipped": 36.25,
+        "none": 0,
+        "uniqueSeen": 47.13
+      }
+    },
+    {
+      "scenario": "high-skip due pool",
+      "baseline": {
+        "repeatWithin30m": 5.4,
+        "completed": 51.43,
+        "skipped": 68.57,
+        "none": 0,
+        "uniqueSeen": 46.45
+      },
+      "candidate": {
+        "repeatWithin30m": 0,
+        "completed": 53.72,
+        "skipped": 66.28,
+        "none": 0,
+        "uniqueSeen": 46.87
+      }
+    }
+  ]
+}

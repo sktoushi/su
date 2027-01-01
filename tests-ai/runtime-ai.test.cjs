@@ -263,3 +263,8 @@ test('ordinary new explicit selections may get discovery prompts without alterin
   await a.explicitPick([bKey]);const r=a.readPending();assert(r);assert.equal(r.source.key,bKey);assert.equal(r.association?.kind,!forced&&!preview?'discovery':undefined);
  }
 });
+test('real skip records transient deferral without a grade only in unforced ordinary review',()=>{
+ for(const forced of [null,3]){
+  const p=page('allv3-ai.html'),a=boot(p),C=p.context.SRSCore,key='https://example.invalid/skip',now=Date.now(),s=C.newState();C.grade(s,C.identify(key),'good','old',now-2*C.DAY,'study');s.records[key].due=now-C.MINUTE;a.saveState(s);a.newRun({max:11,forced});a.deliver(key);assert(a.skipPending(false));const result=a.loadState();assert.equal(result.stats.graded,1);assert.equal(result.stats.skipped,1);assert.equal(result.skipTimes.length,forced?0:1);assert.equal(result.records[key].due,s.records[key].due)
+ }
+});
