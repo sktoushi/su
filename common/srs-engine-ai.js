@@ -624,6 +624,27 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  }
  return older.length&&rng()<.10?weightedPick(older,rng):null;
 }
+// Optional juxtaposition of two actual browsing encounters, not an
+// independently recalled lesson or semantic claim. No grades are required.
+function passiveAssociationContext(state,anchor,source,target,now=Date.now()){
+ if(!anchor||!source||!target||anchor.key===source.key||anchor.reviews>0||target.reviews>0||!(target.exposures>0)||passiveSpacedOpenCount(anchor)<2||anchor.blockedUntil>now)return null;
+ if(anchor.last>now-DAY||anchor.last<now-60*DAY)return null;
+ if((state.skipTimes||[]).some(x=>x.key===anchor.key&&x.at<=now&&now-x.at<SKIP_DELAY))return null;
+ if((state.presentationTimes||[]).some(x=>x.key===anchor.key&&x.at<=now&&now-x.at<30*MINUTE))return null;
+ const a=identify(anchor.key),b=identify(source.key);
+ if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==source.key||a.family===b.family)return null;
+ return {anchorKey:anchor.key,kind:'passive-connection'};
+}
+function passiveComparisonBridge(state,source,now=Date.now(),rng=randomUnit){
+ const target=state.records[source?.key];
+ if(!passiveRevisitEligible(target,state,now)||rng()>=.20)return null;
+ const choices=[];
+ for(const anchor of Object.values(state.records)){
+  const hint=passiveAssociationContext(state,anchor,source,target,now);
+  if(hint)choices.push({value:hint,weight:1+Math.min(2,(now-anchor.last)/(14*DAY))});
+ }
+ return weightedPick(choices,rng);
+}
 function pickAssociationDue(due,state,rng,now){
  if(due.length<3||due.some(r=>recoveryWindow(r,now)))return null;
  const anchor=recentAssociationAnchor(state,now);if(!successfulAssociationAnchor(state,anchor,now))return null;
@@ -774,5 +795,5 @@ function connectionPair(state,mode='transfer',rng=randomUnit,now=Date.now()){
  return {mode,first:card(first),second:card(second),prompt:mode==='contrast'?'Answer both from memory. What distinction makes one principle apply where the other would fail? Verify both sources before committing.':'Answer both from memory. Is there a genuine shared mechanism across your two topics? Name one transferable principle and one boundary where the analogy fails. No connection is assumed.'};
 }
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.hostname===base.hostname&&base.protocol==='https:'&&u.protocol==='http:'&&!u.port)u.protocol='https:';if(u.origin!==base.origin)return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided|route-atlas|insight)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,EXPANDED_RECORDS,stateCapacity,GRADES,practicePlan,prediction,calibration,forgettingCurve,curveProbability,selfCalibration,comprehensionEvidence,delayedSchedule,consecutiveIndependentLapses,updatePersonalFields,backupState,mergeBackup,recentEvidence,recallRisk,recoveryWindow,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteSkip,SKIP_DELAY,PASSIVE_REVIEW_COOLDOWN,noteOpen,grade,markUnavailable,reviewPriority,recentRecoveryEvidence,historicalLapseWeight,independentComprehensionGaps,recentAssociationAnchor,successfulAssociationAnchor,associationContext,discoveryAssociationContext,discoveryBridge,passiveAssociationContext,passiveComparisonBridge,rangeList,rangeIndex,containsIndexed,contains,discoveryFamilyBalance,eligibleIssueAtRank,passiveSpacedOpenCount,passiveRevisitGap,passiveRevisitEligible,ordinaryDueEligible,pickPassiveRevisit,pickRegistry,pickExplicit,pickVersion,versionWeights,noteRouteDraw,routeEvidence,newStudySession,sanitizeStudySession,settleStudySession,receiptSettled,pickKnownDue,searchLearned,learnedSearchIndex,searchLearnedIndex,gapProfile,gapLabel,gapPractice,reviewWorkload,topicProfile,connectionPair,routeLocal};
 });

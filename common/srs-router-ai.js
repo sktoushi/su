@@ -128,6 +128,7 @@ function deliver(raw,options={}){
   if(reason==='association-review'&&!verifiedAssociation)reason='due-review';
   if(reason==='passive-revisit'&&(!allow||!CORE.passiveRevisitEligible?.(candidate,state,now)))reason=candidate?.reviews>0?(CORE.reviewPriority(candidate,now)>0?'due-review':'early-practice'):candidate?.exposures>0?'exploration-revisit':'new-or-ungraded';
   if(reason==='due-review'&&!(CORE.reviewPriority(candidate,now)>0))reason=candidate?.reviews>0?'early-practice':candidate?.exposures>0?'exploration-revisit':'new-or-ungraded';
+  if(!verifiedAssociation&&allow&&reason==='passive-revisit'&&typeof CORE.passiveComparisonBridge==='function')verifiedAssociation=CORE.passiveComparisonBridge(state,source,now);
   const receipt={id:runId(),source,association:verifiedAssociation,reason,profile:options.profile||null,reviewMode:options.reviewMode||null,eligible:options.eligible??null,due:options.due??null,run,created:Date.now(),opened:false,graded:false};
   if(!rememberReceipt(receipt)){navigationQueued=false;return showError('Session storage is unavailable; no source URL was saved or sent.',raw)}
   const finish=()=>{const next=new URL('srs-review-ai.html',ROOT);next.searchParams.set('receipt',receipt.id);if(preview)next.searchParams.set('preview','1');return hardNavigate(next.href,true)};
