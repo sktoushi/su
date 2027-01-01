@@ -233,3 +233,6 @@ Actual stable intellectual-source openings now count toward the existing five-re
 
 ### Varied optional mental comparison prompts
 A stable pair-based prompt choice varies mechanism, distinction, transfer, boundaries, counterexamples and implications. The latest exact nonforced independent self-assessed gap may select its matching focus; missing or forced assessment is neutral. No source body, semantic assertion, rating or writing is required. This is cue variety, not measured insight efficacy.
+
+### Expanded snapshot selection without redundant cloning
+Internal synchronous read-only registry/explicit selectors can use a verified revision's existing expanded snapshot without a full copy. Mutating receipt publication still reads a fresh mutable copy under its storage lock. External mutations invalidate the cache, and returned grade records are separately copied to prevent aliases. Exact synthetic selection equivalence and actual router clone-count tests are provided; timing is local CPU, not device latency.
