@@ -7,17 +7,49 @@ const finite=(n,def=0)=>Number.isFinite(Number(n))?Number(n):def;
 function randomUnit(crypto=globalThis.crypto){const w=new Uint32Array(2);crypto.getRandomValues(w);return (w[0]*2097152+(w[1]>>>11))/9007199254740992}
 function randomInt(bound,crypto=globalThis.crypto){if(!Number.isSafeInteger(bound)||bound<1||bound>0x100000000)throw RangeError('Invalid random bound');let w=new Uint32Array(1),limit=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(w)}while(w[0]>=limit);return w[0]%bound}
 function weightedPick(items,rng=randomUnit){const a=items.filter(x=>finite(x.weight)>0),total=a.reduce((sum,x)=>sum+finite(x.weight),0);if(!a.length||!Number.isFinite(total)||total<=0)return null;let p=clamp(rng(),0,1-Number.EPSILON)*total;for(const x of a){p-=finite(x.weight);if(p<0)return x.value}return a[a.length-1].value}
-function newState(){return {version:VERSION,records:{},recent:[],recentPresented:[],receipts:[],versionPicks:{},familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive'},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
+function newState(){return {version:VERSION,records:{},recent:[],recentPresented:[],receipts:[],events:[],versionPicks:{},familyPicks:{},prefs:{reviewShare:.55,fast:false,practice:'adaptive',targetRetention:.90},stats:{presented:0,opened:0,graded:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,skipped:0,unavailable:0}}}
 function sanitizeState(raw){let s=newState();if(!raw||raw.version!==VERSION||typeof raw.records!=='object')return s;
  // Validate persisted records individually; corrupted storage cannot poison probabilities.
- const entries=Object.entries(raw.records).filter(([k,v])=>typeof k==='string'&&k.length<=1500&&identify(k)?.key===k&&v&&typeof v==='object'&&Number.isFinite(v.due)&&Number.isFinite(v.last)&&v.due>=0&&v.last>=0).sort((a,b)=>b[1].last-a[1].last).slice(0,MAX_RECORDS);
- for(const [k,v] of entries){s.records[k]={key:k,url:k,last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',family:typeof v.family==='string'?v.family.slice(0,120):''}}
+ const entries=Object.entries(raw.records).filter(([k,v])=>typeof k==='string'&&k.length<=1500&&identify(k)?.key===k&&v&&typeof v==='object'&&Number.isFinite(v.due)&&Number.isFinite(v.last)&&v.due>=0&&v.last>=0).sort((a,b)=>Number(b[1].reviews>0)-Number(a[1].reviews>0)||b[1].last-a[1].last).slice(0,MAX_RECORDS);
+ for(const [k,v] of entries){s.records[k]={key:k,url:k,last:v.last,lastGradeAt:Math.max(0,finite(v.lastGradeAt,v.reviews>0?v.last:0)),due:v.due,interval:clamp(finite(v.interval),0,365*DAY),stability:clamp(finite(v.stability,v.interval),0,365*DAY),difficulty:clamp(finite(v.difficulty,5),1,10),ease:clamp(finite(v.ease,2.3),1.3,3.2),reviews:Math.max(0,Math.floor(finite(v.reviews))),lapses:Math.max(0,Math.floor(finite(v.lapses))),exposures:Math.max(0,Math.floor(finite(v.exposures))),lastGrade:GRADES.includes(v.lastGrade)?v.lastGrade:null,delayedAttempts:Math.max(0,Math.floor(finite(v.delayedAttempts))),delayedSuccesses:Math.max(0,Math.min(Math.floor(finite(v.delayedAttempts)),Math.floor(finite(v.delayedSuccesses)))),studyChecks:Math.max(0,Math.floor(finite(v.studyChecks))),lastEvidence:['delayed','study','legacy-explicit'].includes(v.lastEvidence)?v.lastEvidence:null,blockedUntil:Math.max(0,finite(v.blockedUntil)),cue:typeof v.cue==='string'?v.cue.slice(0,240):'',topic:typeof v.topic==='string'?v.topic.trim().slice(0,60):'',lastPractice:typeof v.lastPractice==='string'?v.lastPractice.slice(0,40):'',family:typeof v.family==='string'?v.family.slice(0,120):''}}
  s.recent=Array.isArray(raw.recent)?raw.recent.filter(x=>typeof x==='string'&&x.length<=1500).slice(-RECENT_LIMIT):[];
  s.recentPresented=Array.isArray(raw.recentPresented)?raw.recentPresented.filter(x=>typeof x==='string'&&x.length<=1500).slice(-RECENT_LIMIT):[];
  s.receipts=Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string').slice(-400):[];
+ if(Array.isArray(raw.events)){const ids=new Set();s.events=raw.events.filter(e=>e&&typeof e.id==='string'&&e.id.length<=100&&identify(e.key)?.key===e.key&&Number.isFinite(e.at)&&e.at>=0&&GRADES.includes(e.grade)&&['delayed','study','legacy-explicit'].includes(e.evidence)&&!ids.has(e.id)&&(ids.add(e.id),true)).slice(-512).map(e=>({id:e.id,key:e.key,at:e.at,grade:e.grade,evidence:e.evidence,predicted:e.predicted!=null&&Number.isFinite(e.predicted)?clamp(e.predicted,0,1):null}));}
  for(const key of ['versionPicks','familyPicks']){if(raw[key]&&typeof raw[key]==='object')for(const [k,v] of Object.entries(raw[key]).slice(0,200)){if(k!=='__proto__'&&k!=='constructor')s[key][k]=Math.max(0,Math.floor(finite(v)))}}
- if(raw.prefs&&typeof raw.prefs==='object'){s.prefs.reviewShare=clamp(finite(raw.prefs.reviewShare,.55),.25,.75);s.prefs.fast=raw.prefs.fast===true;s.prefs.practice=['adaptive','discover','reconstruct','contrast','transfer','boundary','teach'].includes(raw.prefs.practice)?raw.prefs.practice:'adaptive';}
+ if(raw.prefs&&typeof raw.prefs==='object'){s.prefs.reviewShare=clamp(finite(raw.prefs.reviewShare,.55),.25,.75);s.prefs.fast=raw.prefs.fast===true;s.prefs.targetRetention=clamp(finite(raw.prefs.targetRetention,.9),.85,.95);s.prefs.practice=['adaptive','discover','reconstruct','contrast','transfer','boundary','teach'].includes(raw.prefs.practice)?raw.prefs.practice:'adaptive';}
  for(const k of Object.keys(s.stats))s.stats[k]=Math.max(0,Math.floor(finite(raw.stats?.[k])));return s;
+}
+function backupState(state,includePersonal=false,now=Date.now()){
+ const s=sanitizeState(state);
+ if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.topic='';}
+ return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
+}
+function mergeBackup(current,backup){
+ if(!backup||backup.schema!=='srs-ai-learning-backup-v1'||backup.state?.version!==VERSION||typeof backup.state.records!=='object'||Array.isArray(backup.state.records))throw Error('Unrecognized SRS backup format');
+ const a=sanitizeState(current),b=sanitizeState(backup.state),merged=newState();
+ for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
+   const l=a.records[key],r=b.records[key];if(!l||!r){merged.records[key]={...(l||r)};continue}
+   // Last graded evidence wins scheduling; mere browsing never overrides it.
+   const newer=(r.lastGradeAt||0)>(l.lastGradeAt||0)||(r.lastGradeAt||0)===(l.lastGradeAt||0)&&r.reviews>l.reviews?r:l;
+   merged.records[key]={...newer,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),cue:newer.cue||l.cue||r.cue||'',topic:newer.topic||l.topic||r.topic||''};
+ }
+ merged.events=[...new Map([...(a.events||[]),...(b.events||[])].sort((x,y)=>x.at-y.at).map(e=>[e.id,e])).values()].slice(-512);
+ merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);
+ merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
+ for(const k of Object.keys(merged.stats))merged.stats[k]=Math.max(a.stats[k]||0,b.stats[k]||0);
+ // Totals are conservative under overlapping device histories; recorded event
+ // identities supply lower bounds, not speculative summed usage.
+ merged.stats.graded=Math.max(merged.stats.graded,merged.events.length);
+ merged.stats.delayedAttempts=Math.max(merged.stats.delayedAttempts,merged.events.filter(e=>e.evidence==='delayed').length);
+ merged.stats.delayedSuccesses=Math.max(merged.stats.delayedSuccesses,merged.events.filter(e=>e.evidence==='delayed'&&['good','easy'].includes(e.grade)).length);
+ merged.stats.studyChecks=Math.max(merged.stats.studyChecks,merged.events.filter(e=>e.evidence==='study').length);
+ for(const bucket of ['versionPicks','familyPicks'])for(const k of new Set([...Object.keys(a[bucket]),...Object.keys(b[bucket])]))merged[bucket][k]=Math.max(a[bucket][k]||0,b[bucket][k]||0);
+ merged.prefs=a.prefs;return sanitizeState(merged);
+}
+function recentEvidence(state,now=Date.now(),days=7){
+ const window=clamp(finite(days,7),1,60)*DAY,events=(state.events||[]).filter(e=>e.at<=now&&e.at>=now-window),delayed=events.filter(e=>e.evidence==='delayed');
+ return {days,grades:events.length,study:events.filter(e=>e.evidence==='study').length,delayed:delayed.length,delayedGood:delayed.filter(e=>['good','easy'].includes(e.grade)).length,unique:new Set(events.map(e=>e.key)).size,historyFull:events.length===512};
 }
 // Full destination is not uploaded. Refuse to retain signed or credential-like URLs.
 function identify(raw,base='https://sktoushi.github.io/su/'){let u;try{u=new URL(String(raw),base)}catch{return null}if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.href.length>1500)return null;
@@ -30,23 +62,60 @@ function identify(raw,base='https://sktoushi.github.io/su/'){let u;try{u=new URL
  else if(/(?:youtube\.com|youtu\.be)$/i.test(u.hostname)){family='media';kind='media'}else if(/\.pdf(?:$|&)/i.test(u.pathname+u.search)){kind='reading';family='reading/'+u.hostname}else if(/\.(?:jpg|jpeg|png|webp|gif|mp3|mp4)$/i.test(u.pathname)||/image|img/i.test(u.pathname)){kind='visual';family='visual/'+u.hostname}else if(u.hostname==='tatoeba.org'){kind='language';family='language'}
  const stableLanguage=u.hostname==='tatoeba.org'&&/\/sentences\/show\/\d+\/?$/.test(u.pathname);const searchEngine=/(^|\.)(?:google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(u.hostname)&&/search/.test(u.pathname);const randomRoute=/(?:^|[\/_-])(?:all(?:\.html|v\d+)|random(?:izer)?|picker|piker|roll|scheduler)(?:[\/_.-]|$)/i.test(u.pathname)||/randomizer|scheduler/i.test(u.pathname)||u.searchParams.get('roll')==='1';const viewerUnpaged=kind==='reading'&&/viewer|view-now/i.test(u.pathname)&&!u.searchParams.has('page')&&!u.hash.startsWith('#page=');const dynamic=kind==='visual'||kind==='language'&&!stableLanguage||searchEngine||kind!=='issue'&&(randomRoute||viewerUnpaged);return {key:u.href,url:originalUrl,family,kind,gradable:!dynamic};
 }
-function recordFor(state,source,now){let r=state.records[source.key];if(!r){r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,due:now,interval:0,ease:2.3,reviews:0,lapses:0,exposures:0,lastGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',topic:'',lastPractice:''};state.records[source.key]=r}
- if(Object.keys(state.records).length>MAX_RECORDS){let xs=Object.values(state.records).sort((a,b)=>a.last-b.last);for(const x of xs.slice(0,xs.length-MAX_RECORDS))if(x.key!==source.key)delete state.records[x.key]}
+function recordFor(state,source,now){let r=state.records[source.key];if(!r){r={key:source.key,url:source.key,family:source.family,last:now,lastGradeAt:0,due:now,interval:0,stability:0,difficulty:5,ease:2.3,reviews:0,lapses:0,exposures:0,lastGrade:null,delayedAttempts:0,delayedSuccesses:0,studyChecks:0,lastEvidence:null,blockedUntil:0,cue:'',topic:'',lastPractice:''};state.records[source.key]=r}
+ if(Object.keys(state.records).length>MAX_RECORDS){let xs=Object.values(state.records).sort((a,b)=>Number(a.reviews>0)-Number(b.reviews>0)||a.last-b.last);for(const x of xs.slice(0,xs.length-MAX_RECORDS))if(x.key!==source.key)delete state.records[x.key]}
  return r}
 function notePresented(state,source){if(!source)return;state.stats.presented++;state.recentPresented=(state.recentPresented||[]).concat(source.key).slice(-RECENT_LIMIT)}
-function noteOpen(state,source,now=Date.now()){if(!source)return;let r=recordFor(state,source,now);r.exposures++;r.last=now;state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
+function noteOpen(state,source,now=Date.now()){if(!source)return;let r=source.gradable===false?null:recordFor(state,source,now);if(r){r.exposures++;r.last=now}state.stats.opened++;state.recent.push(source.key);state.recent=state.recent.slice(-RECENT_LIMIT);state.familyPicks[source.family]=(state.familyPicks[source.family]||0)+1;return r}
+// A transparent local stability heuristic, not an externally trained memory model.
+// Stability is the interval at which the model predicts 90% recall.
+function prediction(r,now=Date.now()){
+ if(!r||r.reviews<1)return null;
+ const S=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY);
+ const elapsed=Math.max(0,now-(r.lastGradeAt||r.last));
+ return clamp(Math.exp(Math.log(.9)*elapsed/S),.001,1);
+}
+function calibration(state,now=Date.now()){
+ const e=(state.events||[]).filter(x=>x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY).slice(-80);
+ if(!e.length)return {n:0,actual:null,predicted:null,brier:null,factor:1};
+ let actual=0,predicted=0,brier=0;
+ for(const x of e){const y=Number(x.grade==='good'||x.grade==='easy');actual+=y;predicted+=x.predicted;brier+=(x.predicted-y)**2}
+ actual/=e.length;predicted/=e.length;brier/=e.length;
+ // Shrink calibration correction toward 1 until there is evidence; bounded and
+ // slowly varying. A self-rating remains noisy, never independent proficiency.
+ const confidence=Math.min(1,Math.max(0,(e.length-12)/35));
+ const factor=clamp(1+confidence*(actual-predicted)*.38,.82,1.08);
+ return {n:e.length,actual,predicted,brier,factor};
+}
+function delayedSchedule(r,value,state,now){
+ const before=Math.max(10*MINUTE,finite(r.stability,r.interval)||r.interval||DAY),elapsed=Math.max(0,now-(r.lastGradeAt||r.last)),ratio=clamp(elapsed/before,0,3);
+ const priorD=clamp(finite(r.difficulty,5),1,10),delta={again:1.35,hard:.55,good:-.25,easy:-.7}[value];
+ const D=clamp(priorD+.04*(5-priorD)+delta,1,10),modifier=clamp(1+(5-D)*.075,.65,1.35);
+ let S,interval;
+ if(value==='again'){S=Math.max(2*60*MINUTE,Math.min(3*DAY,before*.35*modifier));interval=10*MINUTE;}
+ else{
+  if(value==='hard')S=Math.max(3*60*MINUTE,before*(.75+.10*Math.min(2,ratio))*modifier);
+  else S=before*(1+(value==='easy'?1.0:.65)*Math.pow(Math.max(.04,ratio),.55)*modifier);
+  S=clamp(S,6*60*MINUTE,365*DAY);
+  const target=clamp(finite(state.prefs.targetRetention,.9),.85,.95);
+  interval=S*(Math.log(target)/Math.log(.9))*calibration(state,now).factor;
+  interval=Math.max(value==='easy'?12*60*MINUTE:3*60*MINUTE,interval);
+ }
+ return {stability:S,difficulty:D,interval:clamp(interval,10*MINUTE,365*DAY)};
+}
 function grade(state,source,value,receipt,now=Date.now(),evidence='legacy-explicit'){if(!source||source.gradable===false||!GRADES.includes(value)||typeof receipt!=='string'||!receipt||state.receipts.includes(receipt))return null;
- let r=recordFor(state,source,now),previous=r.interval||DAY,priorEase=r.ease;
+ let r=recordFor(state,source,now),previous=r.interval||DAY,priorEase=r.ease;const modelPrediction=prediction(r,now);
  const isDelayed=evidence==='delayed'&&r.reviews>0;const isStudy=evidence==='study'||evidence==='delayed'&&!isDelayed;
  if(isDelayed){r.delayedAttempts=(r.delayedAttempts||0)+1;state.stats.delayedAttempts++;if(['good','easy'].includes(value)){r.delayedSuccesses=(r.delayedSuccesses||0)+1;state.stats.delayedSuccesses++}}else if(isStudy){r.studyChecks=(r.studyChecks||0)+1;state.stats.studyChecks++}r.lastEvidence=isDelayed?'delayed':isStudy?'study':'legacy-explicit';
  if(value==='again'){r.lapses++;r.ease=clamp(priorEase-.18,1.3,3.2);r.interval=10*MINUTE;}
  else if(value==='hard'){r.ease=clamp(priorEase-.1,1.3,3.2);r.interval=r.reviews?Math.max(4*60*MINUTE,Math.min(previous*1.2,previous+DAY)):6*60*MINUTE;}
  else if(value==='good'){r.interval=r.reviews?Math.max(DAY,previous*r.ease):DAY;}
  else {r.ease=clamp(priorEase+.12,1.3,3.2);r.interval=r.reviews?Math.max(3*DAY,previous*(r.ease+.5)):3*DAY;}
+ if(isDelayed){const update=delayedSchedule(r,value,state,now);r.stability=update.stability;r.difficulty=update.difficulty;r.interval=update.interval;}else if(isStudy){r.stability=Math.min(finite(r.stability,0)||DAY,value==='again'?2*60*MINUTE:value==='hard'?6*60*MINUTE:value==='good'?12*60*MINUTE:DAY);}else r.stability=r.interval;
  if(isStudy){r.interval=Math.min(r.interval,value==='easy'?DAY:value==='good'?12*60*MINUTE:6*60*MINUTE);if(value==='good'||value==='easy')r.ease=priorEase;}
- r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.due=now+r.interval;r.lastGrade=value;r.reviews++;r.blockedUntil=0;state.stats.graded++;state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
+ r.interval=Math.round(clamp(r.interval,10*MINUTE,365*DAY));r.last=now;r.lastGradeAt=now;r.due=now+r.interval;r.lastGrade=value;r.reviews++;r.blockedUntil=0;state.stats.graded++;state.events=(state.events||[]).concat({id:receipt,key:source.key,at:now,grade:value,evidence:r.lastEvidence,predicted:isDelayed?modelPrediction:null}).slice(-512);state.receipts.push(receipt);state.receipts=state.receipts.slice(-400);return r;}
 function markUnavailable(state,source,now=Date.now()){if(!source)return;let r=recordFor(state,source,now);r.blockedUntil=now+7*DAY;r.last=now;state.stats.unavailable++;}
-function recallRisk(r,now=Date.now()){if(!r||r.reviews<1||r.interval<=0)return null;const elapsed=Math.max(0,now-(r.lastGradeAt||r.last));return clamp(1-Math.exp(Math.log(.9)*elapsed/r.interval),0,1)}
+function recallRisk(r,now=Date.now()){const p=prediction(r,now);return p==null?null:1-p}
 function reviewPriority(r,now=Date.now()){if(!r||r.blockedUntil>now||r.reviews<1||r.due>now)return 0;const overdue=clamp((now-r.due)/Math.max(r.interval,10*MINUTE),0,5),difficulty=1+Math.min(2,r.lapses*.30)+(r.lastGrade==='again'?.8:r.lastGrade==='hard'?.4:0);const risk=recallRisk(r,now)||0;return (1+overdue)*difficulty*(1+risk*.8);}
 // Separate recovery work, time-sensitive reviews, and older debt. A long-overdue
 // item must never dominate every draw simply because it has been neglected.
@@ -126,5 +195,5 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
 }
 function pickVersion(max,state,rng=randomUnit){max=clamp(Math.floor(finite(max,2)),1,11);const counts=state.versionPicks,items=Array.from({length:max},(_,i)=>({value:i+1,weight:1/Math.sqrt(1+(counts[i+1]||0))}));return weightedPick(items,rng);}
 function routeLocal(raw,map,baseURL,rootPath='/su/'){let u;try{u=new URL(String(raw),baseURL)}catch{return {kind:'invalid',url:null}}if(!['https:','http:','file:'].includes(u.protocol)||u.username||u.password)return {kind:'invalid',url:null};const base=new URL(baseURL);if(u.origin!==base.origin&&!(u.hostname==='sktoushi.github.io'&&base.hostname==='sktoushi.github.io'))return {kind:'external',url:u.href};let path=u.pathname.startsWith(rootPath)?decodeURIComponent(u.pathname.slice(rootPath.length)):null;if(path===null)return {kind:'external',url:u.href};if(path==='all503020-scheduler.html'&&u.searchParams.get('mode')==='legacy')return {kind:'explicit-legacy',url:u.href};if(Object.prototype.hasOwnProperty.call(map,path)){u.pathname=rootPath+map[path];return {kind:'ai',url:u.href}}if(Object.values(map).includes(path)||/^srs-(?:review|dashboard|diagnostics|guided)-ai\.html$/.test(path))return {kind:'ai',url:u.href};if(/\.html?$/i.test(path))return {kind:'unknown-local',url:u.href};return {kind:'external',url:u.href};}
-return {VERSION,DAY,MINUTE,MAX_RECORDS,GRADES,practicePlan,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,contains,pickRegistry,pickVersion,routeLocal};
+return {VERSION,DAY,MINUTE,MAX_RECORDS,GRADES,practicePlan,prediction,calibration,delayedSchedule,backupState,mergeBackup,recentEvidence,recallRisk,selectDue,dueShare,pickGlobalDue,randomUnit,randomInt,weightedPick,newState,sanitizeState,identify,notePresented,noteOpen,grade,markUnavailable,reviewPriority,rangeList,contains,pickRegistry,pickVersion,routeLocal};
 });
