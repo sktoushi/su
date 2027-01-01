@@ -379,3 +379,24 @@ test('manual and focused receipts are scoped while mixed sessions remain ordinar
 test('guided handoff passes only the canonical verified issue URL and marks the selected review scoped',async()=>{
  const raw='https://github.com/sktoushi/stash12/issues/1?utm_source=synthetic&context=private-fixture',p=fullPage('srs-guided-ai.html#'+new URLSearchParams({source:raw}));p.context.history={replaceState(){p.context.location.hash=''}};actualScripts(p,'srs-guided-ai.html');const target=await awaitMove(p);assert(target);const r=p.context.AISRS.readPending();assert.equal(r.source.url,'https://github.com/sktoushi/stash12/issues/1');assert.equal(r.source.key,r.source.url);assert.equal(r.run.scoped,true);assert(!JSON.stringify(r).includes('private-fixture'));
 });
+
+test('global review budget is a tab-local handoff bound to exact registry revision and scope',async()=>{
+ const local=new Store(),session=new Store(),revision='a'.repeat(64);let p=page('all503020-scheduler-ai.html?max=11',local,session),a=boot(p);
+ a.newRun({max:11});assert(a.markGlobalReviewGate(.55,revision));assert.equal(p.context.SRSCore.reviewGatePrior(a.getRun(),revision,Date.now()),.55);assert.equal(local.length,0);
+ // A separate document in the same tab preserves the run; no external URL carries it.
+ p=page('all503020v11-ai.html',local,session);a=boot(p);assert.equal(p.context.SRSCore.reviewGatePrior(a.getRun(),revision,Date.now()),.55);
+ let actualPrior=null;const core=p.context.SRSCore,source='https://github.com/example/stash1/issues/1';
+ core.pickRegistry=(config,group,state,options)=>{actualPrior=options.reviewGatePrior;return{url:source,key:source,reason:'new-or-ungraded'}};
+ p.context.AllConfigFresh={load:async()=>({config:{},revision})};await a.registryPick('repositories');assert.equal(actualPrior,.55);const m=new URL(p.moves[0]);assert.equal(m.pathname,'/su/srs-review-ai.html');assert(!m.searchParams.has('reviewGatePrior'));assert(!m.href.includes(revision));
+ // New runs, other scope, different revision and preview cannot reuse the gate.
+ p=page('all503020v11-ai.html',local,session);a=boot(p);a.newRun({max:11,forced:11});assert(!a.markGlobalReviewGate(.55,revision));assert.equal(p.context.SRSCore.reviewGatePrior(a.getRun(),revision,Date.now()),0);
+ p=page('all503020v11-ai.html?preview=1',local,session);a=boot(p);a.newRun({max:11});assert(!a.markGlobalReviewGate(.55,revision));
+});
+
+test('real max-11 scheduler records a declined global gate for a subsequent registry route',async()=>{
+ const p=fullPage('all503020-scheduler-ai.html?max=11&entry=1'),a=boot(p),C=p.context.SRSCore,s=C.newState(),now=Date.now();
+ const source=C.identify('https://github.com/example/stash1/issues/1');C.grade(s,source,'good','seed',now-20*C.DAY,'study');assert(a.saveState(s));
+ const revision='c'.repeat(64);p.context.AllConfigFresh={load:async()=>({config:{},revision})};
+ let observed=0;C.globalDueDecision=()=>{observed++;return{selection:null,share:.55}};
+ const inline=[...read('all503020-scheduler-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());assert(inline);p.exec(inline[2]);assert(await awaitMove(p));assert.equal(observed,1);assert.equal(C.reviewGatePrior(a.getRun(),revision,Date.now()),.55);
+});
