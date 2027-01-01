@@ -1,0 +1,29 @@
+{
+  "kind": "synthetic spaced cue coverage and selection equivalence, not learning outcomes",
+  "seeds": 40,
+  "drawsPerSeed": 120,
+  "allDestinationsExactlyEqual": true,
+  "results": [
+    {
+      "scenario": "independent older evidence",
+      "baselinePrompts": 0,
+      "candidatePrompts": 470,
+      "spaced": 470,
+      "invalid": 0
+    },
+    {
+      "scenario": "assisted only",
+      "baselinePrompts": 0,
+      "candidatePrompts": 0,
+      "spaced": 0,
+      "invalid": 0
+    },
+    {
+      "scenario": "recent failure",
+      "baselinePrompts": 0,
+      "candidatePrompts": 0,
+      "spaced": 0,
+      "invalid": 0
+    }
+  ]
+}

@@ -268,3 +268,8 @@ test('real skip records transient deferral without a grade only in unforced ordi
   const p=page('allv3-ai.html'),a=boot(p),C=p.context.SRSCore,key='https://example.invalid/skip',now=Date.now(),s=C.newState();C.grade(s,C.identify(key),'good','old',now-2*C.DAY,'study');s.records[key].due=now-C.MINUTE;a.saveState(s);a.newRun({max:11,forced});a.deliver(key);assert(a.skipPending(false));const result=a.loadState();assert.equal(result.stats.graded,1);assert.equal(result.stats.skipped,1);assert.equal(result.skipTimes.length,forced?0:1);assert.equal(result.records[key].due,s.records[key].due)
  }
 });
+test('spaced discovery bridge survives ordinary actual receipt but remains absent in preview',async()=>{
+ const now=Date.now(),aKey='https://github.com/example/stash1/issues/40',bKey='https://github.com/example/stash2/issues/40';
+ const crypto={getRandomValues(a){a.fill(0);return a},randomUUID(){return webcrypto.randomUUID()}};
+ for(const preview of [false,true]){const p=page('allv3-ai.html'+(preview?'?preview=1':''),new Store(),new Store(),{crypto}),a=boot(p),C=p.context.SRSCore,s=C.newState();C.grade(s,C.identify(aKey),'good','seed',now-4*C.DAY,'study');C.grade(s,C.identify(aKey),'good','older-delayed',now-3*C.DAY,'delayed');a.saveState(s);a.newRun({max:11,preview});await a.explicitPick([bKey]);const r=a.readPending();assert.equal(r.source.key,bKey);assert.equal(r.association?.kind,preview?undefined:'spaced-discovery');}
+});
