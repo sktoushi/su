@@ -1,0 +1,33 @@
+{
+  "seedsPerMode": 100,
+  "comparisonsPerSeed": 24,
+  "controlsExact": 20,
+  "rows": [
+    {
+      "mode": "passive",
+      "old": {
+        "distinct": 10.379999999999992,
+        "max": 4.609999999999995,
+        "concentration": 0.1229861111111111
+      },
+      "next": {
+        "distinct": 11.369999999999989,
+        "max": 3.8699999999999983,
+        "concentration": 0.10614583333333329
+      }
+    },
+    {
+      "mode": "older-graded",
+      "old": {
+        "distinct": 10.379999999999992,
+        "max": 4.609999999999995,
+        "concentration": 0.1229861111111111
+      },
+      "next": {
+        "distinct": 11.369999999999989,
+        "max": 3.8699999999999983,
+        "concentration": 0.10614583333333329
+      }
+    }
+  ]
+}
