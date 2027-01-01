@@ -157,12 +157,24 @@ function selectDue(records,state,now=Date.now(),rng=randomUnit){
  });
  const picked=weightedPick(weighted,rng);return picked?{record:picked,mode:pool.mode}:null;
 }
-function dueShare(state,dueCount,requested){
+function dueShare(state,dueCount,requested,now=Date.now()){
  const target=clamp(finite(requested,state.prefs.reviewShare),.25,.75);
  if(dueCount===0)return 0;
- // Avoid admitting new items at the same rate when review demand grows.
- const backlog=Math.max(0,dueCount-12);
- return clamp(target+.15*(1-Math.exp(-backlog/45)),.25,.85);
+ const baseline=target+.15*(1-Math.exp(-Math.max(0,dueCount-12)/45));
+ // Once explicit review activity provides a throughput sample, estimate how many
+ // study-days are represented by today's backlog. Opens are never used as capacity.
+ const events=(state.events||[]).filter(e=>e.at<=now&&e.at>=now-7*DAY&&['delayed','study'].includes(e.evidence));
+ if(events.length<12)return clamp(baseline,.25,.85);
+ const activeSpan=Math.max(1,Math.min(7,1+(now-Math.min(...events.map(e=>e.at)))/DAY));
+ const completedPerDay=events.length/activeSpan,daysDebt=dueCount/Math.max(1,completedPerDay);
+ const delayed=events.filter(e=>e.evidence==='delayed');
+ const successRate=delayed.length>=8?delayed.filter(e=>e.grade==='good'||e.grade==='easy').length/delayed.length:.5;
+ // Avoid sacrificing breadth on the balanced setting. Strong debt pressure
+ // is reserved for an explicitly recall-focused preference.
+ const maxPressure=target>=.65?.25:target<=.40?.10:.16;
+ const pressure=maxPressure*(1-Math.exp(-Math.max(0,daysDebt-1.1)/3))*(.65+.35*(1-successRate));
+ // Bounded exploration remains at least 15% when an eligible alternative exists.
+ return clamp(Math.max(baseline,target+pressure),.25,.85);
 }
 function rangeList(config,group='repositories',opts={}){if(!config||typeof config[group]!=='object')throw Error('Missing configured registry '+group);const out=[];let highest=0;for(const n of Object.keys(config[group]))if(/^stash\d+$/.test(n))highest=Math.max(highest,Number(n.slice(5)));
  for(const [name,v] of Object.entries(config[group])){if(!v||!REPO.test(name)||!OWNER.test(v.username||''))continue;let start=Number(v.issueStartNumber??1),end=Number(v.issueEndNumber);if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start||end-start>2000000)continue;
@@ -172,14 +184,42 @@ function rangeList(config,group='repositories',opts={}){if(!config||typeof confi
  if(!out.length)throw Error('No valid configured issues');return out;}
 function contains(ranges,key){let u;try{u=new URL(key)}catch{return false}const p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);return u.hostname==='github.com'&&p&&ranges.some(r=>r.owner.toLowerCase()===p[1].toLowerCase()&&r.name.toLowerCase()===p[2].toLowerCase()&&Number(p[3])>=r.start&&Number(p[3])<=r.end)}
 // Explicit graded recall competes with a healthy, nonzero exploration lane. Selection is bounded by live ranges; no content/proficiency inferred from issue numbers.
-function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){const ranges=rangeList(config,group,options),recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]);let due=Object.values(state.records).filter(r=>contains(ranges,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));let share=dueShare(state,due.length,options.reviewShare);
- if(due.length&&rng()<share){const selected=selectDue(due,state,now,rng),r=selected?.record;if(r)return {url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible:ranges.reduce((a,x)=>a+x.count,0),due:due.length};}
- let profile=options.profile||'balanced';let weights=ranges.map(r=>{let balance=profile==='interleave'?Math.max(.3,1/Math.sqrt(1+(state.familyPicks[r.family]||0))):1;return {value:r,weight:r.count*r.weight*balance}});
- let selected=null;for(let tries=0;tries<24;tries++){let r=weightedPick(weights,rng);let issue=r.start+Math.min(r.count-1,Math.floor(clamp(rng(),0,1-Number.EPSILON)*r.count));let url=`https://github.com/${r.owner}/${r.name}/issues/${issue}`,s=identify(url);if(!s)continue;const rec=state.records[s.key];if(rec?.blockedUntil>now||recent.has(s.key))continue;if(rec?.reviews&&rec.due>now&&tries<16)continue;selected={url,key:s.key,reason:rec?'exploration-revisit':'new-or-ungraded',group,eligible:ranges.reduce((a,x)=>a+x.count,0),due:due.length};break;}
- if(!selected){ // bounded fallback: never fabricate an unavailable source, use a checked eligible candidate or report no pick.
-  for(const r of ranges){for(let i=r.start;i<=Math.min(r.end,r.start+64);i++){let url=`https://github.com/${r.owner}/${r.name}/issues/${i}`,s=identify(url);if(s&&!recent.has(s.key)&&!(state.records[s.key]?.blockedUntil>now)){selected={url,key:s.key,reason:'bounded-fallback',group,eligible:ranges.reduce((a,x)=>a+x.count,0),due:due.length};break}}if(selected)break}
- }
- return selected;
+function issueParts(key){try{const u=new URL(key),p=u.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/i);if(u.hostname!=='github.com'||!p||u.hash)return null;return {family:p[1].toLowerCase()+'/'+p[2].toLowerCase(),issue:Number(p[3])}}catch{return null}}
+function availableRanges(ranges,state,recent,now,excludeGraded){
+ const blockedByFamily=new Map();
+ function add(key){const p=issueParts(key);if(!p)return;let set=blockedByFamily.get(p.family);if(!set){set=new Set();blockedByFamily.set(p.family,set)}set.add(p.issue)}
+ for(const k of recent)add(k);
+ for(const r of Object.values(state.records))if(r.blockedUntil>now||(excludeGraded&&r.reviews>0))add(r.key);
+ const choices=[];
+ for(const range of ranges){const excluded=[...(blockedByFamily.get(range.family)||[])].filter(i=>i>=range.start&&i<=range.end).sort((a,b)=>a-b);const count=range.count-excluded.length;if(count>0)choices.push({...range,excluded,available:count})}
+ return choices;
+}
+function chooseEligible(choices,profile,recent,rng){
+ if(!choices.length)return null;
+ const recentFamilies=new Map();for(const k of recent){const p=issueParts(k);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
+ // Interleaving mixes configured size/probability with a smaller stratified
+ // family opportunity component. The stationary configured weight remains dominant.
+ const useStratified=profile==='interleave'&&rng()<.20;
+ const weights=choices.map(r=>{const factor=profile==='interleave'?Math.max(.45,1/(1+.18*(recentFamilies.get(r.family)||0))):1;return {value:r,weight:(useStratified?Math.sqrt(r.available):r.available)*r.weight*factor}});
+ const range=weightedPick(weights,rng);if(!range)return null;
+ let issue=range.start+Math.min(range.available-1,Math.floor(clamp(rng(),0,1-Number.EPSILON)*range.available));
+ for(const excluded of range.excluded){if(excluded<=issue)issue++;else break}
+ if(issue>range.end)return null;return {url:'https://github.com/'+range.owner+'/'+range.name+'/issues/'+issue};
+}
+function pickRegistry(config,group,state,options={},rng=randomUnit,now=Date.now()){
+ const ranges=rangeList(config,group,options),recent=new Set([...(state.recent||[]).slice(-8),...(state.recentPresented||[]).slice(-8)]),eligible=ranges.reduce((a,x)=>a+x.count,0);
+ const due=Object.values(state.records).filter(r=>contains(ranges,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
+ const chooseDue=()=>{const selected=selectDue(due,state,now,rng),r=selected?.record;return r?{url:r.key,key:r.key,reason:'due-review',reviewMode:selected.mode,group,eligible,due:due.length}:null};
+ if(due.length&&rng()<dueShare(state,due.length,options.reviewShare,now)){const p=chooseDue();if(p)return p}
+ const profile=options.profile||'balanced';
+ let chosen=chooseEligible(availableRanges(ranges,state,recent,now,true),profile,recent,rng);
+ if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:state.records[source.key]?'exploration-revisit':'new-or-ungraded',group,eligible,due:due.length}}
+ // All non-recent sources may already have a grade. Give due work priority
+ // before allowing early practice; don't silently call reviewed items novel.
+ if(due.length){const p=chooseDue();if(p)return p}
+ chosen=chooseEligible(availableRanges(ranges,state,recent,now,false),profile,recent,rng);
+ if(chosen){const source=identify(chosen.url);if(source)return {...chosen,key:source.key,reason:'early-practice',group,eligible,due:due.length}}
+ return null;
 }
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const names=['repositories','repositories2x','repositories3x','repositories10x'];
@@ -188,7 +228,7 @@ function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){
  const due=Object.values(state.records).filter(r=>contains(ranges,r.key)&&reviewPriority(r,now)>0&&(!recent.has(r.key)||now-(r.lastGradeAt||r.last)>=10*MINUTE));
  // For automatic scheduler actions only, honor a robust exploration floor;
  // forced per-version testing is completely unaffected.
- const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare)*.8);
+ const share=Math.min(.65,dueShare(state,due.length,state.prefs.reviewShare,now)*.8);
  if(!due.length||rng()>=share)return null;
  const selection=selectDue(due,state,now,rng);if(!selection)return null;
  return {url:selection.record.key,key:selection.record.key,reason:'due-review',reviewMode:selection.mode,group:'registry-union',due:due.length};

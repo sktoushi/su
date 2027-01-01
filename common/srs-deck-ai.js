@@ -60,7 +60,7 @@ function choose(deck,state,recent=[],now=Date.now(),rng=C.randomUnit,mode='mixed
  const due=eligible.filter(c=>C.reviewPriority(state.records[c.key],now)>0);
  const fresh=eligible.filter(c=>!state.records[c.key]?.reviews);
  const canAdmit=Object.values(state.records).filter(r=>r.reviews>0).length<C.MAX_RECORDS;
- if(due.length&&(mode==='due'||!fresh.length||!canAdmit||rng()<C.dueShare(state,due.length,state.prefs.reviewShare))){
+ if(due.length&&(mode==='due'||!fresh.length||!canAdmit||rng()<C.dueShare(state,due.length,state.prefs.reviewShare,now))){
   const r=C.selectDue(due.map(c=>state.records[c.key]),state,now,rng)?.record;
   if(r)return {card:due.find(c=>c.key===r.key),reason:'due'};
  }
