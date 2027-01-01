@@ -445,10 +445,10 @@ test('actual review direct link logs an assisted opening without delaying the br
   if(!preview){const s=C.newState();C.grade(s,C.identify(key),'good','seed',Date.now()-C.DAY,'study');assert(a.saveState(s))}
   a.deliver(key);const url=p.moves[0],elements=new Map(),mk=id=>({id,href:'',hidden:false,disabled:false,checked:false,value:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},append(){},querySelectorAll(){return[]},setAttribute(){},removeAttribute(){},focus(){}}),el=id=>{if(!elements.has(id))elements.set(id,mk(id));return elements.get(id)},good=mk('grade-good');good.dataset={grade:'good'};
   const doc={currentScript:{src:origin+'common/srs-router-ai.js'},referrer:'',getElementById:el,querySelectorAll:s=>s==='[data-grade]'?[good]:[],createElement:()=>mk('created'),addEventListener(){}};
-  const q=page(url,local,session,{document:doc,addEventListener(){},setTimeout,clearTimeout}),b=boot(q);const source=el('source'),inline=[...read('srs-review-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());assert(inline);await q.exec(inline[2]);assert.equal(source.href,key);assert.equal(typeof source.handlers.click,'function');
+  const q=page(url,local,session,{document:doc,addEventListener(){},setTimeout,clearTimeout}),b=boot(q);const source=el('source'),inline=[...read('srs-review-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());assert(inline);await q.exec(inline[2]);assert.equal(source.href,key);assert.equal(typeof source.handlers.click,'function');assert(el('continue-passive').hidden);
   let prevented=0;const event={type:'click',button:0,defaultPrevented:false,preventDefault(){prevented++}};await source.handlers.click(event);await source.handlers.click(event);assert.equal(prevented,0);const state=b.loadState();
-  if(preview){assert.equal(local.length,0);assert(!b.readPending().opened);continue}
-  assert.equal(state.stats.opened,1);assert(b.readPending().opened);assert(!b.readPending().preRecall);assert.match(el('status').textContent,/assisted study/);assert.equal(state.stats.graded,1);assert(!good.disabled);assert(b.gradePending('good'));assert.equal(b.loadState().events.at(-1).evidence,'study');
+  if(preview){assert.equal(local.length,0);assert(!b.readPending().opened);assert(el('continue-passive').hidden);continue}
+  assert.equal(state.stats.opened,1);assert(b.readPending().opened);assert(!b.readPending().preRecall);const next=el('continue-passive');assert(!next.hidden);assert.equal(new URL(next.href).pathname,'/su/all503020-scheduler-ai.html');assert.equal(new URL(next.href).searchParams.get('mode'),'ai');const beforeContinue=JSON.stringify(b.loadState());await next.handlers.click();assert.equal(JSON.stringify(b.loadState()),beforeContinue);assert.match(el('status').textContent,/assisted study/);assert.equal(state.stats.graded,1);assert(!good.disabled);assert(b.gradePending('good'));assert.equal(b.loadState().events.at(-1).evidence,'study');
  }
 });
 
@@ -483,4 +483,16 @@ test('expanded delta verifies graded-count transitions before issuing record wri
  const old=await Storage.load(idb,name);old.state.records[a.key].reviews=1;old.state.records[a.key].lastGradeAt=t;old.state.records[b.key].cue='unchanged storage';
  await assert.rejects(()=>Storage.save(idb,name,old.state,old.revision,[b.key]),/graded record count changed/);
  const check=await Storage.load(idb,name);assert.equal(check.revision,old.revision);assert.equal(check.state.records[a.key].reviews,0);assert.equal(check.state.records[b.key].cue,'');
+});
+test('passive continuation is prominent after an exact section opens and leaves focused-session progress unchanged',async()=>{
+ const key='https://github.com/example/stash12/issues/17#issuecomment-123',local=new Store(),session=new Store(),p=page('allv3-ai.html',local,session),a=boot(p);
+ const study=a.startStudySession(5,'mixed',7);a.newRun({max:7,studyId:study.id});a.deliver(key,{reason:'passive-revisit'});
+ const elements=new Map(),mk=id=>({id,href:'',hidden:false,disabled:false,checked:false,value:'',textContent:'',handlers:{},attrs:{},addEventListener(type,fn){this.handlers[type]=fn},append(){},querySelectorAll(){return[]},setAttribute(k,v){this.attrs[k]=v},removeAttribute(){},focus(){}}),el=id=>{if(!elements.has(id))elements.set(id,mk(id));return elements.get(id)},good=mk('grade-good');good.dataset={grade:'good'};
+ const doc={currentScript:{src:origin+'common/srs-router-ai.js'},referrer:'',getElementById:el,querySelectorAll:s=>s==='[data-grade]'?[good]:[],createElement:()=>mk('created'),addEventListener(){}};
+ const q=page(p.moves[0],local,session,{document:doc,addEventListener(){},setTimeout,clearTimeout}),b=boot(q),inline=[...read('srs-review-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());await q.exec(inline[2]);
+ const next=el('continue-passive');assert(next.hidden);assert.match(el('title').textContent,/exact section/);assert.equal(el('source').href,key);
+ await el('source').handlers.click({type:'click',button:0,defaultPrevented:false});assert(!next.hidden);
+ const u=new URL(next.href);assert.equal(u.searchParams.get('max'),'7');assert.equal(u.searchParams.get('study'),study.id);
+ const before=JSON.stringify(b.loadState()),sessionBefore=JSON.stringify(b.getStudySession(study.id));await next.handlers.click();assert.equal(JSON.stringify(b.loadState()),before);assert.equal(JSON.stringify(b.getStudySession(study.id)),sessionBefore);assert.equal(b.getStudySession(study.id).completed,0);assert.equal(b.getStudySession(study.id).skipped,0);
+ await good.handlers.click();assert(next.hidden);assert.equal(b.getStudySession(study.id).completed,1);
 });
