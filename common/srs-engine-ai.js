@@ -144,6 +144,14 @@ function backupState(state,includePersonal=false,now=Date.now()){
  if(!includePersonal)for(const r of Object.values(s.records)){r.cue='';r.answerKey='';r.topic='';r.personalEditedAt={};}
  return {schema:'srs-ai-learning-backup-v1',exported_at:now,includes_cues:!!includePersonal,state:s};
 }
+// Recent arrays describe ordered encounters on a device, not set membership.
+ // Keep the local tail (including actual repeats), use unfamiliar imported
+ // history only as an older prefix, and preserve a fresh restore verbatim.
+function mergeEncounterTail(local,remote,limit=RECENT_LIMIT){
+ if(!local.length)return remote.slice(-limit);
+ const known=new Set(local);
+ return [...remote.filter(key=>!known.has(key)),...local].slice(-limit);
+}
 function mergeBackup(current,backup,now=Date.now()){
  if(!backup||backup.schema!=='srs-ai-learning-backup-v1'||backup.state?.version!==VERSION||typeof backup.state.records!=='object'||Array.isArray(backup.state.records))throw Error('Unrecognized SRS backup format');
  const capacity=stateCapacity(current);if(Object.values(backup.state.records).filter(r=>r?.reviews>0).length>capacity)throw Error('Backup has more graded records than this local learning store can hold; no records were merged');
@@ -160,10 +168,12 @@ function mergeBackup(current,backup,now=Date.now()){
  // Receipt identity is immutable: an existing local receipt wins a conflicting
  // imported payload. Order by actual time before trimming the bounded window.
  merged.events=[...new Map([...(b.events||[]),...(a.events||[])].map(e=>[e.id,e])).values()].sort((x,y)=>x.at-y.at).slice(-512);
- merged.recent=[...new Set([...b.recent,...a.recent])].slice(-RECENT_LIMIT);merged.recentPresented=[...new Set([...b.recentPresented,...a.recentPresented])].slice(-RECENT_LIMIT);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;merged.associationPairs=a.associationPairs;if(a.comparisonFeedback?.length)merged.comparisonFeedback=a.comparisonFeedback;
+ merged.recent=mergeEncounterTail(a.recent,b.recent);merged.recentPresented=mergeEncounterTail(a.recentPresented,b.recentPresented);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;merged.associationPairs=a.associationPairs;if(a.comparisonFeedback?.length)merged.comparisonFeedback=a.comparisonFeedback;
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
- merged.recentVersions=[...b.recentVersions,...a.recentVersions].slice(-8);
+ // Without receipt IDs in this legacy tail, concatenation can fabricate
+ // repeated draws on self-import. RouteDraws below merges exact receipts.
+ merged.recentVersions=(a.recentVersions.length?a.recentVersions:b.recentVersions).slice(-8);
  merged.routeDraws=cleanRouteDraws([...a.routeDraws,...b.routeDraws]);
  for(const k of Object.keys(merged.stats))merged.stats[k]=Math.max(a.stats[k]||0,b.stats[k]||0);
  // Totals are conservative under overlapping device histories; recorded event
