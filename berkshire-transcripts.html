@@ -1,1 +1,63 @@
-1
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Random Redirect</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <script>
+    // Redirect ASAP—runs as soon as the parser hits this script.
+    (function () {
+      // Add or remove URLs here as needed
+      var urls = [
+        "https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=berkshire-transcripts-1-1700.pdf",
+        "https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=berkshire-transcripts-1701-3439.pdf", 
+        "https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=berkshire-letters.pdf" 
+      ];
+
+      // Optional: allow manual forcing via ?pick=0 or ?pick=1 for testing
+      try {
+        var params = new URLSearchParams(location.search);
+        var pick = params.get("pick");
+        var idx = (pick !== null && !isNaN(+pick)) ? Math.max(0, Math.min(urls.length - 1, +pick)) 
+                                                   : (function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length);
+        var target = urls[idx];
+
+        // Use replace() so this page isn’t added to history
+        window.location.replace(target);
+      } catch (e) {
+        // Fallback if something odd happens
+        var fallback = urls[(function (bound) { if (bound === 0) return 0; var words = new Uint32Array(1), limit = 0x100000000 - (0x100000000 % bound); do { globalThis.crypto.getRandomValues(words); } while (words[0] >= limit); return words[0] % bound; })(urls.length)];
+        window.location.href = fallback;
+      }
+    })();
+  </script>
+  <style>
+    /* Optional minimal style for the <noscript> fallback */
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; }
+  </style>
+
+<style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */
+@media screen and (max-width: 600px) {
+  body { margin: 0; padding: 1rem; box-sizing: border-box; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  body > main, body > .card, body > .container, body > .wrap { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body > :where(p, h1, h2, h3) { margin-inline: auto; max-width: 36rem; }
+  body > :where(h1) { font-size: 1.375rem; }
+  body > .card, body > .container, body > .paper { padding: 1rem; }
+  body :where(a, code) { overflow-wrap: anywhere; }
+  body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
+}
+</style>
+<link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></head>
+<body>
+  <noscript>
+    <h1>Redirecting…</h1>
+    <p>Your browser has JavaScript disabled. Choose a destination:</p>
+    <ul>
+      <li><a href="https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=berkshire-transcripts-1-1700.pdf">Open 1–1700</a></li>
+      <li><a href="https://ryspare25.github.io/ref2510/viewer-pdfjs-4chan2.html?fileName=berkshire-transcripts-1701-3439.pdf">Open 1701–3439</a></li>
+    </ul>
+  </noscript>
+</body>
+</html>
