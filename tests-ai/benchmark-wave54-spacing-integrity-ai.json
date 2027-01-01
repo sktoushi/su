@@ -1,0 +1,26 @@
+{
+  "kind": "synthetic opening sequences, not actual memory strength",
+  "results": [
+    {
+      "mode": "massed",
+      "count": 40,
+      "baselineMeanGap": 28.35,
+      "candidateMeanGap": 1,
+      "candidateMeanSpacedCount": 1
+    },
+    {
+      "mode": "fully spaced",
+      "count": 40,
+      "baselineMeanGap": 28.35,
+      "candidateMeanGap": 28.35,
+      "candidateMeanSpacedCount": 4.85
+    },
+    {
+      "mode": "mixed",
+      "count": 40,
+      "baselineMeanGap": 29.025,
+      "candidateMeanGap": 3,
+      "candidateMeanSpacedCount": 2
+    }
+  ]
+}
