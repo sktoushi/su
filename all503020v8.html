@@ -10,12 +10,12 @@ body { color: #c9d1d9 !important; }
 </style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=https://tatoeba.org/en/sentences/show/jpn">
+  <noscript><meta http-equiv="refresh" content="0; url=https://tatoeba.org/en/sentences/show/jpn"></noscript>
   <title>Redirecting...</title>
   <script>
-    window.location.replace(
+    try { window.location.replace(
       "https://tatoeba.org/en/sentences/show/jpn"
-    );
+    ); } catch (_) { const fallback = document.createElement("meta"); fallback.httpEquiv = "refresh"; fallback.content = "0; url=https://tatoeba.org/en/sentences/show/jpn"; document.head.appendChild(fallback); }
   </script>
 
 <style>/* Mobile layout only: uniform gutters, readable status sizing, and accessible controls */

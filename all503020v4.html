@@ -191,6 +191,19 @@ code {
   body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
 }
 </style>
+<style>/* Legacy-only loading screen polish: no selection changes. */
+@media screen and (max-width: 640px) {
+  .wrap { box-sizing: border-box; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); padding: 0; }
+  .card { box-sizing: border-box; width: 100%; min-width: 0; box-shadow: none; }
+  .status { min-height: 2.5em; overflow-wrap: anywhere; }
+  .progress-bar-bg, .progress-bar-fill { box-shadow: none; }
+  .progress-bar-fill { animation: none; transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .progress-bar-fill { animation: none; transition: none; }
+}
+#legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }
+</style>
 <link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></head>
 <body>
 <div class="wrap">
@@ -211,6 +224,7 @@ code {
     <div class="cache-info" id="cacheInfo" style="display:none;">
       <strong>Cache Status:</strong> <span id="cacheStatus">—</span>
     </div>
+    <a id="legacy-selected-link" hidden>Continue to the selected destination</a>
   </div>
 </div>
 
@@ -239,6 +253,17 @@ const CACHE_KEY = "preloadedUrls";
 
 // UI Elements
 const statusEl = document.getElementById('status');
+let legacyRedirectCommitted = false;
+function legacyRedirectOnce(target) {
+  if (legacyRedirectCommitted) return;
+  legacyRedirectCommitted = true;
+  const link = document.getElementById("legacy-selected-link");
+  link.href = target;
+  link.hidden = false;
+  try { window.location.replace(target); }
+  catch (error) { statusEl.textContent = "Automatic redirect failed. Continue to the selected destination."; }
+}
+
 const progressContainer = document.getElementById('progressContainer');
 const progressBar = document.getElementById('progressBar');
 const progressText = document.getElementById('progressText');
@@ -580,7 +605,7 @@ async function main(){
     statusEl.innerHTML = '✓ Redirecting from cache...';
     
     setTimeout(() => {
-      window.location.replace(nextUrl);
+      legacyRedirectOnce(nextUrl);
     }, 0);
     
   }catch(e){
@@ -611,7 +636,7 @@ async function main(){
         urlPrefix = "allv-10x-";
       }
       
-      window.location.replace("https://sktoushi.github.io/su/" + urlPrefix + versionNumber + ".html");
+      legacyRedirectOnce("https://sktoushi.github.io/su/" + urlPrefix + versionNumber + ".html");
     }, 1000);
   }
 }

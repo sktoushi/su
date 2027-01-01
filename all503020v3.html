@@ -235,8 +235,13 @@ function redirect(versionNumber){
     urlPrefix = "allv-3x-";
   }
   
-  // Navigate
-  window.location.replace("https://sktoushi.github.io/su/" + urlPrefix + versionNumber + ".html");
+  // Navigate once; if rejected by the browser, offer this exact draw.
+  const target = "https://sktoushi.github.io/su/" + urlPrefix + versionNumber + ".html";
+  try { window.location.replace(target); } catch (_) {
+    const link = document.createElement("a");
+    link.href = target; link.textContent = "Open the selected destination";
+    document.body.appendChild(link);
+  }
 }
 
 redirect(chosen);

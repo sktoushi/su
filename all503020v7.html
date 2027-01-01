@@ -96,7 +96,10 @@ body { color: #c9d1d9 !important; }
 
         console.log("Redirecting to:", selectedTarget);
 
-        window.location.replace(selectedTarget);
+        try { window.location.replace(selectedTarget); } catch (_) {
+          const showSelected = () => { const link = document.createElement("a"); link.href = selectedTarget; link.textContent = "Open the selected destination"; document.body.appendChild(link); };
+          if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showSelected, {once:true}); else showSelected();
+        }
       } catch (error) {
         console.error("Redirect failed:", error);
         document.addEventListener("DOMContentLoaded", () => {

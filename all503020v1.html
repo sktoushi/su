@@ -31,16 +31,15 @@ code { background-color: #161b22 !important; color: #e6edf3; }
         target = "https://sktoushi.github.io/su/allrecent100.html";  // 20%
       }
 
-      // Redirect ASAP; replace() avoids leaving this page in the back history
-      window.location.replace(target);
-
-      // For very old browsers or if JS is slow, also update the visible link
+      // Retain the already-selected destination before navigation so a browser
+      // refusal can never leave a fallback link pointing at a different draw.
       document.addEventListener("DOMContentLoaded", function () {
         var a = document.getElementById("target-link");
         if (a) a.href = target;
         var pre = document.getElementById("picked");
         if (pre) pre.textContent = target;
       });
+      try { window.location.replace(target); } catch (_) { /* Exact manual link above remains available. */ }
     })();
   </script>
   <noscript>
