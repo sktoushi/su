@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="common/srs-arithmetic-ai.js?v=20270101-11"></script>
+<script src="common/srs-csv-route-ai.js?v=20270101-11"></script>
 <meta name="referrer" content="no-referrer">
 <script src="common/srs-engine-ai.js"></script>
 <script src="common/srs-route-map-ai.js"></script>
@@ -65,6 +67,7 @@
 /* ==== BEGIN Skyway algorithm helpers (copied from skyway.html) ==== */
 const urlParams   = new URLSearchParams(location.search);
 const targetCsv   = urlParams.get('target');
+const routeReader=SRSCSVRoute.createReader(location.href);
 let   distributionArr = null;
 const distributionStr = urlParams.get('distribution');
 if (distributionStr) {
@@ -104,15 +107,16 @@ function pickIdxByWeights(freq){ const tot=freq.reduce((s,v)=>s+v,0); let rnd=ra
 function cleanCell(c){ return c.trim().replace(/^["']+|["']+$/g,''); }
 function parseCsvLine(l){ const out=[]; let cell='',inQ=false; for(let i=0;i<l.length;i++){ const ch=l[i]; if(ch==='"'){ if(inQ&&l[i+1]==='"'){cell+='"';i++;} else inQ=!inQ;} else if(ch===','&&!inQ){ out.push(cell); cell=''; } else cell+=ch; } out.push(cell); return out; }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(getSecureRandomNumber()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function tryEvalExpr(str){ if(!/^[0-9+\-*/ ().]+$/.test(str)) return str; try{ const v=Function('"use strict";return ('+str+')')(); return Number.isFinite(v)?String(v):str; }catch{ return str; } }
+function tryEvalExpr(str){return SRSArithmetic.substituteNumeric(str)}
 function applyConfig(rows){ const re=/\{([^}]+)}/g; return rows.map(r=>r.map(c=>{ const sub=c.replace(re,(m,p)=>Object.prototype.hasOwnProperty.call(configValues,p)?configValues[p]:m); return tryEvalExpr(sub);})); }
-async function fetchCSV(name){ await loadConfig(); try{ const res=await fetch(name); if(!res.ok) throw new Error(`${res.status} ${res.statusText}`); const raw=(await res.text()).split('\n').map(l=>l.trim()).filter(Boolean); let rows=raw.map(l=>parseCsvLine(l).map(cleanCell)); rows=applyConfig(rows); if(!['contiguous','segments'].includes(randomMode)) shuffle(rows); return rows; }catch(e){ throw new Error('Error fetching "'+name+'": '+e.message); }}
+async function fetchCSV(name){ await loadConfig(); try{ const raw=(await routeReader.text(name)).split('\n').map(l=>l.trim()).filter(Boolean); let rows=raw.map(l=>parseCsvLine(l).map(cleanCell)); rows=applyConfig(rows); if(!['contiguous','segments'].includes(randomMode)) shuffle(rows); return rows; }catch(e){ throw new Error('Error fetching "'+name+'": '+e.message); }}
 function pickUniform(rows){ return rows[randInt(0,rows.length-1)]; }
 function pickWeighted(rows){ const list=rows.map(r=>({r,w:Math.max(1,parseInt(r[1],10)||1)})); const tot=list.reduce((s,x)=>s+x.w,0); let rnd=getSecureRandomNumber()*tot; for(const x of list){ if(rnd<x.w) return x.r; rnd-=x.w; } return list[list.length-1].r; }
 function pickContiguous(rows){ const tot=rows.reduce((s,r)=>s+Math.max(1,parseInt(r[1],10)||1),0); let rnd=randInt(1,tot); for(const r of rows){ const w=Math.max(1,parseInt(r[1],10)||1); if(rnd<=w) return r; rnd-=w; } return rows[rows.length-1]; }
 function pickSegments(rows){ let freq=null; if(distributionPool.length){ const weights=distributionPool.map(d=>d.weight); freq=distributionPool[pickIdxByWeights(weights)].arr.slice(); } else if(distributionArr&&distributionArr.length){ freq=distributionArr.slice(); } else return pickUniform(rows); const nRows=rows.length; if(freq.length>nRows){ const extra=freq.slice(nRows).reduce((s,v)=>s+v,0); freq=freq.slice(0,nRows); freq[nRows-1]+=extra; } const nReg=freq.length; const base=Math.floor(nRows/nReg); let rem=nRows%nReg; const bounds=[]; let start=0; for(let i=0;i<nReg;i++){ const sz=base+(i<rem?1:0); bounds.push([start,start+sz-1]); start+=sz; } const regIdx=pickIdxByWeights(freq); const [l,r]=bounds[regIdx]; return rows[randInt(l,r)]; }
 function pickRow(rows){ switch(randomMode){ case 'uniform': return pickUniform(rows); case 'contiguous': return pickContiguous(rows); case 'segments': return pickSegments(rows); case 'weighted': default: return pickWeighted(rows); }}
-async function processRows(rows,depth=0){ if(depth>2000) return document.body.textContent='Max CSV nesting depth exceeded.'; if(!rows.length) return document.body.textContent='CSV empty.'; for(const r of rows){ if(r[0].trim()==='csv' && parseInt(r[1],10)===0){ try{ r[1]=(await fetchCSV(r[2])).length.toString(); }catch(e){ console.error(e); r[1]='1'; } } } const sel=pickRow(rows); const type=sel[0].trim(); if(type==='link'){ if(sel.length>=4 && /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)/.test(sel[2])){ const seg=parseInt(sel[3],10); if(!isNaN(seg)&&seg>1){ const qs=new URLSearchParams(); qs.set('video',sel[2]); qs.set('segments',seg); AISRS.assign('looptube.html?'+qs.toString()); return; } } AISRS.assign(sel[2]); return; } if(type==='git-specific'){ const user=sel[2].split('=')[1], repo=sel[3].split('=')[1]; const list=sel[4].split('=')[1].split('_'); AISRS.assign(`https://github.com/${user}/${repo}/issues/${list[randInt(0,list.length-1)]}`); return; } if(type==='git-range'){ const user=sel[2].split('=')[1], repo=sel[3].split('=')[1]; const [min,max]=sel[4].split('=')[1].split('_').map(Number); if(isNaN(min)||isNaN(max)) return document.body.textContent='Bad git-range row'; AISRS.assign(`https://github.com/${user}/${repo}/issues/${randInt(min,max)}`); return; } if(type==='csv'){ try{ return processRows(await fetchCSV(sel[2]),depth+1); }catch(e){ return document.body.textContent=e.message; } } document.body.textContent='Unknown row type: '+type; }
+async function processRows(rows,depth=0,visited=new Set([routeReader.resolve(targetCsv)])){ if(depth>24) return document.body.textContent='AI CSV nesting limit reached.';rows=SRSCSVRoute.allowedRows(rows,routeReader,visited); if(!rows.length) return document.body.textContent='CSV empty.'; for(const r of rows){ if(r[0].trim()==='csv' && parseInt(r[1],10)===0){ try{ r[1]=(await fetchCSV(r[2])).length.toString(); }catch(e){ console.error(e); r[1]='1'; } } } const sel=pickRow(rows); const type=sel[0].trim(); if(type==='link'){ if(sel.length>=4 && /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)/.test(sel[2])){ const seg=parseInt(sel[3],10); if(!isNaN(seg)&&seg>1){ const qs=new URLSearchParams(); qs.set('video',sel[2]); qs.set('segments',seg); AISRS.assign('looptube.html?'+qs.toString()); return; } } AISRS.assign(sel[2]); return; } if(type==='git-specific'||type==='git-range'){const url=SRSCSVRoute.issueDestination(sel,SRSCore.randomInt);if(!url)return document.body.textContent='Invalid configured issue range or list.';AISRS.assign(url);return;}
+ if(type==='csv'){ try{ const next=routeReader.resolve(sel[2]);if(!next||visited.has(next))return document.body.textContent='CSV cycle or unrecognized data route.';const branch=new Set(visited);branch.add(next);return processRows(await fetchCSV(sel[2]),depth+1,branch); }catch(e){ return document.body.textContent=e.message; } } document.body.textContent='Unknown row type: '+type; }
 /* ==== END Skyway algorithm helpers ==== */
 </script>
 <script>
