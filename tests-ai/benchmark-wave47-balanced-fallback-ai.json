@@ -1,0 +1,37 @@
+{
+  "kind": "synthetic calibration and interval behavior, not actual learning outcome",
+  "results": [
+    {
+      "scenario": "single repeated source",
+      "n": 300,
+      "baselineFactor": 0.82,
+      "candidateFactor": 1,
+      "baselineIntervalDays": 13.845,
+      "candidateIntervalDays": 16.884
+    },
+    {
+      "scenario": "diverse independent",
+      "n": 300,
+      "baselineFactor": 0.82,
+      "candidateFactor": 0.82,
+      "baselineIntervalDays": 13.845,
+      "candidateIntervalDays": 13.845
+    },
+    {
+      "scenario": "forced only",
+      "n": 300,
+      "baselineFactor": 0.82,
+      "candidateFactor": 1,
+      "baselineIntervalDays": 13.845,
+      "candidateIntervalDays": 16.884
+    },
+    {
+      "scenario": "mixed concentrated and diverse",
+      "n": 300,
+      "baselineFactor": 0.82,
+      "candidateFactor": 0.994,
+      "baselineIntervalDays": 13.845,
+      "candidateIntervalDays": 16.777
+    }
+  ]
+}
