@@ -584,6 +584,8 @@ function ordinaryDueEligible(state,r,now=Date.now()){
 function pickPassiveRevisit(records,state,scope,rng,now){
  const cooling=new Set((state.presentationTimes||[]).filter(x=>x.at<=now&&now-x.at<30*MINUTE).map(x=>x.key));
  for(const x of state.skipTimes||[])if(x.at<=now&&now-x.at<SKIP_DELAY)cooling.add(x.key);
+ const recentFamilies=new Map();
+ for(const key of new Set((state.recent||[]).slice(-8))){const p=issueParts(key);if(p)recentFamilies.set(p.family,(recentFamilies.get(p.family)||0)+1)}
  const eligible=[];let gate=false;
  for(const r of records){
   if(!r||r.reviews>0||!(r.exposures>0)||r.last>now||r.blockedUntil>now||now-r.last<passiveRevisitGap(passiveSpacedOpenCount(r))||cooling.has(r.key))continue;
@@ -591,7 +593,8 @@ function pickPassiveRevisit(records,state,scope,rng,now){
   // Draw only when at least one valid candidate exists. Cold and out-of-scope
   // paths keep the same random stream and ordinary reserved novelty.
   if(!gate){if(rng()>=.15)return null;gate=true}
-  eligible.push({value:r,weight:weight*(1+Math.min(1,(now-r.last)/passiveRevisitGap(passiveSpacedOpenCount(r))-1))});
+  const family=issueParts(r.key)?.family,interleave=family?Math.max(.65,1/(1+.15*Math.max(0,(recentFamilies.get(family)||0)-3))):1;
+  eligible.push({value:r,weight:weight*interleave*(1+Math.min(1,(now-r.last)/passiveRevisitGap(passiveSpacedOpenCount(r))-1))});
  }
  return weightedPick(eligible,rng);
 }
