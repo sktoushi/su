@@ -1,0 +1,14 @@
+{
+  "kind": "Synthetic backup capacity preservation",
+  "capacity": 5000,
+  "imported": 1000,
+  "oldSpaced": 0,
+  "nextSpaced": 100,
+  "oldHolds": 0,
+  "nextHolds": 100,
+  "oldGrades": 10,
+  "nextGrades": 10,
+  "oldSize": 5000,
+  "nextSize": 5000,
+  "belowCapacityExact": 1000
+}
