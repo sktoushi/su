@@ -166,3 +166,12 @@ test('exact static AI clones deliver a guarded preview receipt without learning 
   const p=fullPage(file+'?preview=1');actualScripts(p,file);const target=await awaitMove(p);assert(target,file);assert.equal(new URL(target).pathname,'/su/srs-review-ai.html');assert.equal(new URL(target).searchParams.get('preview'),'1');assert.equal(p.local.length,0);
  }
 });
+
+test('full learning store still opens a new source but refuses to falsely save its unavailable marker',()=>{
+ const local=new Store(),session=new Store();let p=page('allv3-ai.html',local,session),a=boot(p);const C=p.context.SRSCore,s=C.newState(),now=Date.now(),seed=C.grade(s,C.identify('https://example.test/card/0'),'good','seed',now,'study');
+ for(let i=1;i<C.MAX_RECORDS;i++){const key='https://example.test/card/'+i;s.records[key]={...seed,key,url:key}}
+ assert(a.saveState(s));a.newRun({max:11});a.deliver('https://example.test/card/new');p=page('srs-review-ai.html',local,session);a=boot(p);
+ assert(a.openPending().endsWith('/new'));assert.equal(Object.keys(a.loadState().records).length,C.MAX_RECORDS);
+ assert.equal(a.skipPending(true),false);assert.match(a.lastStateError(),/all learning slots/);assert.equal(a.readPending().graded,false);assert.equal(a.loadState().stats.unavailable,0);
+ assert(a.skipPending(false));assert.equal(a.readPending().graded,true);assert.equal(a.loadState().stats.skipped,1);assert.equal(Object.keys(a.loadState().records).length,C.MAX_RECORDS);
+});

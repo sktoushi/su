@@ -163,3 +163,18 @@ test('a delayed answer after early assisted study is counted but not used to cal
  assert.equal(r.lastScheduleAt,n+D);assert.equal(C.calibration(s,n+D).n,0);
  C.grade(s,src,'good','independent-again',n+2*D,'delayed');assert.equal(C.calibration(s,n+2*D).n,1);
 });
+
+test('at full graded capacity a new exposure never expands or evicts any review record',()=>{
+ const s=C.newState(),now=1700000000000,seed=C.grade(s,C.identify('https://example.test/card/0'),'good','seed',now,'study');
+ for(let i=1;i<C.MAX_RECORDS;i++){const key='https://example.test/card/'+i;s.records[key]={...seed,key,url:key}}
+ const novice=C.identify('https://example.test/card/new');const oldKeys=Object.keys(s.records);
+ assert.equal(C.noteOpen(s,novice,now+1),null);assert.deepEqual(Object.keys(s.records),oldKeys);assert.equal(s.stats.opened,1);
+ assert.equal(C.markUnavailable(s,novice,now+2),false);assert.equal(s.stats.unavailable,0);assert.deepEqual(Object.keys(s.records),oldKeys);
+ assert(C.markUnavailable(s,C.identify(oldKeys[0]),now+3));assert.equal(s.stats.unavailable,1);
+});
+test('full mixed capacity evicts only an ungraded record to make room for another exposure',()=>{
+ const s=C.newState(),now=1700000000000,seed=C.grade(s,C.identify('https://example.test/card/0'),'good','seed',now,'study');
+ for(let i=1;i<C.MAX_RECORDS-1;i++){const key='https://example.test/card/'+i;s.records[key]={...seed,key,url:key}}
+ const old=C.identify('https://example.test/card/old'),fresh=C.identify('https://example.test/card/new');C.noteOpen(s,old,now+2);
+ assert(C.noteOpen(s,fresh,now+3));assert.equal(Object.keys(s.records).length,C.MAX_RECORDS);assert(!s.records[old.key]);assert(s.records[fresh.key]);assert.equal(Object.values(s.records).filter(x=>x.reviews>0).length,C.MAX_RECORDS-1);
+});
