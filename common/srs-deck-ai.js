@@ -51,15 +51,20 @@ async function compileDeck(text,deckId,crypto=globalThis.crypto){
 }
 function choose(deck,state,recent=[],now=Date.now(),rng=C.randomUnit,mode='mixed'){
  const recentPairs=new Set(recent.slice(-3).flatMap(c=>c.pairs)),last=recent.at(-1);
- const source=mode==='references'?deck.references:deck.cards;if(!source.length)return null;
- let available=source.filter(c=>!recentPairs.has(c.pairs[0])&&!c.pairs.some(p=>recentPairs.has(p)));
- if(!available.length)available=source.filter(c=>c.id!==last?.id);
- if(!available.length)available=source;
- if(mode==='references')return {card:available[Math.min(available.length-1,Math.floor(rng()*available.length))],reason:'reference'};
- const eligible=available.filter(c=>!state.records[c.key]||!(state.records[c.key].blockedUntil>now));
+ // Apply the requested study mode and availability before interleaving.
+ // Otherwise a fresh or temporarily blocked nonrecent card can hide due work.
+ const isReference=mode==='references';
+ const canAdmit=isReference||Object.values(state.records).filter(r=>r.reviews>0).length<C.stateCapacity(state);
+ const source=isReference?deck.references:deck.cards.filter(c=>{
+  const r=state.records[c.key];
+  return !(r?.blockedUntil>now)&&(mode==='due'?C.reviewPriority(r,now)>0:canAdmit||r?.reviews>0);
+ });if(!source.length)return null;
+ let eligible=source.filter(c=>!recentPairs.has(c.pairs[0])&&!c.pairs.some(p=>recentPairs.has(p)));
+ if(!eligible.length)eligible=source.filter(c=>c.id!==last?.id);
+ if(!eligible.length)eligible=source;
+ if(isReference)return {card:eligible[Math.min(eligible.length-1,Math.floor(rng()*eligible.length))],reason:'reference'};
  const due=eligible.filter(c=>C.reviewPriority(state.records[c.key],now)>0);
  const fresh=eligible.filter(c=>!state.records[c.key]?.reviews);
- const canAdmit=Object.values(state.records).filter(r=>r.reviews>0).length<C.MAX_RECORDS;
  if(due.length&&(mode==='due'||!fresh.length||!canAdmit||rng()<C.dueShare(state,due.length,state.prefs.reviewShare,now))){
   const r=C.selectDue(due.map(c=>state.records[c.key]),state,now,rng)?.record;
   if(r)return {card:due.find(c=>c.key===r.key),reason:'due'};
@@ -73,7 +78,7 @@ function choose(deck,state,recent=[],now=Date.now(),rng=C.randomUnit,mode='mixed
 }
 function deckGrade(state,card,grade,receipt,now,revealAt,attempted){
  if(!card||card.reference||!Number.isFinite(revealAt)||revealAt>now||!receipt)return null;
- if(!state.records[card.key]&&Object.values(state.records).filter(r=>r.reviews>0).length>=C.MAX_RECORDS)return null;
+ if(!state.records[card.key]&&Object.values(state.records).filter(r=>r.reviews>0).length>=C.stateCapacity(state))return null;
  const old=state.records[card.key];const evidence=attempted&&old?.reviews&&revealAt-old.lastGradeAt>=10*C.MINUTE?'delayed':'study';
  return C.grade(state,card.source,grade,receipt,now,evidence,{recallAt:revealAt});
 }
