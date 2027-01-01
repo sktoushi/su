@@ -1,0 +1,53 @@
+{
+  "kind": "synthetic allocation, not retention improvement",
+  "results": [
+    {
+      "scenario": "timely",
+      "draws": 12000,
+      "baseline": {
+        "recovered": 4549,
+        "currently struggling": 4524,
+        "ordinary": 2927
+      },
+      "candidate": {
+        "recovered": 3804,
+        "currently struggling": 4957,
+        "ordinary": 3239
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "debt",
+      "draws": 12000,
+      "baseline": {
+        "recovered": 4836,
+        "currently struggling": 5508,
+        "ordinary": 1656
+      },
+      "candidate": {
+        "recovered": 3350,
+        "currently struggling": 6604,
+        "ordinary": 2046
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": false
+    },
+    {
+      "scenario": "no qualifying evidence",
+      "draws": 12000,
+      "baseline": {
+        "recovered": 4549,
+        "currently struggling": 4524,
+        "ordinary": 2927
+      },
+      "candidate": {
+        "recovered": 4549,
+        "currently struggling": 4524,
+        "ordinary": 2927
+      },
+      "samePoolAllocation": true,
+      "exactUnchanged": true
+    }
+  ]
+}
