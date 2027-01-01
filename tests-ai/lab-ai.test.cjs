@@ -10,3 +10,13 @@ test('content changes preserve prior history but reset current revision schedule
 test('backup merge retains latest schedule, deduplicates exact receipts, and holds content conflicts',()=>{let c=oldCard();let next=L.schedule(c,'good',{now:t,revealedAt:t,attempted:true,receipt:'next'});let result=L.mergeCard(next,c);assert.equal(result.conflict,false);assert.equal(result.card.history.length,2);assert.equal(result.card.due,next.due);assert.equal(L.mergeCard(next,{...c,q:'Conflict'}).conflict,true);assert.equal(L.mergeCard(null,{...c,due:'invalid'}).conflict,true)});
 test('evidence totals keep historical unclassified grades separate from new explicit study and delay',()=>{let c=oldCard();c=L.schedule(c,'good',{now:t,revealedAt:t,attempted:true,receipt:'d'});c=L.schedule(c,'again',{now:t+C.MINUTE,revealedAt:t+C.MINUTE,attempted:false,receipt:'s'});assert.deepEqual(L.evidence([c]),{delayed:1,success:1,study:1,legacy:1});assert.equal(L.eventSample([c],t+C.MINUTE).length,1)});
 test('lab lag evidence preserves distinct card identities for model validation, never raw card prose',()=>{const a=L.schedule(oldCard('a'),'good',{now:t,revealedAt:t,attempted:true,receipt:'a1'}),b=L.schedule(oldCard('b'),'hard',{now:t,revealedAt:t,attempted:true,receipt:'b1'}),rows=L.eventSample([a,b],t);assert.equal(new Set(rows.map(e=>e.key)).size,2);assert(rows.every(e=>Number.isFinite(e.lagRatio)));assert(!JSON.stringify(rows).includes(a.q))});
+test('repeated early study preserves the lab schedule anchor and excludes contaminated calibration',()=>{
+ const first=L.schedule(newCard(),'good',{now:t,revealedAt:t,receipt:'one'}),d=first.due,interval=first.interval;
+ let later=L.schedule(first,'good',{now:t+C.MINUTE,revealedAt:t+C.MINUTE,receipt:'two'});
+ assert.equal(later.due,d);assert.equal(later.interval,interval);
+ later=L.schedule(later,'good',{now:t+2*C.MINUTE,revealedAt:t+2*C.MINUTE,receipt:'three'});
+ assert.equal(later.due,d);assert.equal(later.interval,interval);assert.equal(later.aiScheduleAt,t);
+ later=L.schedule(later,'good',{now:t+C.DAY,revealedAt:t+C.DAY,attempted:true,receipt:'four'});
+ assert.equal(later.history.at(-1).aiEvidence,'delayed');assert.equal(later.history.at(-1).aiPrediction,null);assert.equal(later.history.at(-1).aiLagRatio,null);
+ assert.equal(L.eventSample([later],t+C.DAY).length,0);
+});

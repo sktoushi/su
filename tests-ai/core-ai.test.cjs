@@ -142,3 +142,24 @@ test('explicit weighted source pool preserves configured membership, due evidenc
  known.blockedUntil=n+D;for(let i=0;i<20;i++)assert.notEqual(C.pickExplicit(entries,s,{},seed(i),n).url,a);
  assert.equal(C.identify(pdf).gradable,false);assert.equal(C.grade(s,C.identify(pdf),'good','no',n),null);
 });
+
+test('early successful assisted checks preserve the risk forecast for an unchanged schedule',()=>{
+ const s=C.newState(),src=C.identify('https://example.test/learning/card'),n=20*D;
+ C.grade(s,src,'good','first',n,'study'); C.grade(s,src,'easy','independent',n+D,'delayed');
+ const r=s.records[src.key],originalDue=r.due,at=n+D+30*C.MINUTE,forecast=C.prediction(r,originalDue);
+ assert(at<originalDue);
+ C.grade(s,src,'good','assisted',at,'study');
+ assert.equal(r.lastGradeAt,at);assert.equal(r.due,originalDue);
+ assert.equal(C.prediction(r,originalDue),forecast);
+ assert.equal(C.prediction(C.sanitizeState(s).records[src.key],originalDue),forecast);
+});
+test('a delayed answer after early assisted study is counted but not used to calibrate an unchanged schedule',()=>{
+ const s=C.newState(),src=C.identify('https://example.test/learning/assisted'),n=20*D;
+ C.grade(s,src,'good','initial',n,'study'); C.grade(s,src,'good','repeat',n+C.MINUTE,'study');
+ const r=s.records[src.key];assert.equal(r.lastScheduleAt,n);assert.equal(r.lastGradeAt,n+C.MINUTE);
+ C.grade(s,src,'good','later-attempt',n+D,'delayed');
+ assert.equal(s.stats.delayedAttempts,1);assert.equal(s.stats.delayedSuccesses,1);
+ assert.equal(s.events.at(-1).predicted,null);assert.equal(s.events.at(-1).lagRatio,null);
+ assert.equal(r.lastScheduleAt,n+D);assert.equal(C.calibration(s,n+D).n,0);
+ C.grade(s,src,'good','independent-again',n+2*D,'delayed');assert.equal(C.calibration(s,n+2*D).n,1);
+});
