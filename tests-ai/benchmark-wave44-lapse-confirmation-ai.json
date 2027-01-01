@@ -1,0 +1,37 @@
+{
+  "kind": "synthetic scheduling interval change, not actual retention or learning efficacy",
+  "results": [
+    {
+      "scenario": "single lapse",
+      "n": 300,
+      "shorterConfirmations": 0,
+      "baselineMeanHours": 80.04,
+      "candidateMeanHours": 80.04,
+      "candidateNextSuccessMeanHours": 134.63
+    },
+    {
+      "scenario": "two consecutive lapses",
+      "n": 300,
+      "shorterConfirmations": 193,
+      "baselineMeanHours": 22.29,
+      "candidateMeanHours": 15.34,
+      "candidateNextSuccessMeanHours": 33.3
+    },
+    {
+      "scenario": "two lapses long-gap success",
+      "n": 300,
+      "shorterConfirmations": 0,
+      "baselineMeanHours": 35.29,
+      "candidateMeanHours": 35.29,
+      "candidateNextSuccessMeanHours": 57.43
+    },
+    {
+      "scenario": "assisted failure controls",
+      "n": 300,
+      "shorterConfirmations": 0,
+      "baselineMeanHours": 7,
+      "candidateMeanHours": 7,
+      "candidateNextSuccessMeanHours": 10.99
+    }
+  ]
+}
