@@ -17,3 +17,13 @@ Run `node --test tests-ai/core-ai.test.cjs tests-ai/runtime-ai.test.cjs` from th
 
 ## Safety and rollback
 No private learner content is written to GitHub. Preview still uses per-tab temporary routing receipts, never persistent learner history. The isolated filenames may be inspected without turning on the 25% lane. Disable experimental routing by reverting only the original scheduler's script include and early return, or use the forced legacy URL. The AI copies remain independently testable. Do not change the deployed registry or legacy data to improve an experimental score.
+
+## Wave 2: seamless review and optional ARKAD bridge
+The review opens the source in the same tab by default. Browser Back returns to the exact opaque review receipt; Forward revisits the source. The last 32 per-tab receipts are retained only in session storage so old browser-history entries cannot accidentally grade a newly selected item. Secondary New tab and explicit optional cues/topics are supported. Immediate study checks and delayed pre-open recall attempts are counted separately. Dynamic searches, unpaged random PDF viewers, and visual discovery are not recorded as stable recall cards.
+
+Preview uses a per-page in-memory IndexedDB adapter for legacy-derived scripts; it never opens native IndexedDB or writes learning data. Recent archive routes use the live registry directly instead of a forced waiting modal. Recall practice suggestions are template-based and adapt to prior self-ratings (repair, contrast, apply, teach back, find limits), not claims about the contents of an unseen issue.
+
+The review's explicit Queue with ARKAD control opens the existing owner-private ARKAD interface. The source URL and destination intent are passed only in the browser fragment, never as a public request payload. After the owner confirms in ARKAD, Dot asynchronously checks access, audience, family capacity, source and destination, creates the requested post if permitted, and records the actual receipt. No GitHub credentials or private note text are included in the Pages code. The review queue is optional; legacy and normal AI paths do not require ARKAD.
+
+## Optional ARKAD-guided source handoff
+From the AI dashboard, the owner may open the private ARKAD guide and choose a qualified indexed source. The guided Pages entry verifies an exact owner-controlled issue link against the same current registry and creates a local recall receipt. The ARKAD query, matched text, titles, private LIFE data, and other content are not passed to Pages. No qualified link means no guided draw; independent AI remains available. Default 75/25 routing is unchanged.
