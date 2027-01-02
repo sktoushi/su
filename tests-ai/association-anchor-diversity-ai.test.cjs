@@ -15,3 +15,12 @@ test('bounded diversity never excludes a sole otherwise eligible anchor or count
  s.records[b.key].blockedUntil=T+D;for(let i=7;i<=12;i++)C.noteAssociationPair(s,a.key,src(4,i).key,T-D);
  assert.equal(C.passiveComparisonBridge(s,target,T,()=>0).anchorKey,a.key);
 });
+
+test('recent page-sibling offers diversify optional anchors without suppressing their distinct recall records',()=>{
+ const {s,a,b,target}=fixture(true),sibling=C.identify(a.key+'#issuecomment-987');
+ // Five different counterparts have actually been offered through the sibling.
+ for(let i=2;i<=6;i++) C.noteAssociationPair(s,sibling.key,src(4,i).key,T-D/2);
+ let n=0;const before=JSON.stringify(s);assert.equal(C.passiveComparisonBridge(s,target,T,()=>n++===0?0:.33).anchorKey,b.key);assert.equal(JSON.stringify(s),before);
+ // After 24 hours the sibling effect expires; the exact anchor remains independent.
+ n=0;assert.equal(C.passiveComparisonBridge(s,target,T+D/2,()=>n++===0?0:.33).anchorKey,a.key);
+});
