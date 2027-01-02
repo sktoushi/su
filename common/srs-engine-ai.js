@@ -874,8 +874,12 @@ const COMPARISON_PROMPTS={
  distinction:'What is the smallest important difference between the two ideas?',
  boundary:'Imagine a condition where one idea works and the other does not.',
  counterexample:'What counterexample would show that the apparent connection is misleading?',
- implication:'If either idea is true, what practical consequence follows? Is that consequence shared?'
+ implication:'If either idea is true, what practical consequence follows? Is that consequence shared?',
+ 'language-usage':'Where could you use the expression naturally? Try one example silently.',
+ 'language-transfer':'Could a phrase from the language source express or sharpen the other idea? Try one sentence in your head.',
+ 'language-distinction':'Does the expression miss a distinction in the other source? Think of a closer alternative.'
 };
+const GENERIC_COMPARISON_PROMPTS=['mechanism','transfer','distinction','boundary','counterexample','implication'];
 const COMPARISON_KINDS=['discovery','spaced-discovery','passive-discovery','passive-connection','transfer','contrast','variety'];
 function cleanComparisonFeedback(rows){
  const latest=new Map();
@@ -920,7 +924,10 @@ function mentalComparisonPrompt(state,hint,target,source,now=Date.now()){
   if(!(rubric&1))plan='mechanism';else if(!(rubric&2))plan='transfer';else if(!(rubric&4))plan='boundary';
  }
  if(!plan){
-  const options=hint.kind==='contrast'?['distinction','boundary','counterexample']:hint.kind==='transfer'?['transfer','mechanism','implication','boundary']:Object.keys(COMPARISON_PROMPTS);
+  // Stable language identities are known from the source URL contract,
+  // not from an assumed translation, title or inferred semantic match.
+  const language=[hint.anchorKey,source.key].some(key=>{const identity=identify(key);return identity?.gradable===true&&identity.key===key&&identity.kind==='language'});
+  const options=language?['language-usage','language-transfer','language-distinction']:hint.kind==='contrast'?['distinction','boundary','counterexample']:hint.kind==='transfer'?['transfer','mechanism','implication','boundary']:GENERIC_COMPARISON_PROMPTS;
   let hash=2166136261;for(const ch of hint.anchorKey+'|'+source.key+'|'+hint.kind)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
   plan=adaptedComparisonPrompt(state,hint.kind,options,hash,now);
  }
