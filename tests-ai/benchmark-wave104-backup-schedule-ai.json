@@ -1,0 +1,8 @@
+{
+  "histories": 1000,
+  "directions": 2000,
+  "baselineScheduleRollbacks": 2000,
+  "candidateScheduleRollbacks": 0,
+  "explicitLatestControlsExact": 1000,
+  "selfImportControlsExact": 1000
+}
