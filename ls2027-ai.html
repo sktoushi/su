@@ -69,11 +69,45 @@
     "https://github.com/sktoushi/stash12x2/issues/244",
     "https://github.com/sktoushi/stash12x2/issues/245",
     "https://github.com/sktoushi/stash12x2/issues/246",
-    "https://github.com/sktoushi/stash12x2/issues/247"
+    "https://github.com/sktoushi/stash12x2/issues/247",
+    "https://github.com/sktoushi/stash12x2/issues/248",
+    "https://github.com/sktoushi/stash12x2/issues/249",
+    "https://github.com/sktoushi/stash12x2/issues/250",
+    "https://github.com/sktoushi/stash12x2/issues/251",
+    "https://github.com/sktoushi/stash12x2/issues/252",
+    "https://github.com/sktoushi/stash12x2/issues/253",
+    "https://github.com/sktoushi/stash12x2/issues/254",
+    "https://github.com/sktoushi/stash12x2/issues/255",
+    "https://github.com/sktoushi/stash12x2/issues/257",
+    "https://github.com/sktoushi/stash12x2/issues/258",
+    "https://github.com/sktoushi/stash12x2/issues/259",
+    "https://github.com/sktoushi/stash12x2/issues/260",
+    "https://github.com/sktoushi/stash12x2/issues/261",
+    "https://github.com/sktoushi/stash12x2/issues/262",
+    "https://github.com/sktoushi/stash12x2/issues/263",
+    "https://github.com/sktoushi/stash12x2/issues/264",
+    "https://github.com/sktoushi/stash12x2/issues/265",
+    "https://github.com/sktoushi/stash12x2/issues/266",
+    "https://github.com/sktoushi/stash12x2/issues/267",
+    "https://github.com/sktoushi/stash12x2/issues/268",
+    "https://github.com/sktoushi/stash12x2/issues/269",
+    "https://github.com/sktoushi/stash12x2/issues/270",
+    "https://github.com/sktoushi/stash12x2/issues/271",
+    "https://github.com/sktoushi/stash12x2/issues/272",
+    "https://github.com/sktoushi/stash12x2/issues/273",
+    "https://github.com/sktoushi/stash12x2/issues/274",
+    "https://github.com/sktoushi/stash12x2/issues/275",
+    "https://github.com/sktoushi/stash12x2/issues/276",
+    "https://github.com/sktoushi/stash12x2/issues/277",
+    "https://github.com/sktoushi/stash12x2/issues/278",
+    "https://github.com/sktoushi/stash12x2/issues/279"
 ];
     const targets = [...canonicalTargets, ...supplementTargets];
     document.getElementById("status").textContent="Choosing from the exact configured issue pool using local review evidence…";
-    AISRS.explicitPick(targets,{group:'reading-archive'});
+    const groupBit = new Uint32Array(1);
+    crypto.getRandomValues(groupBit);
+    const pool = (groupBit[0] & 1) === 0 ? canonicalTargets : supplementTargets;
+    AISRS.explicitPick(pool,{group:'reading-archive'});
   })();
   </script>
 </body></html>
