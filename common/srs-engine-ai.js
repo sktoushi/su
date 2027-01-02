@@ -303,24 +303,29 @@ function prediction(r,now=Date.now()){
  const elapsed=Math.max(0,now-(r.lastScheduleAt||r.lastGradeAt||r.last));
  return clamp(Math.exp(Math.log(.9)*elapsed/S*clamp(finite(r.rateScale,1),.80,1.25)),.001,1);
 }
+// Physical GitHub issue pages are verifiable identity groups, even when
+// distinct recall cards point to different comments. For archive-wide model
+// fitting only, cap their aggregate influence. Unknown provenance stays
+// independent; a similarly named or nearby issue is never assumed related.
+const modelEvidenceKey=key=>githubPageIdentity(key)||key;
 function calibration(state,now=Date.now()){
  const observations=(state.events||[]).filter(x=>!x.excludedDynamic&&x.evidence==='delayed'&&Number.isFinite(x.predicted)&&x.predicted!==null&&x.at<=now&&now-x.at<=60*DAY);
  // Forced routes still grade the individual item, but cannot bias the
- // archive-wide model. Cap each distinct source at four observations.
+ // archive-wide model. Cap each verifiable physical source at four observations.
  const forcedExcluded=observations.filter(x=>x.routeForced).length,scopedExcluded=observations.filter(x=>!x.routeForced&&x.routeScoped).length;
  const scopeNotice=scopedExcluded?{scopedExcluded}:{};
  const e=observations.filter(x=>!x.routeForced&&!x.routeScoped).sort((a,b)=>a.at-b.at).slice(-80);
  if(!e.length)return {n:0,sources:0,effective:0,forcedExcluded,...scopeNotice,actual:null,predicted:null,brier:null,factor:1};
  let actual=0,predicted=0,brier=0,weightedError=0,effective=0;
- const counts=new Map();
- for(const x of e)counts.set(x.key,(counts.get(x.key)||0)+1);
- for(const x of e){const y=Number(x.grade==='good'||x.grade==='easy'),w=Math.min(1,4/counts.get(x.key));actual+=y;predicted+=x.predicted;brier+=(x.predicted-y)**2;weightedError+=w*(y-x.predicted);effective+=w}
+ const counts=new Map(),sources=new Set();
+ const keys=e.map(x=>{sources.add(x.key);const k=modelEvidenceKey(x.key);counts.set(k,(counts.get(k)||0)+1);return k});
+ for(let i=0;i<e.length;i++){const x=e[i],y=Number(x.grade==='good'||x.grade==='easy'),w=Math.min(1,4/counts.get(keys[i]));actual+=y;predicted+=x.predicted;brier+=(x.predicted-y)**2;weightedError+=w*(y-x.predicted);effective+=w}
  actual/=e.length;predicted/=e.length;brier/=e.length;
  // Raw descriptive metrics remain transparent. Only diverse, source-balanced
  // evidence can adjust the fallback interval, with no correction from one card.
  const confidence=clamp((effective-12)/35,0,1)*clamp((counts.size-3)/5,0,1);
  const factor=clamp(1+confidence*(weightedError/effective)*.38,.82,1.08);
- return {n:e.length,sources:counts.size,effective,forcedExcluded,...scopeNotice,actual,predicted,brier,factor};
+ return {n:e.length,sources:sources.size,...(sources.size!==counts.size?{pageSources:counts.size}:{}),effective,forcedExcluded,...scopeNotice,actual,predicted,brier,factor};
 }
 function selfCalibration(state,now=Date.now()){
  const events=(state.events||[]).filter(e=>!e.excludedDynamic&&e.evidence==='delayed'&&validConfidence(e.confidence)!==null&&e.at<=now&&e.at>=now-60*DAY);
@@ -338,19 +343,20 @@ function comprehensionEvidence(state,now=Date.now()){
 function curveProbability(ratio,scale=1){return clamp(Math.exp(Math.log(.9)*clamp(ratio,0,100)*scale),.001,1)}
 function curveSplit(rows){let cut=Math.max(0,rows.length-Math.max(10,Math.floor(rows.length*.25)));while(cut>0&&rows[cut-1].at===rows[cut]?.at)cut--;return [rows.slice(0,cut),rows.slice(cut)]}
 function balancedCurveSample(rows){
- const counts=new Map();for(const e of rows)counts.set(e.key,(counts.get(e.key)||0)+1);
- // Repeated attempts on one card are correlated. Cap each card's influence
- // independently in train and holdout rather than letting one difficult
- // card set the global rate for the whole archive.
- const weights=rows.map(e=>Math.min(1,4/counts.get(e.key)));
+ const counts=new Map(),exact=new Set();
+ const keys=rows.map(e=>{exact.add(e.key);const k=modelEvidenceKey(e.key);counts.set(k,(counts.get(k)||0)+1);return k});
+ // Different comments on one physical page cannot manufacture independent
+ // training or holdout support. Cap each physical source separately in the
+ // two chronological partitions, while preserving each exact grade outcome.
+ const weights=keys.map(k=>Math.min(1,4/counts.get(k)));
  const effective=weights.reduce((a,b)=>a+b,0);
- return {effective,unique:counts.size,brier:k=>effective?rows.reduce((sum,e,i)=>{const y=Number(e.grade==='good'||e.grade==='easy');return sum+weights[i]*(curveProbability(e.lagRatio,k)-y)**2},0)/effective:null};
+ return {effective,unique:counts.size,exact:exact.size,brier:k=>effective?rows.reduce((sum,e,i)=>{const y=Number(e.grade==='good'||e.grade==='easy');return sum+weights[i]*(curveProbability(e.lagRatio,k)-y)**2},0)/effective:null};
 }
 function curveFit(rows,prior=1,{minSample=36,scope='global',maxAdjustment=.25}={}){
  const base={n:rows.length,accepted:false,scale:prior,scope,holdoutN:0,baselineBrier:null,validatedBrier:null};
  if(rows.length<minSample||new Set(rows.map(e=>e.key)).size<4)return base;
  const [train,test]=curveSplit(rows),tr=balancedCurveSample(train),te=balancedCurveSample(test);
- const support={effectiveTrain:Math.round(tr.effective*100)/100,effectiveHoldout:Math.round(te.effective*100)/100,trainSources:tr.unique,holdoutSources:te.unique};
+ const support={effectiveTrain:Math.round(tr.effective*100)/100,effectiveHoldout:Math.round(te.effective*100)/100,trainSources:tr.unique,holdoutSources:te.unique,...(tr.exact!==tr.unique?{trainExactSources:tr.exact}:{}),...(te.exact!==te.unique?{holdoutExactSources:te.exact}:{})};
  if(tr.effective<Math.max(18,minSample*.5)-1e-8||te.effective<8-1e-8||tr.unique<4||te.unique<3||new Set(train.map(e=>Math.min(4,Math.floor(e.lagRatio)))).size<2)return {...base,...support};
  let best=prior,loss=tr.brier(prior);
  for(let k=.60;k<=1.651;k+=.05){const trial=tr.brier(k)+.006*Math.log(k/prior)**2;if(trial<loss){loss=trial;best=k}}
@@ -505,13 +511,31 @@ const PRACTICE={
  'language':{label:'Produce',prompt:'Try the expression or translation in your head before looking; imagine a second example.'},
  'observation':{label:'Observe',prompt:'Browse freely. Notice one memorable feature, if you like; this is not a stable recall item.'}
 };
-function practicePlan(source,record,preferred='adaptive'){
- let id='discover';
+const LANGUAGE_GAP_PRACTICE={
+ 1:{label:'Reconstruct the expression',prompt:'Recall its meaning and grammar in your head. After checking the source, identify the construction that produces the meaning.'},
+ 2:{label:'Use it in context',prompt:'Recall the expression, then mentally make a new sentence in a different situation. Check whether the meaning and register still fit.'},
+ 4:{label:'Find the usage limit',prompt:'Recall the expression and mentally contrast it with a similar expression. When would the alternative fit better? Check the source before deciding.'}
+};
+function practicePlan(source,record,preferred='adaptive',focusedGap=null){
+ let id='discover',languageGap=null;
  if(!source?.gradable)id='observation';
- else if(source.kind==='language')id='language';
+ else if(source.kind==='language'){
+  // The focused session is an explicit owner choice. Preserve ordinary
+  // language-production practice elsewhere; adapt only the requested gap.
+  if(validGap(focusedGap)!==null&&preferred===gapPractice(focusedGap)){id=preferred;languageGap=LANGUAGE_GAP_PRACTICE[focusedGap]}
+  else id='language';
+ }
  else if(PRACTICE[preferred]&&preferred!=='observation')id=preferred;
- else if(record?.reviews>0){const schedulingGrade=record.lastScheduledGrade||record.lastGrade;if(schedulingGrade==='again')id='reconstruct';else if(schedulingGrade==='hard')id='contrast';else if(hasGap(record,1))id='reconstruct';else if(hasGap(record,2))id='transfer';else if(hasGap(record,4))id='boundary';else{let choices=record.lastGrade==='easy'?['boundary','teach','transfer']:['transfer','contrast','teach'];id=choices[(record.reviews||0)%choices.length];if(id===record.lastPractice)id=choices[(choices.indexOf(id)+1)%choices.length]}}
- const plan=PRACTICE[id];return {id,label:plan.label,prompt:plan.prompt,cue:record?.cue||'',requiresRecall:!!record?.reviews&&source?.gradable!==false};
+ else if(record?.reviews>0){const schedulingGrade=record.lastScheduledGrade||record.lastGrade;if(schedulingGrade==='again')id='reconstruct';else if(schedulingGrade==='hard')id='contrast';else{
+  // Start with the core mechanism, then cycle only through explicitly
+  // reported remaining gaps. Repeated good/easy recalls no longer starve
+  // application or boundary practice. Repair grades and explicit preferences
+  // retain precedence; no extra reviews or mastery credit are created.
+  const missing=[1,2,4].filter(bit=>hasGap(record,bit)).map(gapPractice);
+  if(missing.length)id=missing[(missing.indexOf(record.lastPractice)+1)%missing.length];
+  else{let choices=record.lastGrade==='easy'?['boundary','teach','transfer']:['transfer','contrast','teach'];id=choices[(record.reviews||0)%choices.length];if(id===record.lastPractice)id=choices[(choices.indexOf(id)+1)%choices.length]}
+ }}
+ const plan=languageGap||PRACTICE[id];return {id,label:plan.label,prompt:plan.prompt,cue:record?.cue||'',requiresRecall:!!record?.reviews&&source?.gradable!==false};
 }
 function recoveryWindow(r,now=Date.now()){
  if(!r||(r.lastScheduledGrade||r.lastGrade)!=='again')return false;
