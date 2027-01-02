@@ -60,8 +60,17 @@ function cleanAssociationPairs(rows){
  // Count actual offered endpoints, not presumed knowledge; keep an explicit
  // positive minimum so a useful familiar anchor is never permanently barred.
 function associationAnchorWeights(state,now,kind=null){
- const counts=new Map(),votes=new Map();
- for(const x of state.associationPairs||[])if(x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN)for(const key of [x.a,x.b])counts.set(key,(counts.get(key)||0)+1);
+ const counts=new Map(),votes=new Map(),recentExact=new Map(),recentPages=new Map();
+ for(const x of state.associationPairs||[])if(x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN){
+  const keys=[x.a,x.b];for(const key of keys)counts.set(key,(counts.get(key)||0)+1);
+  // A different comment anchor on the same page can recreate the same
+  // familiar material. Count sibling page offers for only the last day,
+  // never change exact receipt history or apply one comment's feedback to another.
+  if(now-x.at<DAY){
+   for(const key of keys)recentExact.set(key,(recentExact.get(key)||0)+1);
+   for(const page of new Set(keys.map(githubPageIdentity).filter(Boolean)))recentPages.set(page,(recentPages.get(page)||0)+1);
+  }
+ }
  // An unsuccessful pair is not evidence that its anchor is poor. Require
  // repeat explicit judgments across different counterparts in this kind.
  if(kind)for(const x of cleanComparisonFeedback(state.comparisonFeedback))if(x.kind===kind&&x.at<=now&&x.at>=now-60*DAY){
@@ -69,7 +78,11 @@ function associationAnchorWeights(state,now,kind=null){
  }
  const weights=new Map();
  for(const [key,m] of votes)if(m.size>=3){const posterior=(2+[...m.values()].filter(v=>v==='helpful').length)/(4+m.size),support=clamp((m.size-2)/3,0,1);weights.set(key,clamp(1+.30*support*(2*posterior-1),.85,1.15))}
- return key=>Math.max(.25,Math.max(.25,1/(1+.60*(counts.get(key)||0)))*(weights.get(key)||1));
+ return key=>{
+  const page=recentPages.size?githubPageIdentity(key):null;
+  const siblingOffers=page?Math.max(0,(recentPages.get(page)||0)-(recentExact.get(key)||0)):0;
+  return Math.max(.25,Math.max(.25,1/(1+.60*((counts.get(key)||0)+siblingOffers)))*(weights.get(key)||1));
+ };
 }
 // Exact comparisons retain the existing week-long cooldown. Alternate
 // comment anchors on an already compared issue page get only one day of
