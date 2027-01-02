@@ -1,0 +1,72 @@
+{
+  "kind": "90-day synthetic passive-only registry sessions; no grades, semantic efficacy, or human recall measurements; no real archive content",
+  "seeds": 8,
+  "baselineHash": "128b92aadd3b79d3c908488267e402dd649a0947200237d3e7c4746bf4a0916f",
+  "candidateHash": "9a5f09382e203b38784fbe58ad23ec0abf52ed10a95a68c37884b5bdfa175dcf",
+  "results": [
+    {
+      "pace": 12,
+      "baseline": {
+        "presented": 1080,
+        "opened": 972.13,
+        "skipped": 107.88,
+        "distinctOpened": 933.38,
+        "families": 6,
+        "passiveRevisits": 0,
+        "spacedPassive": 0,
+        "optionalComparisons": 0,
+        "distinctPairs": 0,
+        "distinctAnchors": 0,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "candidate": {
+        "presented": 1080,
+        "opened": 972.13,
+        "skipped": 107.88,
+        "distinctOpened": 837.5,
+        "families": 6,
+        "passiveRevisits": 112,
+        "spacedPassive": 117.38,
+        "optionalComparisons": 81,
+        "distinctPairs": 81,
+        "distinctAnchors": 46.63,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "pairedDistinctOpenedDelta": -95.88
+    },
+    {
+      "pace": 24,
+      "baseline": {
+        "presented": 2160,
+        "opened": 1943.63,
+        "skipped": 216.38,
+        "distinctOpened": 1792.13,
+        "families": 6,
+        "passiveRevisits": 0,
+        "spacedPassive": 0,
+        "optionalComparisons": 0,
+        "distinctPairs": 0,
+        "distinctAnchors": 0,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "candidate": {
+        "presented": 2160,
+        "opened": 1943.63,
+        "skipped": 216.38,
+        "distinctOpened": 1636.5,
+        "families": 6,
+        "passiveRevisits": 222.5,
+        "spacedPassive": 266.13,
+        "optionalComparisons": 160.75,
+        "distinctPairs": 160.5,
+        "distinctAnchors": 95.75,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "pairedDistinctOpenedDelta": -155.63
+    }
+  ]
+}

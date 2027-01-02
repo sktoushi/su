@@ -1,0 +1,5 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../common/srs-engine-ai.js'),T=1700000000000,D=C.DAY,root='https://github.com/example/stash1/issues/';
+function fixture(graded=false){const s=C.newState();for(let i=1;i<=105;i++)C.noteOpen(s,C.identify(root+i),T-(i<=5?1.2:30)*D);if(graded)C.grade(s,C.identify(root+2000),'good','recent',T-D,'study');return s}
+function picks(s){const records=Object.values(s.records),before=JSON.stringify(s);let timely=0;for(let j=0;j<1000;j++){let n=0;const r=C.pickPassiveRevisit(records,s,()=>1,()=>n++===0?0:(j+.5)/1000,T);assert(r);timely+=Number(r.last>T-2*D)}assert.equal(JSON.stringify(s),before);return timely}
+test('bounded reserve raises timely passive opportunity without increasing the gate or changing records',()=>{const s=fixture();assert.equal(picks(s),126);const r=C.pickPassiveRevisit(Object.values(s.records),s,()=>1,()=>.15,T);assert.equal(r,null);assert.equal(s.stats.graded,0)});
+test('recent explicit grades leave the original passive sampling unchanged',()=>{const s=fixture(true);assert.equal(picks(s),29);assert.equal(s.stats.graded,1)});

@@ -1,0 +1,80 @@
+{
+  "kind": "90-day synthetic passive-only registry sessions; no grades, semantic efficacy, or human recall measurements; no real archive content",
+  "seeds": 12,
+  "baselineHash": "9a5f09382e203b38784fbe58ad23ec0abf52ed10a95a68c37884b5bdfa175dcf",
+  "candidateHash": "7c02784c23904120d6ccd0eb312e7d653ce171a6fade80ddd79a0c9a1f3aeb7d",
+  "results": [
+    {
+      "pace": 12,
+      "baseline": {
+        "presented": 1080,
+        "opened": 976.33,
+        "skipped": 103.67,
+        "distinctOpened": 844.42,
+        "families": 6,
+        "passiveRevisits": 109.5,
+        "timelyPassive": 3.75,
+        "olderPassive": 105.75,
+        "spacedPassive": 116.42,
+        "optionalComparisons": 75.5,
+        "distinctPairs": 75.5,
+        "distinctAnchors": 45.08,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "candidate": {
+        "presented": 1080,
+        "opened": 976.33,
+        "skipped": 103.67,
+        "distinctOpened": 846.67,
+        "families": 6,
+        "passiveRevisits": 109.5,
+        "timelyPassive": 12.25,
+        "olderPassive": 97.25,
+        "spacedPassive": 112.92,
+        "optionalComparisons": 77.33,
+        "distinctPairs": 77.08,
+        "distinctAnchors": 44.17,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "pairedDistinctOpenedDelta": 2.25
+    },
+    {
+      "pace": 24,
+      "baseline": {
+        "presented": 2160,
+        "opened": 1946,
+        "skipped": 214,
+        "distinctOpened": 1635.58,
+        "families": 6,
+        "passiveRevisits": 221.83,
+        "timelyPassive": 7.25,
+        "olderPassive": 214.58,
+        "spacedPassive": 269.25,
+        "optionalComparisons": 152.67,
+        "distinctPairs": 152.5,
+        "distinctAnchors": 91.67,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "candidate": {
+        "presented": 2160,
+        "opened": 1946,
+        "skipped": 214,
+        "distinctOpened": 1634.17,
+        "families": 6,
+        "passiveRevisits": 221.83,
+        "timelyPassive": 26.67,
+        "olderPassive": 195.17,
+        "spacedPassive": 264.58,
+        "optionalComparisons": 152.17,
+        "distinctPairs": 152.08,
+        "distinctAnchors": 90.83,
+        "repeatWithin10m": 0,
+        "grades": 0
+      },
+      "pairedDistinctOpenedDelta": -1.42
+    }
+  ]
+}
