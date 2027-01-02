@@ -645,8 +645,14 @@ function pickPassiveRevisit(records,state,scope,rng,now){
   // paths keep the same random stream and ordinary reserved novelty.
   if(!gate){if(rng()>=.15)return null;gate=true}
   const family=(issueParts(r.key)||canonicalIssue(r.key))?.family,interleave=family?Math.max(.65,1/(1+.15*Math.max(0,(recentFamilies.get(family)||0)-3))):1;
-  eligible.push({value:r,weight:weight*interleave*(1+Math.min(1,(now-r.last)/passiveRevisitGap(passiveSpacedOpenCount(r))-1))});
+  const ratio=(now-r.last)/passiveRevisitGap(passiveSpacedOpenCount(r));
+  eligible.push({value:r,timely:ratio<=1.5,weight:weight*interleave*(1+Math.min(1,ratio-1))});
  }
+ // Reserve a tenth of the existing passive opportunity for timely returns
+ // when older debt would otherwise dominate it. This is not another review
+ // draw, and no observed opening is ever interpreted as successful recall.
+ const total=eligible.reduce((n,x)=>n+x.weight,0),timely=eligible.reduce((n,x)=>n+(x.timely?x.weight:0),0);
+ if(timely>0&&timely<total&&!(state.events||[]).some(e=>!e.excludedDynamic&&e.at<=now&&e.at>=now-7*DAY))for(const x of eligible)x.weight=.9*x.weight+(x.timely?.1*total*x.weight/timely:0);
  return weightedPick(eligible,rng);
 }
 function passiveReadiness(state,now=Date.now()){
