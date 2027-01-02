@@ -79,8 +79,10 @@ function comparisonPagePairId(a,b){
  return pa||pb?'page:'+JSON.stringify([pa?'page:'+pa:'key:'+a,pb?'page:'+pb:'key:'+b].sort()):null;
 }
 function comparisonPairRecentlySeen(seen,a,b){
+ if(!seen.size)return false;
+ if(seen.has(comparisonPairId(a,b)))return true;
  const page=comparisonPagePairId(a,b);
- return seen.has(comparisonPairId(a,b))||(page!==null&&seen.has(page));
+ return page!==null&&seen.has(page);
 }
 function recentAssociationPairSet(state,now=Date.now()){
  const result=new Set();
