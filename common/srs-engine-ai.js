@@ -793,6 +793,9 @@ function successfulAssociationAnchor(state,anchor,now=Date.now()){
 }
 function associationContext(anchor,target){
  if(!anchor||!target||anchor.key===target.key)return null;
+ // Parent bodies and sibling comments remain distinct recall records, but
+ // reading a single physical page is not a cross-source comparison.
+ const page=githubPageIdentity(anchor.key);if(page&&page===githubPageIdentity(target.key))return null;
  const a=identify(anchor.key),b=identify(target.key);if(!a?.gradable||!b?.gradable||a.key!==anchor.key||b.key!==target.key)return null;
  const at=String(anchor.topic||'').normalize('NFKC').trim().toLocaleLowerCase(),bt=String(target.topic||'').normalize('NFKC').trim().toLocaleLowerCase();
  if(at&&bt&&at!==bt)return {anchorKey:anchor.key,kind:'transfer'};
