@@ -15,3 +15,15 @@ test('automatic local registry routes can associate within their exact eligible 
 test('explicit pools may compare across prior collections without selecting a source outside the pool',()=>{const {s,key}=fixture(),entries=Object.keys(s.records).filter(k=>k!==key);const p=C.pickExplicit(entries,s,{association:true},()=>0,now);assert.equal(p.reason,'association-review');assert(entries.includes(p.key));assert.equal(p.association.anchorKey,key);assert.equal(C.pickExplicit(entries,s,{},()=>0,now).reason,'due-review')});
 test('local association respects scoped registry, small pools, and urgent recovery',()=>{const {s,cfg}=fixture(),entries=Object.keys(s.records).filter(k=>k.includes('/stash1/'));const r=C.pickExplicit(entries,s,{association:true},()=>0,now);assert.equal(r.reason,'due-review');const urgent=s.records['https://github.com/example/stash2/issues/3'];urgent.lastScheduledGrade='again';urgent.lastGradeAt=now-30*C.MINUTE;urgent.lastScheduleAt=urgent.lastGradeAt;urgent.last=urgent.lastGradeAt;urgent.due=now-C.MINUTE;assert.equal(C.pickRegistry(cfg,'repositories',s,{association:true},()=>0,now).reason,'due-review')});
 test('local association does not alter exploration share or add learner evidence',()=>{const {s,cfg}=fixture(),before=JSON.stringify(s);const p=C.pickRegistry(cfg,'repositories',s,{association:true},()=>.99,now);assert.notEqual(p.reason,'association-review');assert.equal(JSON.stringify(s),before)});
+
+// A distinct comment identity is useful for recall, but the same physical
+// issue page must not be mistaken for a separate comparative source.
+test('association never pairs a recent anchor with a sibling on the same physical GitHub page',()=>{
+ const s=C.newState(),key='https://github.com/example/stash1/issues/1';
+ const anchor=C.grade(s,C.identify(key),'good','anchor-older',now-20*C.MINUTE,'delayed');anchor.topic='same';
+ const alternatives=[key+'#issuecomment-456',key.replace('/1','/2'),key.replace('/1','/3')];
+ for(let i=0;i<alternatives.length;i++){const r=C.grade(s,C.identify(alternatives[i]),'good','seed'+i,now-3*D,'study');r.topic=i===0?'different':'same';r.due=now-C.MINUTE;}
+ const selected=C.pickExplicit(alternatives,s,{association:true},()=>0,now);
+ assert.notEqual(selected.reason,'association-review');
+ assert(alternatives.includes(selected.key));
+});
