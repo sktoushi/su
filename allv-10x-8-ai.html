@@ -545,6 +545,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
 
     const reposRaw = cfg.repositories10x || cfg.repository || cfg.repo || {};
     const finalRepo = extractFinalRepo(reposRaw);
+    if (AISRS.preview) { await proceed(finalRepo.issueEndNumber, finalRepo, normalizePointsToPerc(defaultMixPoints())); return; }
 
     // Seed IDB override with config value on first run; then always read from IDB
     const endKey = KEY_END + ":" + encodeURIComponent(finalRepo.username + "/" + finalRepo.repo);
