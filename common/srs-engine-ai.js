@@ -162,12 +162,23 @@ function mergeBackup(current,backup,now=Date.now()){
    const newer=(r.lastGradeAt||0)>(l.lastGradeAt||0)||(r.lastGradeAt||0)===(l.lastGradeAt||0)&&r.reviews>l.reviews?r:l;
    const independent=(r.lastDelayedRubricAt||0)>(l.lastDelayedRubricAt||0)?r:l;
    const rightAvailability=availabilityStamp(r)>availabilityStamp(l),availability=rightAvailability?r:l;
-   merged.records[key]={...newer,blockedUntil:availability.blockedUntil,...(Number.isFinite(availability.lastAvailabilityAt)?{lastAvailabilityAt:availability.lastAvailabilityAt}:{lastAvailabilityAt:undefined}),availabilityStreak:availability.availabilityStreak,lastDelayedRubric:independent.lastDelayedRubric,lastDelayedRubricAt:independent.lastDelayedRubricAt,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),passiveSpacedOpens:Math.max(passiveSpacedOpenCount(l),passiveSpacedOpenCount(r)),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),...mergePersonalFields(l,r,include)};
+   merged.records[key]={...newer,blockedUntil:availability.blockedUntil,...(Number.isFinite(availability.lastAvailabilityAt)?{lastAvailabilityAt:availability.lastAvailabilityAt}:{lastAvailabilityAt:undefined}),availabilityStreak:availability.availabilityStreak,lastDelayedRubric:independent.lastDelayedRubric,lastDelayedRubricAt:independent.lastDelayedRubricAt,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),passiveSpacedOpens:Math.max(passiveSpacedOpenCount(l),passiveSpacedOpenCount(r)),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),delayedAttempts:Math.max(l.delayedAttempts,r.delayedAttempts),delayedSuccesses:Math.max(l.delayedSuccesses,r.delayedSuccesses),studyChecks:Math.max(l.studyChecks,r.studyChecks),...mergePersonalFields(l,r,include)};
  }
  if(Object.values(merged.records).filter(r=>r.reviews>0).length>capacity)throw Error('Merged backup would exceed the graded-record limit. No records were discarded or merged.');
  // Receipt identity is immutable: an existing local receipt wins a conflicting
  // imported payload. Order by actual time before trimming the bounded window.
  merged.events=[...new Map([...(b.events||[]),...(a.events||[])].map(e=>[e.id,e])).values()].sort((x,y)=>x.at-y.at).slice(-512);
+ // The latest schedule is authoritative, but it need not carry the largest
+ // evidence totals when two devices have diverged. Distinct retained receipt
+ // identities provide a conservative per-source lower bound; do not sum
+ // overlapping aggregate histories or infer attempts beyond the last grade.
+ const witnessed=new Map();
+ for(const e of merged.events){
+  const r=merged.records[e.key];if(!r||!r.reviews||e.excludedDynamic||e.at>r.lastGradeAt||e.at>now)continue;
+  let x=witnessed.get(e.key);if(!x){x={reviews:0,lapses:0,delayedAttempts:0,delayedSuccesses:0,studyChecks:0};witnessed.set(e.key,x)}
+  x.reviews++;x.lapses+=Number(e.grade==='again');if(e.evidence==='delayed'){x.delayedAttempts++;x.delayedSuccesses+=Number(e.grade==='good'||e.grade==='easy')}else if(e.evidence==='study')x.studyChecks++;
+ }
+ for(const [key,x] of witnessed){const r=merged.records[key];for(const field of Object.keys(x))r[field]=Math.max(r[field],x[field])}
  merged.recent=mergeEncounterTail(a.recent,b.recent);merged.recentPresented=mergeEncounterTail(a.recentPresented,b.recentPresented);merged.presentationTimes=cleanPresentationTimes([...a.presentationTimes,...b.presentationTimes]);merged.skipTimes=a.skipTimes;merged.associationPairs=a.associationPairs;if(a.comparisonFeedback?.length)merged.comparisonFeedback=a.comparisonFeedback;
  merged.receipts=[...new Set([...b.receipts,...a.receipts,...merged.events.map(e=>e.id)])].slice(-400);
  merged.openedReceipts=[...new Set([...b.openedReceipts,...a.openedReceipts])].slice(-400);
