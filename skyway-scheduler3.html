@@ -407,7 +407,15 @@ body { color: #c9d1d9 !important; }
       // Preserve non-seed records unchanged
       for (const rec of byUrl.values()) { toPut.push(rec); }
 
-      await putMany(db, toPut);
+      const previousByUrl = new Map(existing.map(record => [record.url, record]));
+      const changed = toPut.filter(record => {
+        const previous = previousByUrl.get(record.url);
+        if (!previous) return true;
+        const keys = Object.keys(record);
+        return Object.keys(previous).length !== keys.length || keys.some(key =>
+          !Object.prototype.hasOwnProperty.call(previous, key) || !Object.is(previous[key], record[key]));
+      });
+      if (changed.length) await putMany(db, changed);
       return toPut;
     }
 

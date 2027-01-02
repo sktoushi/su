@@ -263,14 +263,22 @@ body { color: #c9d1d9 !important; }
         }
       }
 
-      await putMany(db, toPut);
+      const previousByUrl = new Map(existing.map(record => [record.url, record]));
+      const changed = toPut.filter(record => {
+        const previous = previousByUrl.get(record.url);
+        if (!previous) return true;
+        const keys = Object.keys(record);
+        return Object.keys(previous).length !== keys.length || keys.some(key =>
+          !Object.prototype.hasOwnProperty.call(previous, key) || !Object.is(previous[key], record[key]));
+      });
+      if (changed.length) await putMany(db, changed);
 
       /* Ensure wildcard list key exists (initialize empty array exactly once) */
       const wild = await metaGet(db, KEY_WILDCARD_LIST);
       if (!Array.isArray(wild)) await metaSet(db, KEY_WILDCARD_LIST, []);
 
       // Persist the applied seed signature
-      await metaSet(db, KEY_SEED_SIG, seedSig);
+      if (prevSig !== seedSig) await metaSet(db, KEY_SEED_SIG, seedSig);
 
       return toPut;
     }
