@@ -133,7 +133,7 @@ code {
 }
 #legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }
 </style>
-<link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></head>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="common/srs-route-dark.css?v=20270102-35"><noscript><link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></noscript></head>
 <body>
 <div class="wrap">
   <div class="card">
@@ -237,10 +237,8 @@ failoverCache.prewarm().catch(e => console.error('Prewarm failed:', e));
     maxValueEl.textContent = max;
     targetUrlEl.textContent = targetUrl;
     
-    // Redirect after brief display
-    setTimeout(() => {
-      legacyRedirectOnce(targetUrl);
-    }, 500);
+    // Destination is already chosen; no cosmetic waiting period.
+    legacyRedirectOnce(targetUrl);
     
   } catch (e) {
     console.error('Failover failed, using direct generation:', e);

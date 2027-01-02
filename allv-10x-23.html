@@ -38,10 +38,12 @@ body { color: #c9d1d9 !important; }
   body > .card > h1, body > .container > h1, body > main > h1 { font-size: 1.375rem; }
 }
 </style>
-<link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></head>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="common/srs-route-dark.css?v=20270102-35"><noscript><link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></noscript></head>
 <body>
 
 <script>
+const __legacyPerfRngWord3 = new Uint32Array(1);
+
 /**
  * allv17.html - MASTERY-FOCUSED PICKER
  * 
@@ -211,7 +213,7 @@ body { color: #c9d1d9 !important; }
     const normalized = adjusted.map(w => w / sum);
 
     // Select repository
-    const r = crypto.getRandomValues(new Uint32Array(1))[0] / 0xffffffff;
+    const r = crypto.getRandomValues(__legacyPerfRngWord3)[0] / 0xffffffff;
     let cumulative = 0;
     let chosenIdx = normalized.length - 1;
     for (let i = 0; i < normalized.length; i++) {
@@ -273,7 +275,7 @@ body { color: #c9d1d9 !important; }
 
     // Select random issue from chosen repository
     const issueNumber = repo.start + Math.floor(
-      (crypto.getRandomValues(new Uint32Array(1))[0] / 0xffffffff) *
+      (crypto.getRandomValues(__legacyPerfRngWord3)[0] / 0xffffffff) *
       (repo.end - repo.start + 1)
     );
 

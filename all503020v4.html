@@ -204,7 +204,7 @@ code {
 }
 #legacy-selected-link:not([hidden]) { display: inline-block; margin-top: .75rem; overflow-wrap: anywhere; }
 </style>
-<link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></head>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="common/srs-route-dark.css?v=20270102-35"><noscript><link rel="stylesheet" href="common/srs-route-dark.css?v=20270102-35"></noscript></head>
 <body>
 <div class="wrap">
   <div class="card">
@@ -230,6 +230,8 @@ code {
 
 <script src="common/all-config-fresh.js?v=120s1"></script>
 <script>
+const __legacyPerfRngWord1 = new Uint32Array(1);
+
 (async function(){
 "use strict";
 
@@ -271,7 +273,7 @@ const cacheInfo = document.getElementById('cacheInfo');
 const cacheStatus = document.getElementById('cacheStatus');
 
 // Crypto-secure random number generation
-const cryptoRand32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const cryptoRand32 = () => crypto.getRandomValues(__legacyPerfRngWord1)[0];
 const randomFloat = () => cryptoRand32() / 4294967296;
 
 // IndexedDB helpers
@@ -313,6 +315,7 @@ async function saveCachedUrls(urls){
 
 // Update progress UI
 function updateProgress(current, total){
+  if (current !== total && current % 10 !== 0) return;
   const percent = Math.round((current / total) * 100);
   progressBar.style.width = percent + '%';
   progressText.textContent = `${current} / ${total}`;
@@ -396,13 +399,35 @@ async function simulateCascade(versionNumber, build){
     // Gather all issues
     let issues = build.config ? build.issuesByPrefix.get(urlPrefix) : null;
     if (!issues) {
-      issues = [];
+      const ranges = [];
+      let total = 0, compact = true;
       for(const [repo, info] of Object.entries(repos)){
         const start = Number(info.issueStartNumber);
         const end = Number(info.issueEndNumber);
-        const user = info.username;
-        for(let i = start; i <= end; i++){
-          issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || !Number.isSafeInteger(total + Math.max(0, end - start + 1))) { compact = false; break; }
+        if (end < start) continue;
+        total += end - start + 1;
+        ranges.push({start, limit:total, prefix:`https://github.com/${info.username}/${repo}/issues/`});
+      }
+      if (compact) {
+        // Same ordering and uniform index as the former expanded URL array.
+        issues = {length:total, at(index){
+          let offset = 0;
+          for (const range of ranges) {
+            if (index < range.limit) return range.prefix + (range.start + index - offset);
+            offset = range.limit;
+          }
+        }};
+      } else {
+        // Keep the original behavior for unusual historical data shapes.
+        issues = [];
+        for(const [repo, info] of Object.entries(repos)){
+          const start = Number(info.issueStartNumber);
+          const end = Number(info.issueEndNumber);
+          const user = info.username;
+          for(let i = start; i <= end; i++){
+            issues.push(`https://github.com/${user}/${repo}/issues/${i}`);
+          }
         }
       }
       if (build.config) build.issuesByPrefix.set(urlPrefix, issues);
@@ -411,7 +436,7 @@ async function simulateCascade(versionNumber, build){
     // Pick a random issue
     if(issues.length > 0){
       const idx = Math.floor(randomFloat() * issues.length);
-      return issues[idx];
+      return Array.isArray(issues) ? issues[idx] : issues.at(idx);
     }
   }catch(e){
     console.error('Cascade simulation failed:', e);
