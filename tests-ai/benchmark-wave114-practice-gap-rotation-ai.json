@@ -1,0 +1,61 @@
+{
+  "description": "Paired synthetic prompt coverage, not measured cognition or retention.",
+  "baselineSha256": "b87613f9d4be4da8adaa03ae3d7f5019d21305da04595ef0f9f952558da090e4",
+  "candidateSha256": "d0d1dae55a63b0c772878b5bd271f92a943cdef7a7ab082d49be7d99a41f0d8a",
+  "results": {
+    "multi": {
+      "trials": 1000,
+      "baselineFullGapCoverage": 0,
+      "candidateFullGapCoverage": 1000,
+      "exactPrompts": 0,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "single": {
+      "trials": 1000,
+      "baselineFullGapCoverage": 1000,
+      "candidateFullGapCoverage": 1000,
+      "exactPrompts": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "unknown": {
+      "trials": 1000,
+      "baselineFullGapCoverage": 0,
+      "candidateFullGapCoverage": 0,
+      "exactPrompts": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "manual": {
+      "trials": 1000,
+      "baselineFullGapCoverage": 0,
+      "candidateFullGapCoverage": 0,
+      "exactPrompts": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "repair": {
+      "trials": 1000,
+      "baselineFullGapCoverage": 0,
+      "candidateFullGapCoverage": 0,
+      "exactPrompts": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "language": {
+      "trials": 1000,
+      "baselineFullGapCoverage": 0,
+      "candidateFullGapCoverage": 0,
+      "exactPrompts": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    }
+  }
+}

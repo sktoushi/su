@@ -1,0 +1,43 @@
+{
+  "description": "Synthetic model-support sensitivity only; no measured learning outcomes",
+  "baselineSha256": "fa2b917833d9353bbfd8590a7550f2ce54119f8e39538269dd12af1e33145959",
+  "candidateSha256": "b87613f9d4be4da8adaa03ae3d7f5019d21305da04595ef0f9f952558da090e4",
+  "results": {
+    "alias": {
+      "trials": 1000,
+      "baselineFitAccepted": 881,
+      "candidateFitAccepted": 0,
+      "baselineFallbackAdjustments": 1000,
+      "candidateFallbackAdjustments": 0,
+      "identicalModelResults": 0,
+      "identicalUnrelatedSchedules": 0,
+      "identicalRawMetrics": 1000,
+      "identicalRouteWeights": 1000,
+      "unchangedInput": 1000
+    },
+    "independent": {
+      "trials": 1000,
+      "baselineFitAccepted": 881,
+      "candidateFitAccepted": 881,
+      "baselineFallbackAdjustments": 1000,
+      "candidateFallbackAdjustments": 1000,
+      "identicalModelResults": 1000,
+      "identicalUnrelatedSchedules": 1000,
+      "identicalRawMetrics": 1000,
+      "identicalRouteWeights": 1000,
+      "unchangedInput": 1000
+    },
+    "external": {
+      "trials": 1000,
+      "baselineFitAccepted": 881,
+      "candidateFitAccepted": 881,
+      "baselineFallbackAdjustments": 1000,
+      "candidateFallbackAdjustments": 1000,
+      "identicalModelResults": 1000,
+      "identicalUnrelatedSchedules": 1000,
+      "identicalRawMetrics": 1000,
+      "identicalRouteWeights": 1000,
+      "unchangedInput": 1000
+    }
+  }
+}

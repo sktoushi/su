@@ -1,0 +1,61 @@
+{
+  "description": "Synthetic requested-dimension prompt fidelity only, not measured cognition, language skill, or retention.",
+  "baselineSha256": "d0d1dae55a63b0c772878b5bd271f92a943cdef7a7ab082d49be7d99a41f0d8a",
+  "candidateSha256": "8bd5912cbd63f5fae20d563c2345c02173b2ad061e2eec9e1c21e8c088db5ecc",
+  "results": {
+    "focused-language": {
+      "trials": 1000,
+      "baselineMatchesRequestedDimension": 0,
+      "candidateMatchesRequestedDimension": 1000,
+      "exactPlans": 0,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "ordinary-language": {
+      "trials": 1000,
+      "baselineMatchesRequestedDimension": 0,
+      "candidateMatchesRequestedDimension": 0,
+      "exactPlans": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "explicit-preference-only": {
+      "trials": 1000,
+      "baselineMatchesRequestedDimension": 0,
+      "candidateMatchesRequestedDimension": 0,
+      "exactPlans": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "focused-issue": {
+      "trials": 1000,
+      "baselineMatchesRequestedDimension": 1000,
+      "candidateMatchesRequestedDimension": 1000,
+      "exactPlans": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "invalid-focus": {
+      "trials": 1000,
+      "baselineMatchesRequestedDimension": 0,
+      "candidateMatchesRequestedDimension": 0,
+      "exactPlans": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    },
+    "unstable-language": {
+      "trials": 1000,
+      "baselineMatchesRequestedDimension": 0,
+      "candidateMatchesRequestedDimension": 0,
+      "exactPlans": 1000,
+      "exactScheduleAndEvidence": 1000,
+      "exactRouteWeights": 1000,
+      "readOnlyPrompts": 1000
+    }
+  }
+}

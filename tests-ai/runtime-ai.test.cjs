@@ -496,3 +496,33 @@ test('passive continuation is prominent after an exact section opens and leaves 
  const before=JSON.stringify(b.loadState()),sessionBefore=JSON.stringify(b.getStudySession(study.id));await next.handlers.click();assert.equal(JSON.stringify(b.loadState()),before);assert.equal(JSON.stringify(b.getStudySession(study.id)),sessionBefore);assert.equal(b.getStudySession(study.id).completed,0);assert.equal(b.getStudySession(study.id).skipped,0);
  await good.handlers.click();assert(next.hidden);assert.equal(b.getStudySession(study.id).completed,1);
 });
+test('actual AI due scheduler presents rotated mental practice and persists it only after grade',async()=>{
+ const local=new Store(),session=new Store(),key='https://github.com/example/notes/issues/2718';
+ let p=page('srs-dashboard-ai.html',local,session),a=boot(p),s=a.loadState(),C=p.context.SRSCore;
+ const now=Date.now(),r=C.grade(s,C.identify(key),'good','seed-rotation',now-C.DAY,'study',{rubric:0});r.lastPractice='reconstruct';r.due=now-60000;assert(a.saveState(s));
+ const study=a.startStudySession(5,'due',11);assert(study);
+ p=fullPage('all503020-scheduler-ai.html?max=11&mode=ai&entry=1&study='+study.id,local,session);actualScripts(p,'all503020-scheduler-ai.html');const url=await awaitMove(p);assert(url.includes('srs-review-ai.html'));
+ assert.equal(p.context.AISRS.readPending().source.key,key);
+ const elements=new Map(),mk=id=>({id,href:'',hidden:false,disabled:false,checked:false,value:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},append(){},querySelectorAll(){return[]},setAttribute(){},removeAttribute(){},focus(){}}),el=id=>{if(!elements.has(id))elements.set(id,mk(id));return elements.get(id)},good=mk('grade-good');good.dataset={grade:'good'};
+ const doc={currentScript:{src:origin+'common/srs-router-ai.js'},referrer:'',getElementById:el,querySelectorAll:s=>s==='[data-grade]'?[good]:[],createElement:()=>mk('created'),addEventListener(){}};
+ const q=page(url,local,session,{document:doc,addEventListener(){},setTimeout,clearTimeout}),b=boot(q),inline=[...read('srs-review-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());
+ await q.exec(inline[2]);assert.match(el('prompt').textContent,/^Apply:/);assert.equal(b.loadState().records[key].lastPractice,'reconstruct');assert.equal(b.loadState().stats.graded,1);
+ await el('source').handlers.click({type:'click',button:0,defaultPrevented:false});assert.equal(b.loadState().records[key].lastPractice,'reconstruct');
+ await good.handlers.click();const after=b.loadState();assert.equal(after.records[key].lastPractice,'transfer');assert.equal(after.stats.graded,2);assert.equal(b.getStudySession(study.id).completed,1);assert.equal(q.context.SRSCore.practicePlan(q.context.SRSCore.identify(key),after.records[key]).id,'boundary');
+});
+test('actual gap-session scheduler and review render the requested language dimension, without mandatory writing',async()=>{
+ for(const [gap,expected,id] of [[1,/^Reconstruct the expression:/,'reconstruct'],[2,/^Use it in context:/,'transfer'],[4,/^Find the usage limit:/,'boundary']]){
+  const local=new Store(),session=new Store(),key='https://tatoeba.org/en/sentences/show/2718';
+  let p=page('srs-dashboard-ai.html',local,session),a=boot(p),s=a.loadState(),C=p.context.SRSCore;
+  const now=Date.now(),r=C.grade(s,C.identify(key),'good','seed-lang-focus',now-C.DAY,'study',{rubric:0});r.due=now-60000;assert(a.saveState(s));
+  const study=a.startStudySession(5,'gap',11,'',gap);assert(study);
+  p=fullPage('all503020-scheduler-ai.html?max=11&mode=ai&entry=1&study='+study.id,local,session);actualScripts(p,'all503020-scheduler-ai.html');const url=await awaitMove(p);assert(url.includes('srs-review-ai.html'));
+  assert.equal(p.context.AISRS.readPending().source.key,key);
+  const elements=new Map(),mk=id=>({id,href:'',hidden:false,disabled:false,checked:false,value:'',textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn},append(){},querySelectorAll(){return[]},setAttribute(){},removeAttribute(){},focus(){}}),el=id=>{if(!elements.has(id))elements.set(id,mk(id));return elements.get(id)},good=mk('grade-good');good.dataset={grade:'good'};
+  const doc={currentScript:{src:origin+'common/srs-router-ai.js'},referrer:'',getElementById:el,querySelectorAll:s=>s==='[data-grade]'?[good]:[],createElement:()=>mk('created'),addEventListener(){}};
+  const q=page(url,local,session,{document:doc,addEventListener(){},setTimeout,clearTimeout}),b=boot(q),inline=[...read('srs-review-ai.html').matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].find(x=>!x[1].includes('src=')&&x[2].trim());
+  await q.exec(inline[2]);assert.match(el('prompt').textContent,expected);assert.equal(b.loadState().stats.graded,1);
+  await el('source').handlers.click({type:'click',button:0,defaultPrevented:false});await good.handlers.click();
+  const after=b.loadState();assert.equal(after.records[key].lastPractice,id);assert.equal(after.stats.graded,2);assert.equal(b.getStudySession(study.id).completed,1);assert.equal(after.records[key].cue,'');
+ }
+});
