@@ -1026,16 +1026,22 @@ function globalDueDecision(config,state,rng=randomUnit,now=Date.now()){
 }
 function pickGlobalDue(config,state,rng=randomUnit,now=Date.now()){return globalDueDecision(config,state,rng,now).selection}
 function routeEvidence(state,now=Date.now()){
- const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0,distinctDelayed:0,effectiveDelayed:0,effectiveSuccess:0}));
+ const rows=Array.from({length:11},(_,i)=>({version:i+1,draws:state.versionPicks[i+1]||0,delayed:0,success:0,study:0,forced:0,eligibleDraws:0,recentDraws:0,expectedDraws:0,distinctDelayed:0,distinctPageDelayed:0,effectiveDelayed:0,effectiveSuccess:0}));
  const samples=Array.from({length:11},()=>new Map());
  for(const e of cleanRouteDraws(state.routeDraws))if(e.at<=now){rows[e.version-1].recentDraws++;for(let i=0;i<e.max;i++){rows[i].eligibleDraws++;rows[i].expectedDraws+=1/e.max}}
  for(const event of state.events||[]){const version=validRoute(event.routeVersion);if(!version||event.excludedDynamic||event.at>now||event.at<now-60*DAY)continue;const row=rows[version-1];if(event.routeForced){row.forced++;continue}if(event.routeScoped){row.scoped=(row.scoped||0)+1;continue}if(event.evidence==='delayed'){row.delayed++;const ok=['good','easy'].includes(event.grade);if(ok)row.success++;
    if(typeof event.key==='string'&&identify(event.key)?.key===event.key){const map=samples[version-1],entry=map.get(event.key)||{n:0,success:0};entry.n++;entry.success+=Number(ok);map.set(event.key,entry);}
   }else if(event.evidence==='study')row.study++}
- // A repeated outcome from the same source is not independent evidence of
- // route-wide difficulty. Keep raw counts for transparency, but cap every
- // source at two effective observations when adapting the route.
- for(let i=0;i<rows.length;i++){const row=rows[i],map=samples[i];row.distinctDelayed=map.size;for(const v of map.values()){const weight=Math.min(1,2/v.n);row.effectiveDelayed+=v.n*weight;row.effectiveSuccess+=v.success*weight;}}
+ // Exact anchors remain distinct learner records, but several comments on
+ // one GitHub issue are correlated evidence for route-wide difficulty.
+ // Preserve exact/raw counts, and cap each physical page at two effective
+ // observations without discarding its observed success proportion.
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],map=samples[i],pages=new Map();row.distinctDelayed=map.size;
+  for(const [key,v] of map){const page=githubPageIdentity(key)||key,entry=pages.get(page)||{n:0,success:0};entry.n+=v.n;entry.success+=v.success;pages.set(page,entry)}
+  row.distinctPageDelayed=pages.size;
+  for(const v of pages.values()){const weight=Math.min(1,2/v.n);row.effectiveDelayed+=v.n*weight;row.effectiveSuccess+=v.success*weight}
+ }
  return rows;
 }
 function versionWeights(max,state,now=Date.now()){
@@ -1043,7 +1049,7 @@ function versionWeights(max,state,now=Date.now()){
  const history=cleanRouteDraws(state.routeDraws).filter(e=>e.at<=now);
  const opportunity=(rows,v)=>{let expected=0,seen=0;for(const e of rows){if(e.max>=v){expected+=1/e.max;if(e.version===v)seen++}}return {expected,seen}};
  const raw=evidence.slice(0,max).map(row=>{
-   const support=clamp((row.effectiveDelayed-4)/8,0,1)*clamp((row.distinctDelayed-2)/4,0,1);
+   const support=clamp((row.effectiveDelayed-4)/8,0,1)*clamp((row.distinctPageDelayed-2)/4,0,1);
    const posterior=(row.effectiveDelayed-row.effectiveSuccess+2)/(row.effectiveDelayed+4);
    const gap=.5+support*(posterior-.5);
    const repair=.90+.20*gap;
