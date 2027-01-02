@@ -152,8 +152,21 @@ function mergeEncounterTail(local,remote,limit=RECENT_LIMIT){
  const known=new Set(local);
  return [...remote.filter(key=>!known.has(key)),...local].slice(-limit);
 }
+// A drifting device clock can make a record unreviewable for months or
+// fabricate future receipts. Reject a materially future observed timestamp
+// atomically, rather than discarding memory or silently moving its date.
+function validateBackupClock(backup,now){
+ if(!Number.isFinite(now)||now<0)throw Error('Learning clock unavailable; backup not merged');
+ const latest=now+5*MINUTE,future=x=>typeof x==='number'&&Number.isFinite(x)&&x>latest,state=backup.state;
+ for(const r of Object.values(state.records)){
+  if(!r||typeof r!=='object')continue;
+  if(['last','lastGradeAt','lastScheduleAt','lastAvailabilityAt','lastDelayedRubricAt'].some(k=>future(r[k]))||Object.values(r.personalEditedAt||{}).some(future))throw Error('Backup contains future-dated observations. Check the device clock and retry; no records were merged');
+ }
+ for(const field of ['events','presentationTimes','routeDraws'])if(Array.isArray(state[field])&&state[field].some(e=>future(e?.at)||field==='events'&&future(e?.observedAt)))throw Error('Backup contains future-dated observations. Check the device clock and retry; no records were merged');
+}
 function mergeBackup(current,backup,now=Date.now()){
- if(!backup||backup.schema!=='srs-ai-learning-backup-v1'||backup.state?.version!==VERSION||typeof backup.state.records!=='object'||Array.isArray(backup.state.records))throw Error('Unrecognized SRS backup format');
+ if(!backup||backup.schema!=='srs-ai-learning-backup-v1'||backup.state?.version!==VERSION||!backup.state.records||typeof backup.state.records!=='object'||Array.isArray(backup.state.records))throw Error('Unrecognized SRS backup format');
+ validateBackupClock(backup,now);
  const capacity=stateCapacity(current);if(Object.values(backup.state.records).filter(r=>r?.reviews>0).length>capacity)throw Error('Backup has more graded records than this local learning store can hold; no records were merged');
  const a=sanitizeState(current,capacity,now),b=sanitizeState(backup.state,capacity,now),merged=newState(capacity),include=backup.includes_cues===true;
  for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
