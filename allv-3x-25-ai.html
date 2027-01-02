@@ -545,6 +545,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
 
     const reposRaw = cfg.repositories3x || cfg.repository || cfg.repo || {};
     const finalRepo = extractFinalRepo(reposRaw);
+    if (AISRS.preview) { await proceed(finalRepo.issueEndNumber, finalRepo, normalizePointsToPerc(defaultMixPoints())); return; }
 
     // Seed IDB override with config value on first run; then always read from IDB
     const endKey = KEY_END + ":" + encodeURIComponent(finalRepo.username + "/" + finalRepo.repo);
@@ -680,7 +681,7 @@ code { background-color: #161b22 !important; color: #e6edf3; }
 
     let randomChosenNumber = cryptoRandomInt(lo, hi);
 
-    try {
+    if (!AISRS.preview) try {
       const visited = await getVisitedIssues(finalRepo);
 
       // 35% chance to continue traversing around previously visited issues
