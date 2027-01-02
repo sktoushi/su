@@ -158,7 +158,7 @@ code {
 // AI selection exits before any legacy cache or randomizer state is touched.
 if (window.__SRS_AI_SELECTED__ === true) return;
 
-const DEFAULT_MAX = 2;
+const DEFAULT_MAX = 12;
 const statusEl = document.getElementById('status');
 let legacyRedirectCommitted = false;
 function legacyRedirectOnce(target) {
@@ -169,6 +169,11 @@ function legacyRedirectOnce(target) {
   link.hidden = false;
   try { window.location.replace(target); }
   catch (error) { statusEl.textContent = "Automatic redirect failed. Continue to the selected destination."; }
+}
+
+// Preserve preview only for the new V12 private handoff; V1–V11 keep their exact URL semantics.
+function carryV12Preview(target) {
+  return target === 'https://sktoushi.github.io/su/all503020v12.html' && new URLSearchParams(window.location.search).get('preview') === '1' ? target + '?preview=1' : target;
 }
 
 const infoEl = document.getElementById('info');
@@ -184,6 +189,16 @@ function cryptoRandomInt(min, max){
   return min + (buf[0] % range);
 }
 
+// V12 is 25% of the 12-version legacy wrapper, with the remaining
+// opportunities spread equally over V1–V11. Reject the uint32 tail.
+function cryptoRandomV12(){
+  const buf = new Uint32Array(1);
+  const limit = 0x100000000 - (0x100000000 % 44);
+  do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+  const slot = buf[0] % 44;
+  return slot < 11 ? 12 : 1 + Math.floor((slot - 11) / 3);
+}
+
 // Parse max parameter from URL
 function parseMax(){
   try{
@@ -191,8 +206,8 @@ function parseMax(){
     const raw = params.get('max');
     if(!raw) return DEFAULT_MAX;
     const n = Math.floor(Number(raw));
-    // Use the caller's maximum, limited only by the uint32 random source.
-    return (Number.isSafeInteger(n) && n >= 1 && n <= 0x100000000) ? n : DEFAULT_MAX;
+    // Keep explicit 1–11 requests unchanged; the highest deployed legacy version is 12.
+    return (Number.isSafeInteger(n) && n >= 1 && n <= 12) ? n : DEFAULT_MAX;
   }catch(e){
     return DEFAULT_MAX;
   }
@@ -201,13 +216,13 @@ function parseMax(){
 // ===== FAILOVER CACHE INTEGRATION =====
 async function generateTargetURL() {
   const max = parseMax();
-  const pickedNumber = cryptoRandomInt(1, max);
+  const pickedNumber = max === 12 ? cryptoRandomV12() : cryptoRandomInt(1, max);
   return `https://sktoushi.github.io/su/all503020v${pickedNumber}.html`;
 }
 
 // Initialize failover cache
 const failoverCache = new FailoverCache(
-  'all503020-scheduler-' + parseMax(),
+  'all503020-scheduler-' + (parseMax() === 12 ? '12-priority-v1' : parseMax()),
   generateTargetURL,
   {
     cacheSize: 2,           // Keep 2 backup URLs
@@ -223,7 +238,7 @@ failoverCache.prewarm().catch(e => console.error('Prewarm failed:', e));
 (async function main() {
   try {
     // Get URL from cache (instant if available)
-    const targetUrl = await failoverCache.getURLWithTimeout();
+    const targetUrl = carryV12Preview(await failoverCache.getURLWithTimeout());
     
     // Parse max for UI display
     const max = parseMax();
@@ -243,7 +258,7 @@ failoverCache.prewarm().catch(e => console.error('Prewarm failed:', e));
   } catch (e) {
     console.error('Failover failed, using direct generation:', e);
     // Ultimate fallback
-    const targetUrl = await generateTargetURL();
+    const targetUrl = carryV12Preview(await generateTargetURL());
     legacyRedirectOnce(targetUrl);
   }
 })();
