@@ -71,11 +71,26 @@ function associationAnchorWeights(state,now,kind=null){
  for(const [key,m] of votes)if(m.size>=3){const posterior=(2+[...m.values()].filter(v=>v==='helpful').length)/(4+m.size),support=clamp((m.size-2)/3,0,1);weights.set(key,clamp(1+.30*support*(2*posterior-1),.85,1.15))}
  return key=>Math.max(.25,Math.max(.25,1/(1+.60*(counts.get(key)||0)))*(weights.get(key)||1));
 }
+// Exact comparisons retain the existing week-long cooldown. Alternate
+// comment anchors on an already compared issue page get only one day of
+// separation: distinct comments can still become useful later.
+function comparisonPagePairId(a,b){
+ const pa=githubPageIdentity(a),pb=githubPageIdentity(b);
+ return pa||pb?'page:'+JSON.stringify([pa?'page:'+pa:'key:'+a,pb?'page:'+pb:'key:'+b].sort()):null;
+}
+function comparisonPairRecentlySeen(seen,a,b){
+ const page=comparisonPagePairId(a,b);
+ return seen.has(comparisonPairId(a,b))||(page!==null&&seen.has(page));
+}
 function recentAssociationPairSet(state,now=Date.now()){
- return new Set((state.associationPairs||[]).filter(x=>x.at<=now&&now-x.at<ASSOCIATION_COOLDOWN).map(x=>comparisonPairId(x.a,x.b)));
+ const result=new Set();
+ for(const x of state.associationPairs||[]){const age=now-x.at;if(age<0||age>=ASSOCIATION_COOLDOWN)continue;
+  result.add(comparisonPairId(x.a,x.b));const page=age<DAY?comparisonPagePairId(x.a,x.b):null;if(page!==null)result.add(page);
+ }
+ return result;
 }
 function associationPairSeen(state,a,b,now=Date.now()){
- return !a||!b||a===b||recentAssociationPairSet(state,now).has(comparisonPairId(a,b));
+ return !a||!b||a===b||comparisonPairRecentlySeen(recentAssociationPairSet(state,now),a,b);
 }
 function noteAssociationPair(state,a,b,now=Date.now()){
  if(associationPairSeen(state,a,b,now)||!identify(a)?.gradable||!identify(b)?.gradable||identify(a)?.key!==a||identify(b)?.key!==b||!Number.isFinite(now)||now<0)return false;
@@ -830,7 +845,7 @@ function discoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  for(const e of (state.events||[])){
   const age=now-e.at;if(e.excludedDynamic||e.routeForced||e.evidence!=='delayed'||!['good','easy'].includes(e.grade)||age<DAY||age>30*DAY||seen.has(e.key))continue;
   const r=state.records[e.key];if(!r||r.lastGradeAt!==e.at||r.last>now-DAY||r.blockedUntil>now||postponed.has(r.key))continue;
-  const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint||shown.has(comparisonPairId(hint.anchorKey,source.key)))continue;
+  const hint=discoveryAssociationContext(r,source,current,'spaced-discovery');if(!hint||comparisonPairRecentlySeen(shown,hint.anchorKey,source.key))continue;
   seen.add(e.key);older.push({value:hint,weight:(1+Math.min(2,age/(7*DAY)))*anchorWeight(r.key)});
  }
  if(older.length)return rng()<.10?weightedPick(older,rng):null;
@@ -852,7 +867,7 @@ function passiveDiscoveryBridge(state,source,now=Date.now(),rng=randomUnit){
  const cache={cooling,targetSource:identify(source.key)},choices=[];let gate=false;
  for(const anchor of Object.values(state.records)){
   const hint=passiveDiscoveryContext(state,anchor,source,target,now,cache);
-  if(!hint||shown.has(comparisonPairId(hint.anchorKey,source.key)))continue;
+  if(!hint||comparisonPairRecentlySeen(shown,hint.anchorKey,source.key))continue;
   if(!gate){if(rng()>=.06)return null;gate=true}
   choices.push({value:hint,weight:(1+Math.min(2,(now-anchor.last)/(14*DAY)))*anchorWeight(anchor.key)});
  }
@@ -878,7 +893,7 @@ function passiveComparisonBridge(state,source,now=Date.now(),rng=randomUnit){
  const cached={cooling,targetSource:identify(source.key)};
  for(const anchor of Object.values(state.records)){
   const hint=passiveAssociationCandidate(state,anchor,source,target,now,cached);
-  if(hint&&!shown.has(comparisonPairId(hint.anchorKey,source.key)))choices.push({value:hint,weight:(1+Math.min(2,(now-anchor.last)/(14*DAY)))*anchorWeight(anchor.key)});
+  if(hint&&!comparisonPairRecentlySeen(shown,hint.anchorKey,source.key))choices.push({value:hint,weight:(1+Math.min(2,(now-anchor.last)/(14*DAY)))*anchorWeight(anchor.key)});
  }
  return weightedPick(choices,rng);
 }
@@ -955,7 +970,7 @@ function pickAssociationDue(due,state,rng,now){
  const prior=(state.events||[]).slice(-24).map(e=>e.key),pairs=new Set();
  for(let i=1;i<prior.length;i++)if(prior[i]!==prior[i-1])pairs.add(JSON.stringify([prior[i],prior[i-1]].sort()));
  const rows=due.map(record=>({record,association:associationContext(anchor,record)})).filter(x=>x.association);
- const shown=recentAssociationPairSet(state,now),fresh=rows.filter(x=>!pairs.has(comparisonPairId(anchor.key,x.record.key))&&!shown.has(comparisonPairId(anchor.key,x.record.key)));
+ const shown=recentAssociationPairSet(state,now),fresh=rows.filter(x=>!pairs.has(comparisonPairId(anchor.key,x.record.key))&&!comparisonPairRecentlySeen(shown,anchor.key,x.record.key));
  if(!fresh.length||rng()>=.25)return null;
  // Prefer explicit user labels, then diverse source families. The
  // comparison itself is a mental prompt, never a relationship assertion.
