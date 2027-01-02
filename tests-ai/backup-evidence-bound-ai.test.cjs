@@ -11,7 +11,7 @@ test('overlapping receipt IDs are never summed; independent events are counted a
  C.grade(b,u,'hard','four',T,'study');const m=C.mergeBackup(a,C.backupState(b,false,T+1),T+1);
  assert.equal(m.records[u.key].reviews,4);assert.equal(m.records[u.key].delayedAttempts,2);assert.equal(m.events.length,4);
 });
-test('future or after-last-grade event cannot raise per-record counts during backup merge',()=>{
- const {a,b}=histories();b.events.push({...b.events[0],id:'future',at:T+D});const r=C.mergeBackup(a,C.backupState(b,false,T+1),T+1).records[u.key];
+test('after-last-grade event cannot raise per-record counts during backup merge',()=>{
+ const {a,b}=histories();b.events.push({...b.events[0],id:'after-last-grade',at:T+1000});const r=C.mergeBackup(a,C.backupState(b,false,T+2000),T+2000).records[u.key];
  assert.equal(r.reviews,4);assert.equal(r.studyChecks,2);
 });

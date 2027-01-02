@@ -1,0 +1,7 @@
+{
+  "futureClockCases": 1000,
+  "baselineAccepted": 1000,
+  "candidateRejected": 1000,
+  "validControlsExact": 1000,
+  "unchangedOnReject": 1000
+}
