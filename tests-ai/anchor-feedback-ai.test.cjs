@@ -6,3 +6,10 @@ function pick(s,i){const r=rng(i*2654435761),xs=[0];return C.passiveDiscoveryBri
 function cast(s,i,j,kind,vote,at=T-j){return C.noteComparisonFeedback(s,{kind,anchorKey:src(i).key},target(100*i+j).key,'mechanism',vote,'receipt-'+i+'-'+j,at)}
 test('single-pair or wrong-kind ratings do not influence optional comparison anchor choice',()=>{const a=fixture(),b=fixture();for(let j=1;j<=2;j++)assert(cast(b,1,j,'passive-discovery','helpful'));for(let j=1;j<=8;j++)assert(cast(b,2,j,'contrast','no-link'));for(let i=1;i<=1000;i++)assert.deepEqual(pick(a,i),pick(b,i));for(let j=3;j<=8;j++)assert(cast(b,1,j,'passive-discovery','helpful',T-70*D));for(let i=1;i<=1000;i++)assert.deepEqual(pick(a,i),pick(b,i));});
 test('sufficient distinct-pair feedback gently changes eligible anchor distribution, not the target, state, or cooldown',()=>{const s=fixture(),neutral=fixture();for(let j=1;j<=6;j++){assert(cast(s,1,j,'passive-discovery','helpful'));assert(cast(s,2,j,'passive-discovery','no-link'))}const counts=[0,0,0,0,0],base=[0,0,0,0,0],before=JSON.stringify(s);for(let i=1;i<=4000;i++){const a=pick(neutral,i),b=pick(s,i);base[Number(a.anchorKey.split('/').at(-1))]++;counts[Number(b.anchorKey.split('/').at(-1))]++}assert(counts[1]>base[1]&&counts[2]<base[2]);assert(counts.every((n,i)=>i===0||n>750));assert.equal(JSON.stringify(s),before);C.notePresented(s,src(1),T-1);for(let i=0;i<100;i++)assert.notEqual(pick(s,i).anchorKey,src(1).key);assert.equal(s.stats.graded,0)});
+
+test('comment siblings on one counterpart page cannot inflate anchor-rating support',()=>{
+ const neutral=fixture(),s=fixture(),a=src(1).key,b=target(111).key;
+ for(let i=1;i<=8;i++)assert(C.noteComparisonFeedback(s,{kind:'passive-discovery',anchorKey:a},b+'#issuecomment-'+i,'mechanism','helpful','alias-'+i,T-i));
+ assert.equal(s.comparisonFeedback.length,8);
+ for(let i=1;i<=1000;i++)assert.deepEqual(pick(s,i),pick(neutral,i));
+});
