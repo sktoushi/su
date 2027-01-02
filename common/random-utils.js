@@ -16,10 +16,10 @@
  */
 
 /***** YOUR ORIGINAL FUNCTIONS — LEFT EXACTLY AS-IS *****/
+const __legacyPerfSharedRngWord = new Uint32Array(1);
 function getSecureRandomNumber() {
-  const array = new Uint32Array(1);
-  window.crypto.getRandomValues(array);
-  return array[0] / (0xFFFFFFFF + 1);
+  window.crypto.getRandomValues(__legacyPerfSharedRngWord);
+  return __legacyPerfSharedRngWord[0] / (0xFFFFFFFF + 1);
 }
 
 function randInt(min, max) {

@@ -36,7 +36,8 @@ class FailoverCache {
    * Open IndexedDB connection
    */
   async openDB() {
-    return new Promise((resolve, reject) => {
+    if (this._openDBPromise) return this._openDBPromise;
+    const opening = new Promise((resolve, reject) => {
       const req = indexedDB.open(this.dbName, this.dbVersion);
       
       req.onupgradeneeded = (e) => {
@@ -46,9 +47,21 @@ class FailoverCache {
         }
       };
       
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        const invalidate = () => { if (this._openDBPromise === opening) this._openDBPromise = null; };
+        db.onversionchange = () => { invalidate(); db.close(); };
+        db.onclose = invalidate;
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
     });
+    this._openDBPromise = opening;
+    try { return await opening; }
+    catch (error) {
+      if (this._openDBPromise === opening) this._openDBPromise = null;
+      throw error;
+    }
   }
 
   /**
@@ -274,6 +287,7 @@ class FailoverCache {
   async backgroundRefill() {
     try {
       let cache = await this.getCache();
+      if (cache.urls.length === this.cacheSize) return;
       cache = await this.refillCache(cache);
       await this.saveCache(cache);
       console.log(`[FailoverCache] Background refill complete for ${this.cacheId}`);
