@@ -1,0 +1,18 @@
+{
+  "genericControlsExact": 1000,
+  "languageComparisons": 1000,
+  "baseline": {
+    "mechanism": 187,
+    "boundary": 197,
+    "counterexample": 139,
+    "transfer": 159,
+    "distinction": 168,
+    "implication": 150
+  },
+  "candidate": {
+    "language-usage": 346,
+    "language-transfer": 365,
+    "language-distinction": 289
+  },
+  "stateUnchanged": true
+}
