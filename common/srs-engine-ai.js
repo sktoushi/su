@@ -158,11 +158,15 @@ function mergeBackup(current,backup,now=Date.now()){
  const a=sanitizeState(current,capacity,now),b=sanitizeState(backup.state,capacity,now),merged=newState(capacity),include=backup.includes_cues===true;
  for(const key of new Set([...Object.keys(a.records),...Object.keys(b.records)])){
    const l=a.records[key],r=b.records[key];if(!l||!r){merged.records[key]={...(l||r),...mergePersonalFields(l,r,include)};continue}
-   // Last graded evidence wins scheduling; mere browsing never overrides it.
+   // Latest actual grade wins descriptive evidence. A successful early
+   // assisted check can preserve an older schedule, so scheduling has its
+   // own clock and must not be rolled back by that newer observation.
    const newer=(r.lastGradeAt||0)>(l.lastGradeAt||0)||(r.lastGradeAt||0)===(l.lastGradeAt||0)&&r.reviews>l.reviews?r:l;
+   const ls=l.lastScheduleAt||0,rs=r.lastScheduleAt||0,schedule=rs>ls?r:ls>rs?l:newer;
+   const scheduleFields=Object.fromEntries(['due','interval','stability','ease','difficulty','rateScale','lastScheduleAt','lastScheduledGrade'].map(k=>[k,schedule[k]]));
    const independent=(r.lastDelayedRubricAt||0)>(l.lastDelayedRubricAt||0)?r:l;
    const rightAvailability=availabilityStamp(r)>availabilityStamp(l),availability=rightAvailability?r:l;
-   merged.records[key]={...newer,blockedUntil:availability.blockedUntil,...(Number.isFinite(availability.lastAvailabilityAt)?{lastAvailabilityAt:availability.lastAvailabilityAt}:{lastAvailabilityAt:undefined}),availabilityStreak:availability.availabilityStreak,lastDelayedRubric:independent.lastDelayedRubric,lastDelayedRubricAt:independent.lastDelayedRubricAt,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),passiveSpacedOpens:Math.max(passiveSpacedOpenCount(l),passiveSpacedOpenCount(r)),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),delayedAttempts:Math.max(l.delayedAttempts,r.delayedAttempts),delayedSuccesses:Math.max(l.delayedSuccesses,r.delayedSuccesses),studyChecks:Math.max(l.studyChecks,r.studyChecks),...mergePersonalFields(l,r,include)};
+   merged.records[key]={...newer,...scheduleFields,blockedUntil:availability.blockedUntil,...(Number.isFinite(availability.lastAvailabilityAt)?{lastAvailabilityAt:availability.lastAvailabilityAt}:{lastAvailabilityAt:undefined}),availabilityStreak:availability.availabilityStreak,lastDelayedRubric:independent.lastDelayedRubric,lastDelayedRubricAt:independent.lastDelayedRubricAt,last:Math.max(l.last,r.last),exposures:Math.max(l.exposures,r.exposures),passiveSpacedOpens:Math.max(passiveSpacedOpenCount(l),passiveSpacedOpenCount(r)),reviews:Math.max(l.reviews,r.reviews),lapses:Math.max(l.lapses,r.lapses),delayedAttempts:Math.max(l.delayedAttempts,r.delayedAttempts),delayedSuccesses:Math.max(l.delayedSuccesses,r.delayedSuccesses),studyChecks:Math.max(l.studyChecks,r.studyChecks),...mergePersonalFields(l,r,include)};
  }
  if(Object.values(merged.records).filter(r=>r.reviews>0).length>capacity)throw Error('Merged backup would exceed the graded-record limit. No records were discarded or merged.');
  // Receipt identity is immutable: an existing local receipt wins a conflicting
