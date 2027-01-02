@@ -74,7 +74,10 @@ function associationAnchorWeights(state,now,kind=null){
  // An unsuccessful pair is not evidence that its anchor is poor. Require
  // repeat explicit judgments across different counterparts in this kind.
  if(kind)for(const x of cleanComparisonFeedback(state.comparisonFeedback))if(x.kind===kind&&x.at<=now&&x.at>=now-60*DAY){
-  const m=votes.get(x.anchor)||new Map();m.set(x.target,x.vote);votes.set(x.anchor,m);
+  const m=votes.get(x.anchor)||new Map();
+  // Count independent counterpart pages, not several comments from one page.
+  // Feedback itself remains tied to the exact owner-rated receipt and anchor.
+  const counterpart=githubPageIdentity(x.target);m.set(counterpart?'page:'+counterpart:'key:'+x.target,x.vote);votes.set(x.anchor,m);
  }
  const weights=new Map();
  for(const [key,m] of votes)if(m.size>=3){const posterior=(2+[...m.values()].filter(v=>v==='helpful').length)/(4+m.size),support=clamp((m.size-2)/3,0,1);weights.set(key,clamp(1+.30*support*(2*posterior-1),.85,1.15))}
@@ -955,7 +958,11 @@ function adaptedComparisonPrompt(state,kind,options,hash,now){
  hash=Math.imul(hash^(hash>>>16),0x7feb352d);hash=Math.imul(hash^(hash>>>15),0x846ca68b);hash=(hash^(hash>>>16))>>>0;
  const unit=hash/2**32;
  const rows=cleanComparisonFeedback(state.comparisonFeedback).filter(x=>x.kind===kind&&options.includes(x.prompt)&&x.at<=now&&x.at>=now-60*DAY);
- const unique=new Map();for(const x of rows)unique.set(comparisonPairId(x.anchor,x.target),x);
+ const unique=new Map();for(const x of rows){
+  // Repeated comments from two physical pages are correlated observations,
+  // not several independent examples of a preference for this wording.
+  unique.set(comparisonPagePairId(x.anchor,x.target)||comparisonPairId(x.anchor,x.target),x);
+ }
  if(unique.size<4||new Set([...unique.values()].map(x=>x.prompt)).size<2)return options[Math.min(options.length-1,Math.floor(unit*options.length))];
  const counts=new Map();for(const x of unique.values()){const n=counts.get(x.prompt)||{n:0,good:0};n.n++;n.good+=Number(x.vote==='helpful');counts.set(x.prompt,n)}
  return weightedPick(options.map(value=>{const x=counts.get(value)||{n:0,good:0};const posterior=(2+x.good)/(4+x.n);return{value,weight:.75+.5*posterior}}),()=>unit);
